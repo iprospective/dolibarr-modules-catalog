@@ -15,6 +15,9 @@ use Symfony\Component\Process\Process;
  */
 final class GitSecretScanner
 {
+    /** every place (file, line, commit) where a secret was added, up to this many */
+    public const MAX_LOCATIONS = 25;
+
     public function __construct(private readonly SecretScanner $scanner = new SecretScanner())
     {
     }
@@ -23,6 +26,7 @@ final class GitSecretScanner
      * @return list<array{rule: string, label: string, confidence: string, masked: string, length: int, fingerprint: string,
      *                    path: string, line: int, commit: string, date: string, authorDate: string, occurrences: int, inHead: bool,
      *                    removedCommit: ?string, removedDate: ?string}>
+     *         locations = every place it was added (path, line, commit, date, authorDate), the first one first;
      *         date = committer date of the commit that added it; removed* = last commit that removed it (null when still in HEAD)
      */
     public function scan(string $cloneUrl, int $timeout = 600): array
@@ -70,15 +74,19 @@ final class GitSecretScanner
                 } elseif ('' !== $path && str_starts_with($line, '+')) {
                     foreach ($this->scanner->scanLine($path, substr($line, 1)) as $f) {
                         $key = $f['fingerprint'];
+                        $where = ['path' => $path, 'line' => $lineNo, 'commit' => $commit, 'date' => $date, 'authorDate' => $authorDate];
                         if (isset($findings[$key])) {
                             ++$findings[$key]['occurrences'];
                             $findings[$key]['lastPath'] = $path;
+                            if (count($findings[$key]['locations']) < self::MAX_LOCATIONS) {
+                                $findings[$key]['locations'][] = $where;
+                            }
                             $findings[$key]['removedCommit'] = $findings[$key]['removedDate'] = null; // added again
                         } else {
                             $values[$key] = $f['value'];
                             unset($f['value']);
                             $findings[$key] = $f + ['path' => $path, 'line' => $lineNo, 'commit' => $commit, 'date' => $date, 'authorDate' => $authorDate,
-                                'occurrences' => 1, 'lastPath' => $path, 'removedCommit' => null, 'removedDate' => null];
+                                'occurrences' => 1, 'lastPath' => $path, 'removedCommit' => null, 'removedDate' => null, 'locations' => [$where]];
                         }
                     }
                     ++$lineNo;

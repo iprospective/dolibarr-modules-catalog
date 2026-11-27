@@ -22,6 +22,10 @@ final class CatalogPagesTest extends DatabaseTestCase
         $user->setRoles(['ROLE_ADMIN']);
         $user->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, 'correct horse battery'));
         $em->persist($user);
+        // a store-only module: its key contains a hyphen (regression: the list crashed generating its link)
+        $store = new \App\Entity\Module('dolistore-77', '', 'Acme Store Only');
+        $store->setCategory('CRM')->setPriceEur(10.0)->setEditorName('Acme Example');
+        $em->persist($store);
         $em->flush();
 
         $tester = new CommandTester((new Application($this->client->getKernel()))->find('app:collect:descriptors'));
@@ -71,12 +75,19 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Suivi par lot'); // depends_on link
 
+        $this->client->request('GET', '/modules?scope=all');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', 'Acme Store Only');
+        $this->client->request('GET', '/modules/dolistore-77');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Acme Store Only');
+
         $this->client->request('GET', '/editors');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('table', 'Acme Example');
 
         $this->client->request('GET', '/modules?editor=Acme+Example');
-        self::assertSelectorTextContains('.count', '2 module(s)');
+        self::assertSelectorTextContains('.count', '3 module(s)');
 
         $this->client->request('GET', '/core-proposals?features=0');
         self::assertResponseIsSuccessful();

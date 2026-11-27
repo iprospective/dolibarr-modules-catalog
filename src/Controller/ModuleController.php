@@ -81,7 +81,7 @@ final class ModuleController extends AbstractController
         return $this->render('module/graph.html.twig', ['edges' => $lines, 'includeCore' => $includeCore]);
     }
 
-    #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_]+'])]
+    #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
     public function show(string $key): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();

@@ -13,7 +13,7 @@
 <ol>
 {% for f in selected %}
     <li><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span>
-        <a href="{{ path('who_worked_on', {features: refs|filter(r => r != f.ref), mode: mode, q: q}) }}" aria-label="retirer">✕ retirer</a></li>
+        <a href="{{ path('who_worked_on', {features: refs|filter(r => r != f.ref), mode: mode}) }}#resultats" aria-label="retirer">✕ retirer</a></li>
 {% endfor %}
 </ol>
 <form method="get" class="filters">
@@ -28,23 +28,45 @@
 <form method="get" class="filters">
     {% for r in refs %}<input type="hidden" name="features[]" value="{{ r }}">{% endfor %}
     <input type="hidden" name="mode" value="{{ mode }}">
-    <input type="search" name="q" value="{{ q }}" placeholder="Chercher une fonctionnalité à ajouter…" style="min-width:24rem" autofocus>
+    <input type="search" name="q" value="{{ q }}" placeholder="Chercher une fonctionnalité à ajouter…" style="min-width:24rem" {{ selected ? '' : 'autofocus' }}>
     <button type="submit">Chercher</button>
 </form>
-{% if suggestions %}
-<table>
-    <thead><tr><th>Fonctionnalité</th><th>Origine</th><th></th></tr></thead>
-    <tbody>
-    {% for f in suggestions %}
-        <tr><td>{{ f.labelFr }}{% if f.labelEn and f.labelEn != f.labelFr %} <span class="muted">· {{ f.labelEn }}</span>{% endif %}</td>
-            <td>{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée'}[f.origin] ?? f.origin }}{% if f.sourceModule %} · {{ f.sourceModule.name }}{% endif %}</td>
-            <td>{% if f.ref in refs %}<span class="muted">choisie</span>{% else %}<a href="{{ path('who_worked_on', {features: refs|merge([f.ref]), mode: mode, q: q}) }}">+ ajouter</a>{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
-{% elseif q %}<p class="muted">Aucune fonctionnalité ne correspond à « {{ q }} ».</p>{% endif %}
+{% if q %}
+{# Suggestions in a modal: closed by adding a feature (the search is then cleared), the ✕ button, Esc or a click outside. #}
+<dialog id="suggestions" class="modal" open aria-labelledby="suggestions-title">
+    <div class="modal-head">
+        <h2 id="suggestions-title">Fonctionnalités correspondant à « {{ q }} » <span class="count">({{ suggestions|length }}{{ suggestions|length >= 100 ? '+' }})</span></h2>
+        <a class="modal-close" href="{{ path('who_worked_on', {features: refs, mode: mode}) }}#resultats" aria-label="fermer">✕</a>
+    </div>
+    <div class="modal-body">
+    {% if suggestions %}
+    <table>
+        <thead><tr><th>Fonctionnalité</th><th>Origine</th><th></th></tr></thead>
+        <tbody>
+        {% for f in suggestions %}
+            <tr><td>{{ f.labelFr }}{% if f.labelEn and f.labelEn != f.labelFr %} <span class="muted">· {{ f.labelEn }}</span>{% endif %}</td>
+                <td>{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée'}[f.origin] ?? f.origin }}{% if f.sourceModule %} · {{ f.sourceModule.name }}{% endif %}</td>
+                <td>{% if f.ref in refs %}<span class="muted">choisie</span>{% else %}<a class="add" href="{{ path('who_worked_on', {features: refs|merge([f.ref]), mode: mode}) }}#resultats">+ ajouter</a>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}<p class="muted">Aucune fonctionnalité ne correspond à « {{ q }} ».</p>{% endif %}
+    </div>
+</dialog>
+<script>
+(() => {
+    const d = document.getElementById('suggestions');
+    if (!d || !d.showModal) return;          // old browser: the dialog simply stays open in the page
+    d.close(); d.showModal();                // modal: backdrop, focus trapped, Esc closes
+    const leave = () => { location.href = d.querySelector('.modal-close').href; };
+    d.addEventListener('cancel', e => { e.preventDefault(); leave(); });
+    d.addEventListener('click', e => { if (e.target === d) leave(); });   // click on the backdrop
+})();
+</script>
+{% endif %}
 
 {% if selected %}
+<div id="resultats"></div>
 <h2>Éditeurs ({{ editors|length }})</h2>
 <table>
     <thead><tr><th>Éditeur</th><th>Contact</th><th>Fonctionnalités couvertes</th><th>Modules</th></tr></thead>

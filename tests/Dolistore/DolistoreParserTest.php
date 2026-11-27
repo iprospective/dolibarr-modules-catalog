@@ -49,6 +49,15 @@ final class DolistoreParserTest extends TestCase
         self::assertStringNotContainsString('support@', json_encode($product), 'support contact is personal data: never extracted');
     }
 
+    public function testFreeProductPage(): void
+    {
+        // free products carry the price in a span with the CLASS our_price_display (no id)
+        $product = (new DolistoreParser())->parseProduct($this->html('product-105.html'), 105);
+
+        self::assertSame('Acme Free Tool', $product['name']);
+        self::assertSame(0.0, $product['priceEur']);
+    }
+
     public function testNotAProductPage(): void
     {
         self::assertNull((new DolistoreParser())->parseProduct($this->html('home.html'), 1));

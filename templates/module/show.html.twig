@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ module.name }} — {{ parent() }}{% endblock %}
+
+{% macro modlink(key, known) %}
+    {% if known[key] is defined %}<a href="{{ path('module_show', {key: key}) }}">{{ known[key].name }}</a>{% if known[key].core %} <span class="tag">cœur</span>{% endif %}
+    {% else %}<span class="muted">{{ key }}</span> <span class="tag warn">non catalogué</span>{% endif %}
+{% endmacro %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('module_index') }}">Modules</a> ›</p>
+<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}</h1>
+<p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
+
+<dl class="facts">
+    <dt>Classe</dt><dd>{{ module.className }}</dd>
+    <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}</dd>
+    <dt>Éditeur</dt><dd>{% if module.editor %}<a href="{{ path('editor_show', {slug: module.editor.slug}) }}">{{ module.editor.name }}</a>{% else %}{{ module.editorName ? module.editorName|striptags : '—' }}{% endif %}</dd>
+    <dt>Famille</dt><dd>{{ module.family ?? '—' }}</dd>
+    <dt>Catégorie</dt><dd>{% if module.category %}<a href="{{ path('module_index', {category: module.category}) }}">{{ module.category }}</a>{% else %}—{% endif %}</dd>
+    <dt>Prix HT</dt><dd>{{ module.priceEur is null ? '—' : (module.priceEur == 0 ? 'gratuit' : module.priceEur|number_format(2, ',', ' ') ~ ' €') }}</dd>
+    <dt>Licence</dt><dd>{{ module.license ?? '—' }}</dd>
+    <dt>Lien</dt><dd>{% if module.url %}<a href="{{ module.url }}" rel="noopener nofollow">{{ module.url }}</a>{% else %}—{% endif %}</dd>
+    <dt>Description</dt><dd>{{ module.description ?? '—' }}</dd>
+    <dt>Permissions</dt><dd>{{ module.rightsCount }}</dd>
+    <dt>Triggers</dt><dd>{{ module.hasTriggers ? 'oui' : 'non' }}</dd>
+    <dt>Contextes de hooks</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
+    <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
+</dl>
+
+<h2>Versions</h2>
+<table>
+    <thead><tr><th>Version</th><th>Dolibarr</th><th>PHP min.</th><th>Sortie</th><th>Vue le</th></tr></thead>
+    <tbody>
+    {% for r in module.releases %}
+        <tr><td>{{ r.version }}</td><td>{{ r.dolibarrMin ?? '?' }}{% if r.dolibarrMax and r.dolibarrMax != r.dolibarrMin %} → {{ r.dolibarrMax }}{% endif %}</td><td>{{ r.phpMin ?? '—' }}</td><td>{{ r.releasedAt ? r.releasedAt|date('Y-m-d') : '—' }}</td><td>{{ r.seenAt|date('Y-m-d') }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Version non déclarée.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Relations déclarées</h2>
+<table>
+    <thead><tr><th>Relation</th><th>Modules</th></tr></thead>
+    <tbody>
+    {% for rel in outgoing %}
+        <tr><td>{{ rel.label }}</td><td>{% for d in rel.items %}{{ _self.modlink(d.targetKey, known) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+    {% endfor %}
+    <tr><td>modules qui en dépendent</td><td>{% for d in dependents %}<a href="{{ path('module_show', {key: d.module.moduleKey}) }}">{{ d.module.name }}</a>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+    <tr><td>déclaré en conflit par</td><td>{% for d in conflictsIncoming %}<a href="{{ path('module_show', {key: d.module.moduleKey}) }}">{{ d.module.name }}</a>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+    </tbody>
+</table>
+
+<h2>Modules similaires</h2>
+<table>
+    <thead><tr><th>Module</th><th>Éditeur</th><th>Catégorie</th><th class="num">Score</th><th>Termes communs</th></tr></thead>
+    <tbody>
+    {% for s in similar %}
+        <tr>
+            <td><a href="{{ path('module_show', {key: s.similar.moduleKey}) }}">{{ s.similar.name }}</a></td>
+            <td>{{ s.similar.editorName ?? '—' }}</td>
+            <td>{{ s.similar.category ?? '—' }}</td>
+            <td class="num">{{ (s.score * 100)|round }} %</td>
+            <td>{% for t in s.sharedTerms %}<span class="tag">{{ t }}</span>{% endfor %}</td>
+        </tr>
+    {% else %}<tr><td colspan="5" class="muted">Aucun module similaire trouvé (ou similarité pas encore calculée).</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Fonctionnalités couvertes</h2>
+<table>
+    <thead><tr><th>Fonctionnalité</th><th>Degré</th><th>Source</th><th>Depuis</th></tr></thead>
+    <tbody>
+    {% for c in module.coverages %}
+        <tr>
+            <td><a href="{{ path('feature_show', {ref: c.feature.ref}) }}">{{ c.feature.labelFr }}</a> <span class="muted">{{ c.feature.ref }}</span></td>
+            <td>{{ c.degree.label }}</td>
+            <td>{{ c.origin.value }}{% if c.validated %} · validée{% endif %}</td>
+            <td>{{ c.since ?? '—' }}</td>
+        </tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucune fonctionnalité déclarée (pas de <code>docs/features.yml</code>).</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Sources — où ce module a été trouvé</h2>
+<table>
+    <thead><tr><th>Source</th><th>Lien</th><th>Collecté le</th></tr></thead>
+    <tbody>
+    {% for s in module.sources|sort((a, b) => a.label <=> b.label) %}
+        {% if s.type.value != 'local' or is_granted('ROLE_ADMIN') %}
+        <tr>
+            <td><span class="tag src src-{{ s.type.value }}">{{ s.label }}</span></td>
+            <td>{% if s.publicUrl %}<a href="{{ s.publicUrl }}" rel="noopener nofollow">{{ s.publicUrl }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ s.reference }}</span>{% else %}—{% endif %}</td>
+            <td>{{ s.fetchedAt|date('Y-m-d H:i') }}</td>
+        </tr>
+        {% endif %}
+    {% else %}<tr><td colspan="3" class="muted">Aucune source.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

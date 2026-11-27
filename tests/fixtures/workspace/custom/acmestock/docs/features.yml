@@ -1,0 +1,21 @@
+schema: 1
+module: acmestock
+version: "2.0.0"
+compat:
+  dolibarr: ">=16.0"
+features:
+  - id: acmestock.lot_tracking
+    title: { fr: "Suivi par lot", en: "Lot tracking" }
+    summary: { fr: "Suivi des lots en stock." }
+    status: stable
+    since: "1.0.0"
+    deps: []
+  - id: acmestock.lot_expiry
+    title: { fr: "Péremption des lots", en: "Lot expiry" }
+    status: beta
+    since: "2.0.0"
+    deps: [acmestock.lot_tracking]
+  - id: acmestock.barcode
+    catalog_ref: stock.barcode.scan
+    title: { fr: "Scan code-barre" }
+    status: planned

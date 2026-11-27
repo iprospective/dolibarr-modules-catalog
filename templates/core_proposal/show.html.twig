@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ item.kind == 'pr' ? 'PR' : 'Ticket' }} #{{ item.number }} — {{ parent() }}{% endblock %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('core_proposal_index', {kind: item.kind}) }}">Cœur : {{ item.kind == 'pr' ? 'PR non mergées' : 'tickets' }}</a> ›</p>
+<h1>{{ item.kind == 'pr' ? 'PR' : 'Ticket' }} #{{ item.number }} — {{ item.title }}</h1>
+<dl class="facts">
+    <dt>Sur GitHub</dt><dd><a href="{{ item.url }}" rel="noopener nofollow">{{ item.url }}</a></dd>
+    <dt>État</dt><dd>{{ item.state == 'open' ? 'ouvert' : (item.state == 'closed_unmerged' ? 'fermée sans merge' : 'fermé') }}{% if item.closedAt %} le {{ item.closedAt|date('Y-m-d') }}{% endif %}</dd>
+    <dt>Créé</dt><dd>{{ item.createdAt|date('Y-m-d') }}{% if item.authorLogin %} par {{ item.authorLogin }}{% endif %}</dd>
+    <dt>Étiquettes</dt><dd>{% for l in item.labels %}<span class="tag">{{ l }}</span>{% else %}—{% endfor %}</dd>
+    <dt>Réactions 👍</dt><dd>{{ item.thumbsUp }}</dd>
+    <dt>Cite</dt><dd>{% for n in item.refs %}{% if cited[n] is defined %}{% include 'core_proposal/_item.html.twig' with {p: cited[n]} %} — {{ cited[n].title }}{% else %}<a href="https://github.com/Dolibarr/dolibarr/issues/{{ n }}" rel="noopener nofollow">#{{ n }}</a> <span class="muted">(non collecté)</span>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</dd>
+    <dt>Cité par</dt><dd>{% for p in citing %}{% include 'core_proposal/_item.html.twig' with {p: p} %} — {{ p.title }}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</dd>
+</dl>
+
+<h2>Fonctionnalités {{ item.kind == 'pr' ? 'proposées' : 'demandées' }}</h2>
+<table>
+    <thead><tr><th>Fonctionnalité du référentiel</th><th>Établi par</th></tr></thead>
+    <tbody>
+    {% for l in links %}
+        <tr><td><a href="{{ path('feature_show', {ref: l.feature.ref}) }}">{{ l.feature.labelFr }}</a> <span class="muted">{{ l.feature.ref }}</span></td>
+            <td>{% if l.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn" title="{{ l.evidence }}">classement auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">Aucune fonctionnalité du référentiel reliée.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% if item.extractedFeatures %}
+<p>Hors référentiel (candidates) : {% for f in item.extractedFeatures %}<span class="tag warn">{{ f }}</span> {% endfor %}</p>
+{% endif %}
+
+{% if item.body %}
+<h2>Description</h2>
+<pre style="white-space:pre-wrap; background:#fff; border:1px solid var(--line); padding:1rem; font:inherit;">{{ item.body }}</pre>
+{% endif %}
+{% endblock %}

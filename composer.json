@@ -1,16 +1,19 @@
 {
     "type": "project",
-    "license": "proprietary",
+    "license": "GPL-3.0-or-later",
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
         "php": ">=8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "anthropic-ai/sdk": "^1.14",
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "nikic/php-parser": "^5.9",
+        "nyholm/psr7": "^1.8",
+        "symfony/apache-pack": "*",
         "symfony/console": "8.1.*",
         "symfony/css-selector": "8.1.*",
         "symfony/dom-crawler": "8.1.*",
@@ -20,12 +23,15 @@
         "symfony/framework-bundle": "8.1.*",
         "symfony/http-client": "8.1.*",
         "symfony/messenger": "8.1.*",
+        "symfony/monolog-bundle": "^4.1",
+        "symfony/rate-limiter": "8.1.*",
         "symfony/runtime": "8.1.*",
         "symfony/security-bundle": "8.1.*",
         "symfony/twig-bundle": "8.1.*",
         "symfony/validator": "8.1.*",
         "symfony/yaml": "8.1.*",
         "twig/extra-bundle": "^2.12|^3.0",
+        "twig/string-extra": "^3.24",
         "twig/twig": "^2.12|^3.0"
     },
     "config": {
@@ -76,7 +82,7 @@
     },
     "extra": {
         "symfony": {
-            "allow-contrib": false,
+            "allow-contrib": "true",
             "require": "8.1.*"
         }
     },
@@ -84,5 +90,7 @@
         "phpunit/phpunit": "^13.4",
         "symfony/browser-kit": "8.1.*",
         "symfony/maker-bundle": "^1.68"
-    }
+    },
+    "description": "Catalogue collaboratif des modules Dolibarr : fonctionnalités, couverture, décision",
+    "name": "dolibarr/doli-modules-catalog"
 }

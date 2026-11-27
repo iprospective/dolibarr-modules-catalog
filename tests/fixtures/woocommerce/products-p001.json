@@ -1,0 +1,5 @@
+[
+ {"id": 501, "name": "Acme Lots &amp; DLUO", "permalink": "https://shop.example/modules/acme-lots/", "sku": "ACME-LOTS", "short_description": "<p>Suivi des lots<br />et des DLUO.</p>", "description": "<p>Description complète.</p>", "prices": {"price": "12900", "currency_code": "EUR", "currency_minor_unit": 2}, "categories": [{"name": "Stock"}], "tags": [{"name": "lots"}], "brands": [], "attributes": [{"name": "Compatibilité Dolibarr", "terms": [{"name": "18.x à 23.x"}]}, {"name": "Version", "terms": [{"name": "2.0.12"}]}]},
+ {"id": 502, "name": "AcmeBase", "permalink": "https://shop.example/modules/acmebase/", "sku": "", "short_description": "", "description": "", "prices": {"price": "0", "currency_code": "EUR", "currency_minor_unit": 2}, "categories": [{"name": "Commercial"}], "tags": [], "brands": [{"name": "Acme Example"}], "attributes": [{"name": "Compatibility", "terms": [{"name": "v20+"}]}]},
+ {"id": 503, "name": "Dollar thing", "permalink": "https://shop.example/modules/usd/", "prices": {"price": "1000", "currency_code": "USD", "currency_minor_unit": 2}, "categories": [], "attributes": []}
+]

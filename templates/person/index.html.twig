@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+{% import '_table.html.twig' as t %}
+
+{% block title %}Intervenants — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Intervenants</h1>
+<p class="muted">Committers des dépôts de modules (historique git) et auteurs de PR / tickets du cœur de Dolibarr. Données publiques uniquement : nom affiché et profil GitHub, aucune adresse e-mail.</p>
+{{ t.form(state) }}
+{% include '_pagination.html.twig' with {pager: pager, label: 'intervenant(s)'} %}
+<table>
+    <thead>
+    <tr>
+        {{ t.th(state, 'name', 'Personne') }}
+        <th>GitHub</th>
+        {{ t.th(state, 'commits', 'Commits (modules)', 'num') }}
+        {{ t.th(state, 'modules', 'Modules', 'num') }}
+        {{ t.th(state, 'merged', 'PR mergées', 'num') }}
+        {{ t.th(state, 'prs', 'PR cœur', 'num') }}
+        {{ t.th(state, 'issues', 'Tickets cœur', 'num') }}
+    </tr>
+    <tr class="filter-row">
+        {{ t.text(state, 'name', 'nom ou pseudo…') }}
+        {{ t.select(state, 'login', {yes: 'connu', no: 'inconnu'}) }}
+        {{ t.select(state, 'role', {committer: 'committer de modules', core_merged: 'PR mergée au cœur', core_pr: 'PR au cœur', core_issue: 'ticket au cœur'}) }}
+        {{ t.text(state, 'editor', 'éditeur…') }}
+        <td></td><td></td><td></td>
+    </tr>
+    </thead>
+    <tbody>
+    {% for row in pager.items %}{% set p = row[0] %}
+        <tr>
+            <td><a href="{{ path('person_show', {id: p.id}) }}">{{ p.name }}</a></td>
+            <td>{% if p.githubUrl %}<a href="{{ p.githubUrl }}" rel="noopener nofollow">@{{ p.login }}</a>{% else %}—{% endif %}</td>
+            <td class="num">{{ row.commits ?: '' }}</td>
+            <td class="num">{{ row.modules ?: '' }}</td>
+            <td class="num">{{ row.merged ?: '' }}</td>
+            <td class="num">{{ row.prs ?: '' }}</td>
+            <td class="num">{{ row.issues ?: '' }}</td>
+        </tr>
+    {% else %}<tr><td colspan="7" class="muted">Aucun intervenant. Lancer <code>bin/console app:collect:contributors</code>.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'intervenant(s)'} %}
+{% endblock %}

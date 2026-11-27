@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # model used by app:classify:modules (override with the CLASSIFIER_MODEL env var)
+    classifier_default_model: claude-opus-5-5
 
 services:
     # default configuration for services in *this* file

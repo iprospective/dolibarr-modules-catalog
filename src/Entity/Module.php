@@ -1,0 +1,269 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\ModuleRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * A Dolibarr module, identified by its key (descriptor class name without the
+ * "mod" prefix, lower-cased): Dolibarr itself requires class names to be unique
+ * within an installation, which makes it the most reliable cross-source key.
+ * Collected fields are overwritten by collectors; never edit them by hand.
+ */
+#[ORM\Entity(repositoryClass: ModuleRepository::class)]
+#[ORM\Index(columns: ['numero'])]
+class Module
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 128, unique: true)]
+    private string $moduleKey;
+
+    #[ORM\Column(length: 255)]
+    private string $name;
+
+    #[ORM\Column(length: 128)]
+    private string $className;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $numero = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $family = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $editorName = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $editorUrl = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $description = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $license = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $url = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Editor $editor = null;
+
+    /** Global category (Dolistore category, or the descriptor family when no store listing). */
+    #[ORM\Column(length: 128, nullable: true)]
+    private ?string $category = null;
+
+    /** Store price excluding tax, in euros; 0 = free; null = not sold on a store. */
+    #[ORM\Column(nullable: true)]
+    private ?float $priceEur = null;
+
+    /** True for modules shipped with Dolibarr itself. */
+    #[ORM\Column]
+    private bool $core = false;
+
+    /** Evaluated `module_parts` of the descriptor (hooks, triggers, css…). */
+    #[ORM\Column(type: Types::JSON)]
+    private array $moduleParts = [];
+
+    #[ORM\Column]
+    private int $rightsCount = 0;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $lastSeenAt;
+
+    /** @var Collection<int, ModuleRelease> */
+    #[ORM\OneToMany(targetEntity: ModuleRelease::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['version' => 'DESC'])]
+    private Collection $releases;
+
+    /** @var Collection<int, ModuleDependency> */
+    #[ORM\OneToMany(targetEntity: ModuleDependency::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
+    private Collection $dependencies;
+
+    /** @var Collection<int, ModuleSource> */
+    #[ORM\OneToMany(targetEntity: ModuleSource::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true)]
+    private Collection $sources;
+
+    /** @var Collection<int, Coverage> */
+    #[ORM\OneToMany(targetEntity: Coverage::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
+    private Collection $coverages;
+
+    public function __construct(string $moduleKey, string $className, string $name)
+    {
+        $this->moduleKey = $moduleKey;
+        $this->className = $className;
+        $this->name = $name;
+        $this->lastSeenAt = new \DateTimeImmutable();
+        $this->releases = new ArrayCollection();
+        $this->dependencies = new ArrayCollection();
+        $this->sources = new ArrayCollection();
+        $this->coverages = new ArrayCollection();
+    }
+
+    /** "modMyModule" → "mymodule". */
+    public static function keyFromClassName(string $className): string
+    {
+        return strtolower((string) preg_replace('/^mod/i', '', $className));
+    }
+
+    public function getId(): ?int { return $this->id; }
+    public function getModuleKey(): string { return $this->moduleKey; }
+    public function getName(): string { return $this->name; }
+    public function setName(string $name): static { $this->name = $name; return $this; }
+    public function getClassName(): string { return $this->className; }
+    public function setClassName(string $className): static { $this->className = $className; return $this; }
+    public function getNumero(): ?int { return $this->numero; }
+    public function setNumero(?int $numero): static { $this->numero = $numero; return $this; }
+    public function getFamily(): ?string { return $this->family; }
+    public function setFamily(?string $family): static { $this->family = $family; return $this; }
+    public function getEditorName(): ?string { return $this->editorName; }
+    public function setEditorName(?string $editorName): static { $this->editorName = $editorName; return $this; }
+    public function getEditorUrl(): ?string { return $this->editorUrl; }
+    public function setEditorUrl(?string $editorUrl): static { $this->editorUrl = $editorUrl; return $this; }
+    public function getDescription(): ?string { return $this->description; }
+    public function setDescription(?string $description): static { $this->description = $description; return $this; }
+    public function getLicense(): ?string { return $this->license; }
+    public function setLicense(?string $license): static { $this->license = $license; return $this; }
+    public function getUrl(): ?string { return $this->url; }
+    public function setUrl(?string $url): static { $this->url = $url; return $this; }
+    public function getEditor(): ?Editor { return $this->editor; }
+    public function setEditor(?Editor $editor): static { $this->editor = $editor; return $this; }
+
+    public function getCategory(): ?string { return $this->category; }
+    public function setCategory(?string $category): static { $this->category = $category; return $this; }
+    public function getPriceEur(): ?float { return $this->priceEur; }
+    public function setPriceEur(?float $priceEur): static { $this->priceEur = $priceEur; return $this; }
+
+    public function findSource(\App\Enum\SourceType $type, ?string $reference = null): ?ModuleSource
+    {
+        foreach ($this->sources as $source) {
+            if ($source->getType() === $type && (null === $reference || $source->getReference() === $reference)) {
+                return $source;
+            }
+        }
+
+        return null;
+    }
+
+    /** Known only from a store or marketplace listing (no descriptor read yet). */
+    public function isStoreOnly(): bool
+    {
+        return '' === $this->className;
+    }
+
+    public function isCore(): bool { return $this->core; }
+    public function setCore(bool $core): static { $this->core = $core; return $this; }
+    public function getModuleParts(): array { return $this->moduleParts; }
+    public function setModuleParts(array $moduleParts): static { $this->moduleParts = $moduleParts; return $this; }
+    public function getRightsCount(): int { return $this->rightsCount; }
+    public function setRightsCount(int $rightsCount): static { $this->rightsCount = $rightsCount; return $this; }
+    public function getLastSeenAt(): \DateTimeImmutable { return $this->lastSeenAt; }
+    public function touch(): static { $this->lastSeenAt = new \DateTimeImmutable(); return $this; }
+
+    /** Hook contexts declared in module_parts['hooks'] (both Dolibarr syntaxes). */
+    public function getHookContexts(): array
+    {
+        $hooks = $this->moduleParts['hooks'] ?? [];
+        if (!is_array($hooks)) {
+            return [];
+        }
+        $contexts = isset($hooks['data']) && is_array($hooks['data']) ? $hooks['data'] : $hooks;
+
+        return array_values(array_filter($contexts, 'is_string'));
+    }
+
+    public function hasTriggers(): bool
+    {
+        return !empty($this->moduleParts['triggers']);
+    }
+
+    /** @return Collection<int, ModuleRelease> */
+    public function getReleases(): Collection { return $this->releases; }
+
+    public function getLatestRelease(): ?ModuleRelease
+    {
+        $latest = null;
+        foreach ($this->releases as $release) {
+            if (null === $latest || version_compare($release->getVersion(), $latest->getVersion(), '>')) {
+                $latest = $release;
+            }
+        }
+
+        return $latest;
+    }
+
+    public function findRelease(string $version): ?ModuleRelease
+    {
+        foreach ($this->releases as $release) {
+            if ($release->getVersion() === $version) {
+                return $release;
+            }
+        }
+
+        return null;
+    }
+
+    public function addRelease(ModuleRelease $release): static
+    {
+        if (!$this->releases->contains($release)) {
+            $this->releases->add($release);
+        }
+
+        return $this;
+    }
+
+    /** @return Collection<int, ModuleDependency> */
+    public function getDependencies(): Collection { return $this->dependencies; }
+
+    /** @return ModuleDependency[] */
+    public function getDependenciesOfType(\App\Enum\DependencyType $type): array
+    {
+        return array_values($this->dependencies->filter(fn (ModuleDependency $d) => $d->getType() === $type)->toArray());
+    }
+
+    public function addDependency(ModuleDependency $dependency): static
+    {
+        $this->dependencies->add($dependency);
+
+        return $this;
+    }
+
+    public function clearDependencies(): static
+    {
+        $this->dependencies->clear();
+
+        return $this;
+    }
+
+    /** @return Collection<int, ModuleSource> */
+    public function getSources(): Collection { return $this->sources; }
+
+    public function addSource(ModuleSource $source): static
+    {
+        if (!$this->sources->contains($source)) {
+            $this->sources->add($source);
+        }
+
+        return $this;
+    }
+
+    /** @return Collection<int, Coverage> */
+    public function getCoverages(): Collection { return $this->coverages; }
+
+    public function addCoverage(Coverage $coverage): static
+    {
+        if (!$this->coverages->contains($coverage)) {
+            $this->coverages->add($coverage);
+        }
+
+        return $this;
+    }
+}

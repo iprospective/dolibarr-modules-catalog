@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ person.name }} — {{ parent() }}{% endblock %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('person_index') }}">Intervenants</a> ›</p>
+<h1>{{ person.name }}</h1>
+<dl class="facts">
+    <dt>GitHub</dt><dd>{% if person.githubUrl %}<a href="{{ person.githubUrl }}" rel="noopener nofollow">{{ person.githubUrl }}</a>{% else %}inconnu (seul le nom affiché sur les commits est connu){% endif %}</dd>
+    <dt>Éditeurs associés</dt><dd>{% for e in editors %}<a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</dd>
+</dl>
+
+<h2>Modules sur lesquels il ou elle a commité ({{ contributions|length }})</h2>
+<table>
+    <thead><tr><th>Module</th><th>Éditeur</th><th class="num">Commits</th><th>Période</th></tr></thead>
+    <tbody>
+    {% for c in contributions %}
+        <tr><td><a href="{{ path('module_show', {key: c.module.moduleKey}) }}">{{ c.module.name }}</a></td>
+            <td>{% if c.module.editor %}<a href="{{ path('editor_show', {slug: c.module.editor.slug}) }}">{{ c.module.editor.name }}</a>{% else %}—{% endif %}</td>
+            <td class="num">{{ c.commits }}</td>
+            <td>{{ c.firstAt ? c.firstAt|date('Y-m') : '?' }} → {{ c.lastAt ? c.lastAt|date('Y-m') : '?' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucun commit connu sur un dépôt de module.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>PR et tickets au cœur de Dolibarr ({{ items|length }})</h2>
+<table>
+    <thead><tr><th>#</th><th>Titre</th><th>Nature</th><th>Créé</th></tr></thead>
+    <tbody>
+    {% for p in items %}
+        <tr><td><a href="{{ path('core_proposal_show', {number: p.number}) }}">{{ p.number }}</a></td><td>{{ p.title }}</td>
+            <td>{{ p.kind == 'issue' ? 'ticket' : (p.state == 'merged' ? 'PR mergée' : (p.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}</td>
+            <td>{{ p.createdAt|date('Y-m-d') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

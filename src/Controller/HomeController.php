@@ -15,9 +15,10 @@ final class HomeController extends AbstractController
     {
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
         $figures = [
-            'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core'),
+            'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only'),
+            'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
-            'editors' => $one('SELECT COUNT(DISTINCT editor_id) FROM module WHERE NOT core AND editor_id IS NOT NULL'),
+            'editors' => $one('SELECT COUNT(DISTINCT editor_id) FROM module WHERE NOT core AND NOT fork_only AND editor_id IS NOT NULL'),
             'people' => $one('SELECT COUNT(*) FROM person'),
             // free = 0 € in a shop, or published only on public repositories (GitHub, local copies)
             'free' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.price_eur = 0 OR (m.price_eur IS NULL AND NOT EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))))"),
@@ -59,7 +60,7 @@ final class HomeController extends AbstractController
               AND EXISTS (SELECT 1 FROM feature y WHERE y.canonical_id = f.id)
             GROUP BY f.id, f.ref, f.label_fr ORDER BY modules DESC, f.ref LIMIT 12
             SQL);
-        $editors = $db->fetchAllAssociative('SELECT e.slug, e.name, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core GROUP BY e.id ORDER BY n DESC LIMIT 10');
+        $editors = $db->fetchAllAssociative('SELECT e.slug, e.name, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only GROUP BY e.id ORDER BY n DESC LIMIT 10');
         $recent = $db->fetchAllAssociative(<<<'SQL'
             SELECT m.module_key, m.name, MAX(r.released_at) AS released, e.name AS editor
             FROM module m JOIN module_release r ON r.module_id = m.id LEFT JOIN editor e ON e.id = m.editor_id

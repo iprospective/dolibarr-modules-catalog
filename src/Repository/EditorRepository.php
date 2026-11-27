@@ -47,7 +47,7 @@ class EditorRepository extends ServiceEntityRepository
     private function rankedBase(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('e')
-            ->join('App\Entity\Module', 'm', 'WITH', 'm.editor = e AND m.core = false')
+            ->join('App\Entity\Module', 'm', 'WITH', 'm.editor = e AND m.core = false AND m.forkOnly = false')
             ->groupBy('e.id');
         if (null !== $v = $state->like('name')) {
             $qb->andWhere('LOWER(e.name) LIKE :fname OR LOWER(e.website) LIKE :fname')->setParameter('fname', $v);
@@ -100,5 +100,26 @@ class EditorRepository extends ServiceEntityRepository
             'lastRelease' => $releases['lastRelease'],
             'features' => $features,
         ];
+    }
+
+    /**
+     * GitHub forks of other publishers' modules, held by the accounts of this editor: its
+     * contributions (not its modules). Rows: module_key, name, repository, parent, pushed_at.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forks(Editor $editor): array
+    {
+        $owners = array_map('strtolower', $editor->getGithubOwners());
+        if ([] === $owners) {
+            return [];
+        }
+
+        return $this->getEntityManager()->getConnection()->fetchAllAssociative(<<<'SQL'
+            SELECT m.module_key, m.name, s.payload->>'repository' AS repository, s.payload->>'fork_parent' AS parent, s.payload->>'pushed_at' AS pushed_at
+            FROM module_source s JOIN module m ON m.id = s.module_id
+            WHERE s.type = 'github' AND (s.payload->>'fork')::boolean IS TRUE AND LOWER(s.payload->>'owner') = ANY(string_to_array(:owners, ','))
+            ORDER BY s.payload->>'pushed_at' DESC NULLS LAST
+            SQL, ['owners' => implode(',', $owners)]);
     }
 }

@@ -69,6 +69,14 @@ class Module
     #[ORM\Column]
     private bool $core = false;
 
+    /**
+     * Known only through GitHub forks (the original repository has no readable descriptor, or the
+     * class was renamed): listed and tagged, but not counted among the modules of an editor — the
+     * owner of the fork is a contributor, not the publisher.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $forkOnly = false;
+
     /** Evaluated `module_parts` of the descriptor (hooks, triggers, css…). */
     #[ORM\Column(type: Types::JSON)]
     private array $moduleParts = [];
@@ -161,6 +169,8 @@ class Module
 
     public function isCore(): bool { return $this->core; }
     public function setCore(bool $core): static { $this->core = $core; return $this; }
+    public function isForkOnly(): bool { return $this->forkOnly; }
+    public function setForkOnly(bool $v): static { $this->forkOnly = $v; return $this; }
     public function getModuleParts(): array { return $this->moduleParts; }
     public function setModuleParts(array $moduleParts): static { $this->moduleParts = $moduleParts; return $this; }
     public function getRightsCount(): int { return $this->rightsCount; }

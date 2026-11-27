@@ -222,6 +222,22 @@ final class GithubCollectorsTest extends DatabaseTestCase
         self::assertSame(CoreProposal::STATE_CLOSED, static::getContainer()->get(CoreProposalRepository::class)->findOneBy(['number' => 501])->getState());
     }
 
+    public function testAShortPageInTheMiddleDoesNotStopTheSearch(): void
+    {
+        // observed on GitHub: 720 results, page 3 holds 99 items, pages 4 to 8 follow
+        $sizes = [1 => 100, 2 => 100, 3 => 99, 4 => 100, 5 => 100, 6 => 100, 7 => 100, 8 => 20];
+        $client = $this->githubClient(static function (string $url, array $q) use ($sizes) {
+            $page = (int) $q['page'];
+            $items = [];
+            for ($i = 0; $i < ($sizes[$page] ?? 0); ++$i) {
+                $items[] = ['full_name' => "o/p{$page}-{$i}"];
+            }
+
+            return new MockResponse(json_encode(['total_count' => 720, 'items' => $items]));
+        });
+        self::assertCount(719, iterator_to_array($client->search('repositories', 'dolibarr module'), false));
+    }
+
     public function testSearchIsSplitByDateBeyondTheThousandResultsLimit(): void
     {
         // 2 600 repositories over 2020: one query would return only the first 1000

@@ -56,11 +56,13 @@ class FeatureRepository extends ServiceEntityRepository
      */
     public function coveragesQuery(Feature $feature, ?array $degrees = null): \Doctrine\ORM\QueryBuilder
     {
+        // the coverages of the feature AND of the formulations grouped under it
         $qb = $this->getEntityManager()->createQueryBuilder()
-            ->select('c', 'm')
+            ->select('c', 'm', 'cf')
             ->from(\App\Entity\Coverage::class, 'c')
             ->join('c.module', 'm')
-            ->where('c.feature = :f')->setParameter('f', $feature)
+            ->join('c.feature', 'cf')
+            ->where('cf = :f OR cf.canonical = :f')->setParameter('f', $feature)
             ->orderBy('c.validated', 'DESC')->addOrderBy('c.degree', 'ASC')->addOrderBy('c.confidence', 'DESC')->addOrderBy('m.name', 'ASC');
         if (null !== $degrees) {
             $qb->andWhere('c.degree IN (:degrees)')->setParameter('degrees', $degrees);
@@ -78,6 +80,62 @@ class FeatureRepository extends ServiceEntityRepository
             ->setParameter('f', $feature)->setParameter('kind', $kind)
             ->orderBy('p.thumbsUp', 'DESC')->addOrderBy('p.createdAt', 'DESC')
             ->setMaxResults(200)->getQuery()->getResult();
+    }
+
+    /** @return Feature[] formulations grouped under this feature */
+    public function members(Feature $feature): array
+    {
+        return $this->createQueryBuilder('f')->leftJoin('f.sourceModule', 'm')->addSelect('m')
+            ->where('f.canonical = :c')->setParameter('c', $feature)
+            ->orderBy('f.labelFr', 'ASC')->getQuery()->getResult();
+    }
+
+    /** @return \App\Entity\FeatureSimilarity[] closest features by text (a degree, not an equivalence) */
+    public function similar(Feature $feature, int $limit = 12): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()->select('s', 'o', 'om')
+            ->from(\App\Entity\FeatureSimilarity::class, 's')->join('s.similar', 'o')->leftJoin('o.sourceModule', 'om')
+            ->where('s.feature = :f')->setParameter('f', $feature)
+            ->orderBy('s.score', 'DESC')->setMaxResults($limit)->getQuery()->getResult();
+    }
+
+    /**
+     * Equivalence classes (representatives having at least $min formulations),
+     * largest first.
+     *
+     * @return list<array{feature: Feature, members: int, modules: int}>
+     */
+    public function classes(int $offset, int $limit, ?string $query = null, int $min = 2, ?string $domain = null): array
+    {
+        $qb = $this->classesBase($query, $min, $domain)
+            ->select('f AS feature, COUNT(DISTINCT x.id) AS members, COUNT(DISTINCT xm.id) AS modules')
+            ->orderBy('members', 'DESC')->addOrderBy('f.labelFr', 'ASC')
+            ->setFirstResult($offset)->setMaxResults($limit);
+
+        return array_map(static fn (array $r) => ['feature' => $r['feature'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], $qb->getQuery()->getResult());
+    }
+
+    public function countClasses(?string $query = null, int $min = 2, ?string $domain = null): int
+    {
+        $sub = $this->classesBase($query, $min, $domain)->select('f.id')->getQuery()->getResult();
+
+        return count($sub);
+    }
+
+    private function classesBase(?string $query, int $min, ?string $domain): \Doctrine\ORM\QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('f')
+            ->join(Feature::class, 'x', 'WITH', 'x.canonical = f')
+            ->leftJoin('x.sourceModule', 'xm')
+            ->groupBy('f.id')->having('COUNT(DISTINCT x.id) >= :min')->setParameter('min', max(1, $min - 1));
+        if (null !== $query && '' !== trim($query)) {
+            $qb->andWhere('LOWER(f.labelFr) LIKE :q OR LOWER(f.labelEn) LIKE :q')->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
+        }
+        if (null !== $domain && '' !== $domain) {
+            $qb->andWhere('f.domain = :domain')->setParameter('domain', $domain);
+        }
+
+        return $qb;
     }
 
     /** @return \App\Entity\FeatureLink[] links pointing TO this feature (who includes it, who depends on it…) */
@@ -132,8 +190,8 @@ class FeatureRepository extends ServiceEntityRepository
     {
         $row = $this->getEntityManager()->createQueryBuilder()
             ->select('COUNT(DISTINCT m.id) AS modules, COUNT(DISTINCT m.editor) AS editors, MIN(CASE WHEN m.priceEur > 0 THEN m.priceEur ELSE :none END) AS minPrice, SUM(CASE WHEN m.priceEur = 0 THEN 1 ELSE 0 END) AS free')
-            ->from(\App\Entity\Coverage::class, 'c')->join('c.module', 'm')
-            ->where('c.feature = :f')->andWhere('c.degree IN (:implemented)')
+            ->from(\App\Entity\Coverage::class, 'c')->join('c.module', 'm')->join('c.feature', 'cf')
+            ->where('cf = :f OR cf.canonical = :f')->andWhere('c.degree IN (:implemented)')
             ->setParameter('f', $feature)->setParameter('none', null)
             ->setParameter('implemented', [\App\Enum\CoverageDegree::Complete, \App\Enum\CoverageDegree::Partial])
             ->getQuery()->getSingleResult();

@@ -19,14 +19,14 @@
     </select>
     <button type="submit">Filtrer</button>
 </form>
-<p class="muted"><a href="{{ path('feature_graph', {domain: domain}) }}">Dépendances entre fonctionnalités</a></p>
+<p class="muted"><a href="{{ path('feature_classes', {domain: domain}) }}">Voir par classe d'équivalence</a> · <a href="{{ path('feature_graph', {domain: domain}) }}">Dépendances entre fonctionnalités</a></p>
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}
 <table>
     <thead><tr><th>Fonctionnalité</th><th>Domaine</th><th>Importance</th><th>Origine</th><th class="num">Modules</th></tr></thead>
     <tbody>
     {% for f in pager.items %}
         <tr>
-            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span></td>
+            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span>{% if f.canonical %}<br><span class="muted">classe : <a href="{{ path('feature_show', {ref: f.canonical.ref}) }}">{{ f.canonical.labelFr }}</a></span>{% endif %}</td>
             <td>{{ f.domain ?? '—' }}</td>
             <td>{{ f.importance ? f.importance ~ '/5' : '—' }}</td>
             <td>{% if f.local %}<span class="tag warn" title="{{ f.extracted ? 'extraite de la description du module' : 'déclarée par le module (features.yml)' }}">{{ f.extracted ? 'extraite' : 'déclarée' }}</span> <a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}<span class="tag">référentiel</span>{% endif %}</td>

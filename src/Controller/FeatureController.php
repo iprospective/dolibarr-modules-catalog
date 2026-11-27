@@ -40,6 +40,20 @@ final class FeatureController extends AbstractController
         ]);
     }
 
+    #[Route('/features/classes', name: 'feature_classes', priority: 10)]
+    public function classes(Request $request): Response
+    {
+        $query = $request->query->getString('q');
+        $min = max(2, $request->query->getInt('min', 2));
+        $domain = $request->query->getString('domain');
+        $pager = Pagination::fromRequest($request)->callback(
+            $this->features->countClasses($query, $min, $domain),
+            fn (int $offset, int $limit) => $this->features->classes($offset, $limit, $query, $min, $domain),
+        );
+
+        return $this->render('feature/classes.html.twig', ['pager' => $pager, 'q' => $query, 'min' => $min, 'domain' => $domain, 'domains' => $this->features->domains()]);
+    }
+
     #[Route('/features/graph', name: 'feature_graph', priority: 10)]
     public function graph(Request $request): Response
     {
@@ -67,6 +81,8 @@ final class FeatureController extends AbstractController
         return $this->render('feature/show.html.twig', [
             'feature' => $feature,
             'incoming' => $this->features->incomingLinks($feature),
+            'members' => $this->features->members($feature),
+            'similar' => $this->features->similar($feature),
             'siblings' => $this->features->siblings($feature),
             'stats' => $this->features->coverageStats($feature),
             'pager' => Pagination::fromRequest($request)->query($this->features->coveragesQuery($feature, $implemented)),

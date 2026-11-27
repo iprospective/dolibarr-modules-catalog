@@ -23,7 +23,7 @@
     {% for l in pager.items %}
         <tr>
             <td><a href="{{ path('feature_show', {ref: l.source.ref}) }}">{{ l.source.labelFr }}</a> <span class="muted">{{ l.source.ref }}</span></td>
-            <td>{{ l.type.label }}</td>
+            <td>{{ l.type.label }}{% if l.origin == 'llm' %} <span class="tag warn" title="établie par agent">auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td>
             <td><a href="{{ path('feature_show', {ref: l.target.ref}) }}">{{ l.target.labelFr }}</a> <span class="muted">{{ l.target.ref }}</span></td>
         </tr>
     {% else %}<tr><td colspan="3" class="muted">Aucune relation.</td></tr>{% endfor %}

@@ -50,6 +50,21 @@ class Feature
     public const ORIGIN_REFERENTIAL = 'referential';
     public const ORIGIN_MANIFEST = 'manifest';
     public const ORIGIN_EXTRACTED = 'extracted';
+    /** canonical feature of an equivalence class built by grouping */
+    public const ORIGIN_GROUPED = 'grouped';
+
+    /**
+     * Representative of the equivalence class this feature belongs to (null =
+     * it represents itself). Members point DIRECTLY to the canonical feature:
+     * a class is never built by chaining similarities.
+     */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Feature $canonical = null;
+
+    /** true once a human confirmed the membership: a regrouping never changes it */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $canonicalConfirmed = false;
 
     /** referential (curated) | manifest (a module's features.yml) | extracted (read from a module description by an agent) */
     #[ORM\Column(length: 16, options: ['default' => 'referential'])]
@@ -89,6 +104,13 @@ class Feature
     public function getOrigin(): string { return $this->origin; }
     public function setOrigin(string $o): static { $this->origin = $o; return $this; }
     public function isExtracted(): bool { return self::ORIGIN_EXTRACTED === $this->origin; }
+    public function isGrouped(): bool { return self::ORIGIN_GROUPED === $this->origin; }
+    public function getCanonical(): ?Feature { return $this->canonical; }
+    public function setCanonical(?Feature $c): static { $this->canonical = $c === $this ? null : $c; return $this; }
+    public function isCanonicalConfirmed(): bool { return $this->canonicalConfirmed; }
+    public function setCanonicalConfirmed(bool $v): static { $this->canonicalConfirmed = $v; return $this; }
+    /** The feature that represents this one's class (itself when not grouped). */
+    public function getRepresentative(): Feature { return $this->canonical ?? $this; }
 
     /** @return Collection<int, FeatureLink> */
     public function getLinks(): Collection { return $this->links; }

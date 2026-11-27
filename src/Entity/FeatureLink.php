@@ -25,6 +25,13 @@ class FeatureLink
     #[ORM\Column(length: 16, enumType: FeatureLinkType::class)]
     private FeatureLinkType $type;
 
+    /** referential | manifest | llm | human */
+    #[ORM\Column(length: 16, options: ['default' => 'referential'])]
+    private string $origin = 'referential';
+
+    #[ORM\Column(options: ['default' => 1])]
+    private float $confidence = 1.0;
+
     public function __construct(Feature $source, Feature $target, FeatureLinkType $type)
     {
         $this->source = $source;
@@ -36,4 +43,8 @@ class FeatureLink
     public function getSource(): Feature { return $this->source; }
     public function getTarget(): Feature { return $this->target; }
     public function getType(): FeatureLinkType { return $this->type; }
+    public function getOrigin(): string { return $this->origin; }
+    public function setOrigin(string $o): static { $this->origin = $o; return $this; }
+    public function getConfidence(): float { return $this->confidence; }
+    public function setConfidence(float $c): static { $this->confidence = $c; return $this; }
 }

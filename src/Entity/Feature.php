@@ -52,6 +52,8 @@ class Feature
     public const ORIGIN_EXTRACTED = 'extracted';
     /** canonical feature of an equivalence class built by grouping */
     public const ORIGIN_GROUPED = 'grouped';
+    /** asked for or proposed in a core issue / PR, not necessarily implemented anywhere */
+    public const ORIGIN_REQUESTED = 'requested';
 
     /**
      * Representative of the equivalence class this feature belongs to (null =

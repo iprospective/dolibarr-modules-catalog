@@ -71,11 +71,11 @@ final class ExtractedFeaturesTest extends DatabaseTestCase
         $em->persist($user);
         $em->flush();
         $client->loginUser($user);
-        $client->request('GET', '/features?kind=extracted');
+        $client->request('GET', '/features?f[origin]=extracted');
         self::assertSelectorTextContains('.count', '1 fonctionnalité(s)');
         self::assertSelectorTextContains('table', 'Alertes de péremption');
         self::assertSelectorTextContains('table', 'extraite');
-        $client->request('GET', '/features?kind=manifest');
+        $client->request('GET', '/features?f[origin]=manifest');
         self::assertSelectorTextContains('.count', '2 fonctionnalité(s)'); // acmestock features.yml: 2 local ones (the third maps onto the referential via catalog_ref)
     }
 }

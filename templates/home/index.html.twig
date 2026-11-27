@@ -1,0 +1,59 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<h1>Catalogue des modules Dolibarr</h1>
+<p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>
+
+<div class="kpis">
+    <a class="kpi" href="{{ path('module_index') }}"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid }} payants · {{ figures.free }} gratuits</small></a>
+    <a class="kpi" href="{{ path('editor_index') }}"><strong>{{ figures.editors|number_format(0, ',', ' ') }}</strong><span>éditeurs</span></a>
+    <a class="kpi" href="{{ path('person_index') }}"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>intervenants</span><small>committers et contributeurs du cœur</small></a>
+    <a class="kpi" href="{{ path('feature_classes') }}"><strong>{{ figures.features|number_format(0, ',', ' ') }}</strong><span>fonctionnalités</span><small>{{ figures.classes }} classes d'équivalence</small></a>
+    <a class="kpi" href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}"><strong>{{ figures.requested|number_format(0, ',', ' ') }}</strong><span>demandées au cœur</span><small>la plupart sans module</small></a>
+    <a class="kpi" href="{{ path('core_proposal_index') }}"><strong>{{ figures.prs_unmerged|number_format(0, ',', ' ') }}</strong><span>PR non mergées</span><small>{{ figures.prs_merged|number_format(0, ',', ' ') }} mergées</small></a>
+    <a class="kpi" href="{{ path('core_proposal_index', {kind: 'issue'}) }}"><strong>{{ figures.issues|number_format(0, ',', ' ') }}</strong><span>tickets du cœur</span><small>{{ figures.issues_open|number_format(0, ',', ' ') }} ouverts</small></a>
+</div>
+
+<p><a class="button" href="{{ path('who_worked_on') }}">Qui a travaillé sur… ? — trouver les modules, PR et personnes autour de fonctionnalités choisies</a></p>
+
+<div class="grid2">
+<section>
+    <h2>Les plus demandées, sans aucun module</h2>
+    <table><thead><tr><th>Fonctionnalité</th><th class="num">PR / tickets</th><th class="num">👍</th></tr></thead><tbody>
+    {% for g in gaps %}<tr><td><a href="{{ path('feature_show', {ref: g.ref}) }}">{{ g.label_fr }}</a></td><td class="num">{{ g.items }}</td><td class="num">{{ g.thumbs }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
+    </tbody></table>
+</section>
+<section>
+    <h2>Les capacités les plus répandues</h2>
+    <table><thead><tr><th>Classe de fonctionnalités</th><th class="num">Modules</th></tr></thead><tbody>
+    {% for w in widespread %}<tr><td><a href="{{ path('feature_show', {ref: w.ref}) }}">{{ w.label_fr }}</a></td><td class="num">{{ w.modules }}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">—</td></tr>{% endfor %}
+    </tbody></table>
+</section>
+<section>
+    <h2>Éditeurs les plus prolifiques</h2>
+    <table><thead><tr><th>Éditeur</th><th class="num">Modules</th></tr></thead><tbody>
+    {% for e in editors %}<tr><td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a></td><td class="num">{{ e.n }}</td></tr>{% endfor %}
+    </tbody></table>
+</section>
+<section>
+    <h2>Dernières sorties</h2>
+    <table><thead><tr><th>Module</th><th>Éditeur</th><th>Sortie</th></tr></thead><tbody>
+    {% for r in recent %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td>{{ r.released|date('Y-m-d') }}</td></tr>{% endfor %}
+    </tbody></table>
+</section>
+<section>
+    <h2>Où trouver les modules</h2>
+    <table><tbody>
+    {% for type, n in sources %}<tr><td><a href="{{ path('module_index', {f: {source: type}, scope: 'all'}) }}">{{ {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[type] ?? type }}</a></td><td class="num">{{ n|number_format(0, ',', ' ') }}</td></tr>{% endfor %}
+    </tbody></table>
+</section>
+<section>
+    <h2>Catégories principales</h2>
+    <table><tbody>
+    {% for c, n in categories %}<tr><td><a href="{{ path('module_index', {f: {category: c}}) }}">{{ c }}</a></td><td class="num">{{ n }}</td></tr>{% endfor %}
+    </tbody></table>
+</section>
+</div>
+{% endblock %}

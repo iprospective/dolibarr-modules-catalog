@@ -50,6 +50,56 @@ class FeatureRepository extends ServiceEntityRepository
     }
 
     /**
+     * The feature list with its figures: modules implementing it (itself or
+     * the formulations grouped under it) and core PRs / issues linked to it.
+     * Rows: [0 => Feature, 'nmods' => int, 'ncore' => int].
+     */
+    public function listQuery(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
+    {
+        // DQL aliases must be unique in a query: each use of a sub-select gets its own suffix
+        $implemented = static fn (string $s) => "(SELECT COUNT(DISTINCT c$s.module) FROM App\\Entity\\Coverage c$s JOIN c$s.feature f$s WHERE (f$s = f OR f$s.canonical = f) AND c$s.degree IN ('complete', 'partial'))";
+        $core = static fn (string $s) => "(SELECT COUNT(l$s.id) FROM App\\Entity\\FeatureCoreLink l$s JOIN l$s.feature lf$s WHERE lf$s = f OR lf$s.canonical = f)";
+        $qb = $this->createQueryBuilder('f')
+            ->leftJoin('f.sourceModule', 'm')->addSelect('m')
+            ->leftJoin('f.canonical', 'can')->addSelect('can')
+            ->addSelect($implemented('s').' AS nmods', $core('s').' AS ncore');
+        if (null !== $v = $state->like('label')) {
+            $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel OR LOWER(f.ref) LIKE :flabel')->setParameter('flabel', $v);
+        }
+        if (null !== $v = $state->filter('domain')) {
+            $qb->andWhere('f.domain = :fdomain')->setParameter('fdomain', $v);
+        }
+        if (null !== $v = $state->filter('importance')) {
+            $qb->andWhere('f.importance >= :fimp')->setParameter('fimp', (int) $v);
+        }
+        if (null !== $v = $state->filter('origin')) {
+            $qb->andWhere('f.origin = :forigin')->setParameter('forigin', $v);
+        }
+        if (null !== $v = $state->like('module')) {
+            $qb->andWhere('LOWER(m.name) LIKE :fmodule')->setParameter('fmodule', $v);
+        }
+        match ($state->filter('class')) {
+            'member' => $qb->andWhere('f.canonical IS NOT NULL'),
+            'class' => $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\Feature fm WHERE fm.canonical = f)'),
+            'alone' => $qb->andWhere('f.canonical IS NULL')->andWhere('NOT EXISTS (SELECT 1 FROM App\Entity\Feature fm2 WHERE fm2.canonical = f)'),
+            'not_member' => $qb->andWhere('f.canonical IS NULL'),
+            default => null,
+        };
+        match ($state->filter('implemented')) {
+            'yes' => $qb->andWhere($implemented('w').' > 0'),
+            'no' => $qb->andWhere($implemented('w').' = 0'),
+            default => null,
+        };
+        match ($state->filter('core')) {
+            'yes' => $qb->andWhere($core('w').' > 0'),
+            'no' => $qb->andWhere($core('w').' = 0'),
+            default => null,
+        };
+
+        return $state->applySort($qb, 'f.id');
+    }
+
+    /**
      * Coverages of a feature, best first.
      *
      * @param list<\App\Enum\CoverageDegree>|null $degrees

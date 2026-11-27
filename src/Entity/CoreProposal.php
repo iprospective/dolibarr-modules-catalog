@@ -14,12 +14,15 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: CoreProposalRepository::class)]
 #[ORM\Index(columns: ['feature_like'])]
+#[ORM\Index(columns: ['author_login', 'kind', 'state'])]
 #[ORM\UniqueConstraint(columns: ['repository', 'number'])]
 class CoreProposal
 {
     public const STATE_OPEN = 'open';
     public const STATE_CLOSED_UNMERGED = 'closed_unmerged';
     public const STATE_CLOSED = 'closed';
+    /** merged pull request: the feature is in the core */
+    public const STATE_MERGED = 'merged';
     public const KIND_PR = 'pr';
     public const KIND_ISSUE = 'issue';
 

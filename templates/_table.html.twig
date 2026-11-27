@@ -1,0 +1,32 @@
+{# Sortable column header: {{ t.th(state, 'name', 'Module') }} — a click sorts, a second click reverses. #}
+{% macro th(state, key, label, class = '') %}
+    {% set route = app.request.attributes.get('_route') %}
+    {% set params = app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k != 'page')) %}
+    {% set active = state.sort == key %}
+    {% set dir = active and state.dir == 'asc' ? 'desc' : 'asc' %}
+    <th class="{{ class }}" aria-sort="{{ active ? (state.dir == 'asc' ? 'ascending' : 'descending') : 'none' }}"><a class="sort" href="{{ path(route, params|merge({sort: key, dir: dir})) }}">{{ label }}{% if active %} {{ state.dir == 'asc' ? '▲' : '▼' }}{% endif %}</a></th>
+{% endmacro %}
+
+{# Text filter cell, under the header. #}
+{% macro text(state, key, placeholder = 'filtrer…') %}
+    <td><input type="search" name="f[{{ key }}]" value="{{ state.filter(key) }}" placeholder="{{ placeholder }}" form="table-filters" aria-label="Filtrer {{ key }}"></td>
+{% endmacro %}
+
+{# Select filter cell: options = {value: label}. #}
+{% macro select(state, key, options) %}
+    <td><select name="f[{{ key }}]" form="table-filters" onchange="this.form.submit()" aria-label="Filtrer {{ key }}">
+        <option value="">tous</option>
+        {% for value, label in options %}<option value="{{ value }}" {{ state.filter(key) is same as(value ~ '') ? 'selected' }}>{{ label }}</option>{% endfor %}
+    </select></td>
+{% endmacro %}
+
+{# The form the filter cells belong to (keeps sort, size and other query parameters). #}
+{% macro form(state) %}
+    <form id="table-filters" method="get" class="table-filters">
+        {% for k, v in app.request.query.all|filter((v, k) => k not in ['f', 'page']) %}
+            {% if v is iterable %}{% for item in v %}<input type="hidden" name="{{ k }}[]" value="{{ item }}">{% endfor %}{% else %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}
+        {% endfor %}
+        <button type="submit">Filtrer</button>
+        {% if state.filters %}<a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all|filter((v, k) => k not in ['f', 'page']))) }}">effacer les filtres</a>{% endif %}
+    </form>
+{% endmacro %}

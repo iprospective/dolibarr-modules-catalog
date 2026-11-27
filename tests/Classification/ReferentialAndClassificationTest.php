@@ -208,7 +208,7 @@ final class ReferentialAndClassificationTest extends DatabaseTestCase
         $client->request('GET', '/features/graph');
         self::assertSelectorTextContains('.count', '35 relation(s)'); // 34 of the referential + 1 declared by the acmestock features.yml
 
-        $client->request('GET', '/features?domain=crm&per_page=100');
+        $client->request('GET', '/features?f[domain]=crm&per_page=100');
         self::assertSelectorTextContains('.count', '19 fonctionnalité(s)');
     }
 }

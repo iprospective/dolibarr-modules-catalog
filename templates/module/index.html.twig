@@ -1,34 +1,48 @@
 {% extends 'base.html.twig' %}
+{% import '_table.html.twig' as t %}
 
 {% block title %}Modules — {{ parent() }}{% endblock %}
 
 {% block body %}
 <h1>Modules</h1>
 <form class="filters" method="get">
-    <input type="search" name="q" value="{{ q }}" placeholder="Nom, éditeur, description…" aria-label="Recherche">
-    <select name="family" aria-label="Famille">
-        <option value="">Toutes les familles</option>
-        {% for f in families %}<option value="{{ f }}" {{ f == family ? 'selected' }}>{{ f }}</option>{% endfor %}
-    </select>
-    <select name="category" aria-label="Catégorie">
-        <option value="">Toutes les catégories</option>
-        {% for c, n in categories %}<option value="{{ c }}" {{ c == category ? 'selected' }}>{{ c }} ({{ n }})</option>{% endfor %}
-    </select>
-    {% if editor %}<input type="hidden" name="editor" value="{{ editor }}"><span class="tag">éditeur : {{ editor }} <a href="{{ path('module_index', {q: q, category: category, scope: scope}) }}" aria-label="retirer">×</a></span>{% endif %}
-    <select name="source" aria-label="Source">
-        <option value="">Toutes les sources</option>
-        {% for value, label in {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places de marché', local: 'Dépôts locaux'} %}<option value="{{ value }}" {{ value == source ? 'selected' }}>{{ label }}</option>{% endfor %}
-    </select>
-    <select name="scope" aria-label="Périmètre">
+    <input type="search" name="q" value="{{ q }}" placeholder="Recherche globale : nom, éditeur, description…" aria-label="Recherche" style="min-width:22rem">
+    {% if editor %}<input type="hidden" name="editor" value="{{ editor }}"><span class="tag">éditeur : {{ editor }} <a href="{{ path('module_index', {scope: scope}) }}" aria-label="retirer">×</a></span>{% endif %}
+    <select name="scope" aria-label="Périmètre" onchange="this.form.submit()">
         <option value="external" {{ scope == 'external' ? 'selected' }}>Modules externes</option>
         <option value="core" {{ scope == 'core' ? 'selected' }}>Cœur de Dolibarr</option>
         <option value="all" {{ scope == 'all' ? 'selected' }}>Tous</option>
     </select>
-    <button type="submit">Filtrer</button>
+    <button type="submit">Chercher</button>
 </form>
+{{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 <table>
-    <thead><tr><th>Module</th><th>Sources</th><th>Éditeur</th><th>Catégorie</th><th>Prix HT</th><th>Version</th><th>Dolibarr min.</th><th class="num">Dépend.</th><th class="num">Fonct.</th></tr></thead>
+    <thead>
+    <tr>
+        {{ t.th(state, 'name', 'Module') }}
+        <th>Sources</th>
+        {{ t.th(state, 'editor', 'Éditeur') }}
+        {{ t.th(state, 'category', 'Catégorie') }}
+        {{ t.th(state, 'price', 'Prix HT', 'num') }}
+        <th>Version</th>
+        <th>Dolibarr</th>
+        {{ t.th(state, 'deps', 'Dépend.', 'num') }}
+        {{ t.th(state, 'features', 'Fonct.', 'num') }}
+    </tr>
+    <tr class="filter-row">
+        {{ t.text(state, 'name', 'nom…') }}
+        {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places', local: 'Dépôts locaux'}) }}
+        {{ t.text(state, 'editor', 'éditeur…') }}
+        {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}
+        {{ t.select(state, 'category', cats) }}
+        {{ t.select(state, 'price', {free: 'gratuit', paid: 'payant', unknown: 'inconnu'}) }}
+        {{ t.text(state, 'version', 'version…') }}
+        {{ t.text(state, 'dolibarr', 'ex. 20') }}
+        <td></td>
+        {{ t.select(state, 'features', {yes: 'avec', no: 'sans'}) }}
+    </tr>
+    </thead>
     <tbody>
     {% for m in pager.items %}
         {% set rel = m.latestRelease %}
@@ -39,12 +53,12 @@
             <td>{{ m.category ?? m.family ?? '—' }}</td>
             <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
             <td>{{ rel ? rel.version : '—' }}</td>
-            <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}</td>
+            <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}</td>
             <td class="num">{{ m.dependencies|length }}</td>
             <td class="num">{{ m.coverages|length }}</td>
         </tr>
     {% else %}
-        <tr><td colspan="9" class="muted">Aucun module. Lancer <code>bin/console app:collect:descriptors &lt;dossier&gt;</code>.</td></tr>
+        <tr><td colspan="9" class="muted">Aucun module.</td></tr>
     {% endfor %}
     </tbody>
 </table>

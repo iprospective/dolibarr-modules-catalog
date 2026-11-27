@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Doublons de modules — {{ parent() }}{% endblock %}
+
+{% macro side(m) %}
+    <h3><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a></h3>
+    <span class="muted">{{ m.moduleKey }}{% if m.className %} · {{ m.className }}{% else %} · fiche de boutique, sans code{% endif %}</span>
+    <dl>
+        <dt>Éditeur</dt><dd>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% if m.editorName and m.editorName|striptags != m.editor.name %} <span class="muted">({{ m.editorName|striptags }})</span>{% endif %}{% else %}{{ m.editorName ? m.editorName|striptags : '—' }}{% endif %}</dd>
+        <dt>N°</dt><dd>{{ m.numero ?? '—' }}</dd>
+        <dt>Prix HT</dt><dd>{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</dd>
+        {% set rel = m.latestRelease %}
+        <dt>Version</dt><dd>{{ rel ? rel.version : '—' }}{% if rel and rel.dolibarrMin %} · Dolibarr {{ rel.dolibarrMin }}{% if rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}{% endif %}</dd>
+        <dt>Sources</dt><dd>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</dd>
+    </dl>
+    {% if m.description %}<div class="desc">{{ m.description|striptags|u.truncate(600, '…') }}</div>{% endif %}
+{% endmacro %}
+
+{% block body %}
+<h1>Doublons de modules</h1>
+<p class="muted">Paires de fiches soupçonnées d'être le même module, que la règle automatique n'a pas osé fusionner (éditeur différent ou inconnu, plusieurs modules possibles, ou même éditeur avec des noms ou des descriptions proches). « Même module » fusionne tout de suite : la fiche de boutique rejoint le module connu par son code, sinon la plus récente rejoint la plus ancienne. « Modules distincts » est mémorisé : la paire ne sera plus proposée.</p>
+
+{% if sure %}
+<form method="post" action="{{ path('admin_duplicates_sure') }}" class="flash flash-warning" style="display:flex;gap:1rem;align-items:center">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <span><strong>{{ sure|length }} fusion(s) sûre(s)</strong> en attente (même éditeur : fiches par version, titre commercial du module…).</span>
+    <button type="submit">Appliquer</button>
+</form>
+{% endif %}
+
+<form method="get" class="filters">
+    <select name="reason" onchange="this.form.submit()" aria-label="Raison">
+        <option value="">Toutes les raisons ({{ reasons|reduce((a, n) => a + n, 0) }})</option>
+        {% for r, n in reasons %}<option value="{{ r }}" {{ r == reason ? 'selected' }}>{{ r }} ({{ n }})</option>{% endfor %}
+    </select>
+</form>
+
+{% include '_pagination.html.twig' with {pager: pager, label: 'paire(s) à trancher'} %}
+{% for c in pager.items %}
+    <section class="dup">
+        <div class="dup-head"><strong>{{ c.reason|capitalize }}</strong><span class="score">indice {{ (c.score * 100)|round }} %</span></div>
+        <div class="dup-pair"><div>{{ _self.side(c.a) }}</div><div>{{ _self.side(c.b) }}</div></div>
+        <form method="post" action="{{ path('admin_duplicates_decide') }}" class="dup-actions">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <input type="hidden" name="a" value="{{ c.a.moduleKey }}">
+            <input type="hidden" name="b" value="{{ c.b.moduleKey }}">
+            <input type="hidden" name="page" value="{{ pager.page }}">
+            <input type="hidden" name="reason" value="{{ reason }}">
+            <button type="submit" name="verdict" value="same">Même module : fusionner</button>
+            <button type="submit" name="verdict" value="distinct" class="distinct">Modules distincts</button>
+            <span class="hint">{{ c.a.storeOnly and not c.b.storeOnly ? '« ' ~ c.a.name|u.truncate(40, '…') ~ ' » rejoindra « ' ~ c.b.name|u.truncate(40, '…') ~ ' »' : (c.b.storeOnly and not c.a.storeOnly ? '« ' ~ c.b.name|u.truncate(40, '…') ~ ' » rejoindra « ' ~ c.a.name|u.truncate(40, '…') ~ ' »' : 'la fiche la plus récente rejoindra la plus ancienne') }}</span>
+        </form>
+    </section>
+{% else %}
+    <p class="muted">Aucune paire à trancher{{ reason ? ' pour cette raison' }}.</p>
+{% endfor %}
+{% include '_pagination.html.twig' with {pager: pager, label: 'paire(s) à trancher'} %}
+
+{% if decisions %}
+<h2>Dernières décisions</h2>
+<table>
+    <thead><tr><th>Paire</th><th>Verdict</th><th>Par</th><th>Le</th></tr></thead>
+    <tbody>
+    {% for d in decisions %}
+        <tr><td>{{ d.label }} <span class="muted">({{ d.keyA }} · {{ d.keyB }})</span></td><td>{{ d.verdict == 'same' ? 'même module (fusionné)' : 'modules distincts' }}</td><td>{{ d.decidedBy }}</td><td class="nowrap">{{ d.decidedAt|date('Y-m-d H:i') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}

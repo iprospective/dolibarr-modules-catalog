@@ -120,6 +120,14 @@ final class DedupeAndSimilarityTest extends DatabaseTestCase
         self::assertMatchesRegularExpression('/3 fusion/', $display);
     }
 
+    public function testABrandPrefixIsNotASignOfDuplicate(): void
+    {
+        $brands = \App\Catalog\DuplicateFinder::brandPrefixes(['DolicraftS3 - Storage', 'DolicraftRH - HR', 'DolicraftCRM', 'PropagaDoc']);
+        self::assertContains('dolicraft', $brands);
+        self::assertLessThan(0.4, \App\Catalog\DuplicateFinder::nameCloseness('DolicraftS3 - Storage', 'DolicraftRH - HR', $brands));
+        self::assertGreaterThanOrEqual(0.6, \App\Catalog\DuplicateFinder::nameCloseness('PropagaDoc', 'PropagateDocument', $brands));
+    }
+
     public function testSimilarityIsComputedAndShownOnTheModulePage(): void
     {
         $this->exec('app:collect:dolistore');

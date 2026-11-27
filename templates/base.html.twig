@@ -81,6 +81,24 @@
         details.columns label { display:flex; gap:.45rem; align-items:center; padding:.15rem 0; white-space:nowrap; color:var(--fg); }
         details.columns .actions { display:flex; gap:.8rem; border-top:1px solid var(--line); margin-top:.4rem; padding-top:.4rem; }
         details.columns .actions a { cursor:pointer; }
+        .flash { padding:.6rem .9rem; border-radius:6px; margin:0 0 1rem; border:1px solid var(--line); background:#fff; }
+        .flash-success { border-color:#9bc8a8; background:#eef7f0; }
+        .flash-warning { border-color:#e3c48d; background:#fbf4e6; }
+        .dup { background:#fff; border:1px solid var(--line); border-radius:8px; margin:0 0 1rem; }
+        .dup-head { display:flex; gap:.8rem; align-items:center; padding:.55rem .9rem; border-bottom:1px solid var(--line); background:#fafbfd; border-radius:8px 8px 0 0; }
+        .dup-head .score { margin-left:auto; color:var(--muted); font-size:.85em; }
+        .dup-pair { display:grid; grid-template-columns:1fr 1fr; }
+        .dup-pair > div { padding:.7rem .9rem; min-width:0; }
+        .dup-pair > div + div { border-left:1px solid var(--line); }
+        .dup-pair h3 { margin:0 0 .3rem; font-size:1rem; }
+        .dup-pair dl { display:grid; grid-template-columns:max-content 1fr; gap:.15rem .8rem; margin:.4rem 0; font-size:.9em; }
+        .dup-pair dt { color:var(--muted); }
+        .dup-pair dd { margin:0; overflow-wrap:anywhere; }
+        .dup-pair .desc { color:var(--muted); font-size:.88em; max-height:7.5em; overflow:auto; }
+        .dup-actions { display:flex; gap:.6rem; align-items:center; padding:.55rem .9rem; border-top:1px solid var(--line); }
+        .dup-actions button.distinct { background:#fff; color:var(--fg); border-color:var(--line); }
+        .dup-actions button.distinct:hover { border-color:var(--fg); }
+        .dup-actions .hint { color:var(--muted); font-size:.85em; margin-left:auto; }
         a.sort { color:inherit; text-decoration:none; white-space:nowrap; }
         a.sort:hover { color:var(--accent); }
         tr.filter-row td { background:#fafbfd; padding:.25rem .4rem; }
@@ -102,10 +120,11 @@
         <a href="{{ path('who_worked_on') }}" class="{{ route == 'who_worked_on' ? 'active' }}">Qui a travaillé sur… ?</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
     </nav>
-    <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
+    <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin · <a href="{{ path('admin_duplicates') }}">doublons</a>{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
     {% endif %}
 </header>
 <main>
+    {% for type, messages in app.flashes %}{% for message in messages %}<p class="flash flash-{{ type }}" role="status">{{ message }}</p>{% endfor %}{% endfor %}
     {% block body %}{% endblock %}
 </main>
 <script>

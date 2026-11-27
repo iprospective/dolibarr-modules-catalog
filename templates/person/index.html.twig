@@ -8,7 +8,7 @@
 <p class="muted">Committers des dépôts de modules (historique git) et auteurs de PR / tickets du cœur de Dolibarr. Données publiques uniquement : nom affiché et profil GitHub, aucune adresse e-mail.</p>
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'intervenant(s)'} %}
-<table>
+<table data-columns="people">
     <thead>
     <tr>
         {{ t.th(state, 'name', 'Personne') }}

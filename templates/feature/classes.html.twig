@@ -9,7 +9,7 @@
 <p class="links"><a class="button" href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités →</a> <a href="{{ path('feature_index') }}">Toutes les fonctionnalités, une par une</a> · <a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a></p>
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'classe(s)'} %}
-<table>
+<table data-columns="feature-classes">
     <thead>
     <tr>
         {{ t.th(state, 'label', 'Classe') }}

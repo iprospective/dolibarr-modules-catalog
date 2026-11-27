@@ -18,10 +18,11 @@
 </form>
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
-<table>
+<table data-columns="modules">
     <thead>
     <tr>
         {{ t.th(state, 'name', 'Module') }}
+        {{ t.th(state, 'numero', 'N°', 'num') }}
         <th>Sources</th>
         {{ t.th(state, 'editor', 'Éditeur') }}
         {{ t.th(state, 'category', 'Catégorie') }}
@@ -33,6 +34,7 @@
     </tr>
     <tr class="filter-row">
         {{ t.text(state, 'name', 'nom…') }}
+        {{ t.text(state, 'numero', 'n° ou a-b') }}
         {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places', local: 'Dépôts locaux'}) }}
         {{ t.text(state, 'editor', 'éditeur…') }}
         {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}
@@ -49,6 +51,7 @@
         {% set rel = m.latestRelease %}
         <tr>
             <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span></td>
+            <td class="num">{{ m.numero ?? '—' }}</td>
             <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
             <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
             <td>{{ m.category ?? m.family ?? '—' }}</td>
@@ -59,7 +62,7 @@
             <td class="num">{{ m.coverages|length }}</td>
         </tr>
     {% else %}
-        <tr><td colspan="9" class="muted">Aucun module.</td></tr>
+        <tr><td colspan="10" class="muted">Aucun module.</td></tr>
     {% endfor %}
     </tbody>
 </table>

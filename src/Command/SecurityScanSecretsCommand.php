@@ -184,7 +184,7 @@ final class SecurityScanSecretsCommand extends Command
             'les « medium » peuvent être des faux positifs (valeurs d\'exemple). Aucune valeur n\'est conservée en clair ni n\'a été essayée.',
             'Un secret retiré dans un commit ultérieur reste lisible dans l\'historique : il doit être **révoqué/changé**, pas seulement effacé.', ''];
         $csv = fopen($dir.'/editors.csv', 'w');
-        fputcsv($csv, ['editeur', 'site', 'depots', 'secrets', 'dont_high', 'encore_en_ligne', 'regles'], ',', '"', '');
+        fputcsv($csv, ['editeur', 'site', 'depots', 'secrets', 'dont_high', 'encore_en_ligne', 'premier_ajout', 'dernier_ajout', 'regles'], ',', '"', '');
         foreach ($byEditor as $editor => $rows) {
             $repos = array_values(array_unique(array_column($rows, 'web')));
             $high = count(array_filter($rows, static fn ($r) => 'high' === $r['confidence']));
@@ -194,19 +194,30 @@ final class SecurityScanSecretsCommand extends Command
                 $md[] = 'Site : '.$rows[0]['editorWebsite'];
             }
             $md[] = '';
-            $md[] = '| Dépôt | Fichier | Type | Valeur (masquée) | Confiance | Encore en ligne | Ajouté |';
-            $md[] = '|---|---|---|---|---|---|---|';
+            // one line per secret: the full URL of the line in the commit that added it, the masked value, the dates
+            usort($rows, static fn ($a, $b) => [$b['inHead'], 'high' === $b['confidence'], $b['date']] <=> [$a['inHead'], 'high' === $a['confidence'], $a['date']]);
             foreach ($rows as $r) {
-                $md[] = sprintf('| %s | [%s:%d](%s) | %s | `%s` (%d car.) | %s | %s | %s |', str_replace('https://github.com/', '', $r['web']), $r['path'], $r['line'], $r['link'],
-                    $r['label'], $r['masked'], $r['length'], $r['confidence'], $r['inHead'] ? '**oui**' : 'non (historique)', substr($r['date'], 0, 10));
+                $md[] = '- '.self::line($r);
             }
             $md[] = '';
-            fputcsv($csv, [$editor, $rows[0]['editorWebsite'] ?? '', implode(' ', $repos), count($rows), $high, $live, implode(' ', array_unique(array_column($rows, 'rule')))], ',', '"', '');
+            $dates = array_map(static fn ($r) => substr((string) $r['date'], 0, 10), $rows);
+            fputcsv($csv, [$editor, $rows[0]['editorWebsite'] ?? '', implode(' ', $repos), count($rows), $high, $live, min($dates), max($dates), implode(' ', array_unique(array_column($rows, 'rule')))], ',', '"', '');
         }
         fclose($csv);
         file_put_contents($dir.'/report.md', implode("\n", $md)."\n");
 
         return [array_sum(array_map('count', $byEditor)), count($byEditor)];
+    }
+
+    /** "`high` Mot de passe … `Dino…3#` (13 car.) — https://… — ajouté le 2022-03-01 (auteur 2022-02-28) — **encore en ligne**" */
+    public static function line(array $r): string
+    {
+        $day = static fn (?string $iso) => null === $iso || '' === $iso ? '?' : substr($iso, 0, 10);
+        $added = 'ajouté le '.$day($r['date']).(isset($r['authorDate']) && '' !== $r['authorDate'] && $day($r['authorDate']) !== $day($r['date']) ? ' (auteur '.$day($r['authorDate']).')' : '');
+        $state = $r['inHead'] ? '**encore en ligne**'
+            : (null !== ($r['removedDate'] ?? null) ? 'retiré le '.$day($r['removedDate']).' (commit '.substr((string) $r['removedCommit'], 0, 10).'), toujours lisible dans l\'historique' : 'absent de la version actuelle, toujours lisible dans l\'historique');
+
+        return sprintf('`%s` %s `%s` (%d car.) — %s — %s — %s', $r['confidence'], $r['label'], $r['masked'], $r['length'], $r['link'], $added, $state);
     }
 
     private static function webUrl(string $cloneUrl): string

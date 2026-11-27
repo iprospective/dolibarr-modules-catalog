@@ -66,6 +66,17 @@ class FeatureRepository extends ServiceEntityRepository
         return $qb;
     }
 
+    /** @return \App\Entity\FeatureCoreLink[] core PRs / issues linked to the feature, most wanted first */
+    public function coreLinks(Feature $feature, string $kind): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()->select('l', 'p')
+            ->from(\App\Entity\FeatureCoreLink::class, 'l')->join('l.item', 'p')
+            ->where('l.feature = :f')->andWhere('p.kind = :kind')
+            ->setParameter('f', $feature)->setParameter('kind', $kind)
+            ->orderBy('p.thumbsUp', 'DESC')->addOrderBy('p.createdAt', 'DESC')
+            ->setMaxResults(200)->getQuery()->getResult();
+    }
+
     /** @return \App\Entity\FeatureLink[] links pointing TO this feature (who includes it, who depends on it…) */
     public function incomingLinks(Feature $feature): array
     {

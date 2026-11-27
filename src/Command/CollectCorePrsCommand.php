@@ -18,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * closed without merge). The search API returns at most 1000 results per
  * query, so the period is split until each slice fits.
  */
-#[AsCommand(name: 'app:collect:core-prs', description: 'Collecte les PR non mergées du cœur de Dolibarr (ouvertes + fermées sans merge).')]
+#[AsCommand(name: 'app:collect:core-prs', description: 'Collecte les PR non mergées (ou, avec --kind=issue, les tickets) du cœur de Dolibarr.')]
 final class CollectCorePrsCommand extends Command
 {
     private const MAX_PER_QUERY = 1000;
@@ -35,6 +35,8 @@ final class CollectCorePrsCommand extends Command
     {
         $this
             ->addOption('repo', null, InputOption::VALUE_REQUIRED, 'Dépôt du cœur', 'Dolibarr/dolibarr')
+            ->addOption('kind', null, InputOption::VALUE_REQUIRED, 'pr (non mergées) ou issue (tickets)', 'pr')
+            ->addOption('label', null, InputOption::VALUE_REQUIRED, 'Ne prendre que cette étiquette (ex. "Feature request")')
             ->addOption('since', null, InputOption::VALUE_REQUIRED, 'Date de création minimale (AAAA-MM-JJ)', '2010-01-01')
             ->addOption('until', null, InputOption::VALUE_REQUIRED, 'Date de création maximale (AAAA-MM-JJ)', 'today');
     }
@@ -46,13 +48,19 @@ final class CollectCorePrsCommand extends Command
         $since = new \DateTimeImmutable((string) $input->getOption('since'));
         $until = new \DateTimeImmutable((string) $input->getOption('until'));
 
+        $kind = 'issue' === $input->getOption('kind') ? CoreProposal::KIND_ISSUE : CoreProposal::KIND_PR;
+        $states = CoreProposal::KIND_PR === $kind
+            ? [CoreProposal::STATE_OPEN => 'is:open', CoreProposal::STATE_CLOSED_UNMERGED => 'is:closed is:unmerged']
+            : [CoreProposal::STATE_OPEN => 'is:open', CoreProposal::STATE_CLOSED => 'is:closed'];
+        $label = $input->getOption('label');
+
         $stats = ['created' => 0, 'updated' => 0];
-        foreach ([CoreProposal::STATE_OPEN => 'is:open', CoreProposal::STATE_CLOSED_UNMERGED => 'is:closed is:unmerged'] as $state => $filter) {
-            $base = sprintf('repo:%s is:pr %s', $repo, $filter);
+        foreach ($states as $state => $filter) {
+            $base = sprintf('repo:%s is:%s %s', $repo, $kind, $filter).(null !== $label ? sprintf(' label:"%s"', $label) : '');
             foreach ($this->slices($base, $since, $until) as [$from, $to]) {
                 $query = sprintf('%s created:%s..%s', $base, $from->format('Y-m-d'), $to->format('Y-m-d'));
                 foreach ($this->github->search('issues', $query) as $item) {
-                    $this->upsert($repo, $state, $item, $stats);
+                    $this->upsert($repo, $kind, $state, $item, $stats);
                 }
                 $this->em->flush();
                 $this->em->clear();
@@ -63,10 +71,10 @@ final class CollectCorePrsCommand extends Command
         }
 
         $io->definitionList(
-            ['PR créées' => $stats['created']],
-            ['PR mises à jour' => $stats['updated']],
-            ['Total non mergées' => $this->proposals->countBy(null, false)],
-            ['… dont nouvelles fonctionnalités' => $this->proposals->countBy(null, true)],
+            [(CoreProposal::KIND_PR === $kind ? 'PR' : 'Tickets').' créé(e)s' => $stats['created']],
+            [(CoreProposal::KIND_PR === $kind ? 'PR' : 'Tickets').' mis(es) à jour' => $stats['updated']],
+            ['Total ('.$kind.')' => $this->proposals->countBy(null, false, $kind)],
+            ['… dont nouvelles fonctionnalités / demandes' => $this->proposals->countBy(null, true, $kind)],
         );
         $io->success('Collecte des PR du cœur terminée.');
 
@@ -95,7 +103,7 @@ final class CollectCorePrsCommand extends Command
         yield from $this->slices($base, $middle->modify('+1 day'), $to);
     }
 
-    private function upsert(string $repo, string $state, array $item, array &$stats): void
+    private function upsert(string $repo, string $kind, string $state, array $item, array &$stats): void
     {
         $number = (int) $item['number'];
         $proposal = $this->proposals->findOneBy(['repository' => $repo, 'number' => $number]);
@@ -115,6 +123,10 @@ final class CollectCorePrsCommand extends Command
             ->setComments((int) ($item['comments'] ?? 0))
             ->setCreatedAt(new \DateTimeImmutable((string) $item['created_at']))
             ->setClosedAt(isset($item['closed_at']) ? new \DateTimeImmutable((string) $item['closed_at']) : null)
-            ->setUrl((string) ($item['html_url'] ?? ''));
+            ->setUrl((string) ($item['html_url'] ?? ''))
+            ->setKind($kind)
+            ->setBody(is_string($item['body'] ?? null) ? $item['body'] : null)
+            ->setRefs(CoreProposal::extractRefs($item['title'].' '.($item['body'] ?? ''), $number))
+            ->setThumbsUp((int) ($item['reactions']['+1'] ?? 0));
     }
 }

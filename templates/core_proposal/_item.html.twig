@@ -1,0 +1,2 @@
+{# Short reference to a core PR / issue. #}
+<a href="{{ path('core_proposal_show', {number: p.number}) }}">{{ p.kind == 'pr' ? 'PR' : 'ticket' }} #{{ p.number }}</a>

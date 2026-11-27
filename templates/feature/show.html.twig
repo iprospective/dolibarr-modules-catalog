@@ -18,6 +18,7 @@
 {% block body %}
 <p class="muted"><a href="{{ path('feature_index') }}">Fonctionnalités</a>{% if feature.domain %} › <a href="{{ path('feature_index', {domain: feature.domain}) }}">{{ feature.domain }}</a>{% endif %} ›</p>
 <h1>{{ feature.labelFr }}</h1>
+{% if feature.canonical %}<p class="tag warn">Formulation regroupée dans la classe <a href="{{ path('feature_show', {ref: feature.canonical.ref}) }}">{{ feature.canonical.labelFr }}</a>{% if not feature.canonicalConfirmed %} (classement automatique, à confirmer){% endif %}</p>{% endif %}
 {% if feature.description %}<p>{{ feature.description }}</p>{% endif %}
 
 <dl class="facts">
@@ -32,10 +33,24 @@
     </dd>
 </dl>
 
+{% if members %}
+<h2>Formulations regroupées dans cette classe ({{ members|length }})</h2>
+<table>
+    <thead><tr><th>Formulation</th><th>Module</th><th>Origine</th></tr></thead>
+    <tbody>
+    {% for m in members %}
+        <tr><td><a href="{{ path('feature_show', {ref: m.ref}) }}">{{ m.labelFr }}</a>{% if m.labelEn %} <span class="muted">· {{ m.labelEn }}</span>{% endif %}</td>
+            <td>{% if m.sourceModule %}<a href="{{ path('module_show', {key: m.sourceModule.moduleKey}) }}">{{ m.sourceModule.name }}</a>{% else %}—{% endif %}</td>
+            <td>{{ m.extracted ? 'extraite' : (m.origin == 'manifest' ? 'déclarée' : m.origin) }}{% if m.canonicalConfirmed %} · confirmée{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
 <h2>Contexte — liens avec les autres fonctionnalités</h2>
-{% set out = {includes: [], depends_on: [], alternative_to: []} %}
+{% set out = {includes: [], depends_on: [], alternative_to: [], overlaps: []} %}
 {% for l in feature.links %}{% set out = out|merge({(l.type.value): out[l.type.value]|merge([l.target])}) %}{% endfor %}
-{% set inc = {includes: [], depends_on: [], alternative_to: []} %}
+{% set inc = {includes: [], depends_on: [], alternative_to: [], overlaps: []} %}
 {% for l in incoming %}{% set inc = inc|merge({(l.type.value): inc[l.type.value]|merge([l.source])}) %}{% endfor %}
 <table>
     <tbody>
@@ -44,10 +59,25 @@
         <tr><th>Dépend de</th><td>{% for f in out.depends_on %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
         <tr><th>Nécessaire à</th><td>{% for f in inc.depends_on %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
         <tr><th>Alternatives</th><td>{% for f in out.alternative_to|merge(inc.alternative_to) %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+        <tr><th>Recoupe</th><td>{% for f in out.overlaps|merge(inc.overlaps) %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
         <tr><th>Même domaine</th><td>{% for f in siblings %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
     </tbody>
 </table>
 <p class="muted"><a href="{{ path('feature_graph', {domain: feature.domain}) }}">Toutes les dépendances du domaine</a></p>
+
+<h2>Fonctionnalités proches (similarité textuelle)</h2>
+<p class="muted">Un degré de ressemblance des textes, pas une équivalence : il propose des rapprochements, il n'en décide aucun.</p>
+<table>
+    <thead><tr><th>Fonctionnalité</th><th>Module</th><th>Classe</th><th class="num">Similarité</th></tr></thead>
+    <tbody>
+    {% for s in similar %}{% set o = s.similar %}
+        <tr><td><a href="{{ path('feature_show', {ref: o.ref}) }}">{{ o.labelFr }}</a></td>
+            <td>{{ o.sourceModule ? o.sourceModule.name : '—' }}</td>
+            <td>{% if o.canonical %}<a href="{{ path('feature_show', {ref: o.canonical.ref}) }}">{{ o.canonical.labelFr|u.truncate(40, '…') }}</a>{% if feature.canonical and o.canonical == feature.canonical %} <span class="tag">même classe</span>{% endif %}{% else %}—{% endif %}</td>
+            <td class="num">{{ (s.score * 100)|round }} %</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucune fonctionnalité proche.</td></tr>{% endfor %}
+    </tbody>
+</table>
 
 <h2>Modules qui l'implémentent</h2>
 {% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}

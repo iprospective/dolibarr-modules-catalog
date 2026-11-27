@@ -104,6 +104,15 @@ final class FeatureGroupingTest extends DatabaseTestCase
         $client->request('GET', '/features/classes');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('table', 'Thème sombre');
+        // column filters and sort, as on the other lists
+        $client->request('GET', '/features/classes?f[label]=sombre&f[modules]=yes&sort=label&dir=asc');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', 'Thème sombre');
+        self::assertSelectorExists('a[href*="/features/graph"]'); // dependencies: a link on the page, no longer in the menu
+        $client->request('GET', '/features/classes?f[label]=introuvable');
+        self::assertSelectorTextContains('table', 'Aucune classe pour ces filtres');
+        $client->request('GET', '/features/classes?f[min]=20');
+        self::assertSelectorTextNotContains('table', 'Thème sombre');
         $client->request('GET', '/features/g.dark_theme');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Formulations regroupées dans cette classe');

@@ -1,45 +1,52 @@
 {% extends 'base.html.twig' %}
+{% import '_table.html.twig' as t %}
 
 {% block title %}Cœur : PR et tickets — {{ parent() }}{% endblock %}
 
 {% block body %}
-<h1>Cœur de Dolibarr : PR non mergées et tickets</h1>
-<p class="muted">Ce qui a été proposé au cœur sans être intégré (PR ouvertes ou fermées sans merge), et ce qui a été demandé (tickets, souvent des demandes de fonctionnalité). Les liens vers les fonctionnalités sont établis par classement automatique, puis validés.</p>
-<form class="filters" method="get">
-    <select name="kind" aria-label="Type">
-        <option value="pr" {{ kind == 'pr' ? 'selected' }}>PR non mergées</option>
-        <option value="issue" {{ kind == 'issue' ? 'selected' }}>Tickets</option>
-    </select>
-    <input type="search" name="q" value="{{ q }}" placeholder="Titre…" aria-label="Recherche">
-    <select name="state" aria-label="État">
-        <option value="">Tous les états</option>
-        <option value="open" {{ state == 'open' ? 'selected' }}>Ouverts</option>
-        {% if kind == 'pr' %}<option value="closed_unmerged" {{ state == 'closed_unmerged' ? 'selected' }}>Fermées sans merge</option>
-        {% else %}<option value="closed" {{ state == 'closed' ? 'selected' }}>Fermés</option>{% endif %}
-    </select>
-    <select name="features" aria-label="Nature">
-        <option value="1" {{ featuresOnly ? 'selected' }}>Nouveautés / demandes de fonctionnalité</option>
-        <option value="0" {{ not featuresOnly ? 'selected' }}>Tout (corrections comprises)</option>
-    </select>
-    <label><input type="checkbox" name="linked" value="1" {{ linkedOnly ? 'checked' }}> reliés à une fonctionnalité</label>
-    <button type="submit">Filtrer</button>
-</form>
-{% include '_pagination.html.twig' with {pager: pager, label: kind == 'pr' ? 'PR' : 'ticket(s)'} %}
+<h1>Cœur de Dolibarr : PR et tickets</h1>
+<p class="muted">Ce qui a été proposé au cœur (PR ouvertes, mergées ou fermées sans merge) et ce qui a été demandé (tickets, souvent des demandes de fonctionnalité). Les liens vers les fonctionnalités sont établis par classement automatique, puis validés.</p>
+<p class="links"><a href="{{ path('core_proposal_index', {f: {nature: 'pr_unmerged', type: 'feature'}}) }}">Nouveautés proposées et non mergées</a> · <a href="{{ path('core_proposal_index', {f: {nature: 'issue_open', type: 'feature'}, sort: 'thumbs', dir: 'desc'}) }}">Demandes ouvertes les plus soutenues</a></p>
+{{ t.form(state) }}
+{% set label = 'élément(s)' %}
+{% include '_pagination.html.twig' with {pager: pager, label: label} %}
 <table>
-    <thead><tr><th>#</th><th>Titre</th><th>Fonctionnalités</th><th>Cite</th><th>État</th>{% if kind == 'issue' %}<th class="num">👍</th>{% endif %}<th>Créé</th></tr></thead>
+    <thead>
+    <tr>
+        {{ t.th(state, 'number', '#') }}
+        {{ t.th(state, 'title', 'Titre') }}
+        {{ t.th(state, 'nature', 'Nature') }}
+        <th>Type</th>
+        <th>Fonctionnalités</th>
+        {{ t.th(state, 'author', 'Auteur') }}
+        {{ t.th(state, 'thumbs', '👍', 'num') }}
+        {{ t.th(state, 'created', 'Créé') }}
+    </tr>
+    <tr class="filter-row">
+        <td></td>
+        {{ t.text(state, 'title', 'titre…') }}
+        {{ t.select(state, 'nature', natures) }}
+        {{ t.select(state, 'type', {feature: 'nouveauté / demande', fix: 'correction, autre'}) }}
+        {{ t.select(state, 'linked', {yes: 'reliés', no: 'non reliés'}) }}
+        {{ t.text(state, 'author', 'pseudo…') }}
+        {{ t.select(state, 'thumbs', {1: '1 ou plus', 5: '5 ou plus', 10: '10 ou plus'}) }}
+        {{ t.select(state, 'year', years) }}
+    </tr>
+    </thead>
     <tbody>
     {% for p in pager.items %}
         <tr>
             <td><a href="{{ path('core_proposal_show', {number: p.number}) }}">{{ p.number }}</a></td>
-            <td>{{ p.title }}{% for l in p.labels %} <span class="tag">{{ l }}</span>{% endfor %}</td>
+            <td>{{ p.title }}{% for l in p.labels %} <span class="tag">{{ l }}</span>{% endfor %}{% if p.refs %}<br><span class="muted">cite {% for n in p.refs|slice(0, 5) %}<a href="{{ path('core_proposal_show', {number: n}) }}">#{{ n }}</a> {% endfor %}</span>{% endif %}</td>
+            <td>{{ p.kind == 'issue' ? 'ticket ' ~ (p.state == 'open' ? 'ouvert' : 'fermé') : (p.state == 'merged' ? 'PR mergée' : (p.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}</td>
+            <td>{{ p.featureLike ? 'nouveauté' : '<span class="muted">correction</span>' }}</td>
             <td>{% for l in links[p.id] ?? [] %}<a class="tag" href="{{ path('feature_show', {ref: l.feature.ref}) }}" title="{{ l.origin.value }} · {{ (l.confidence * 100)|round }} %">{{ l.feature.labelFr }}</a> {% else %}<span class="muted">—</span>{% endfor %}</td>
-            <td>{% for n in p.refs|slice(0, 5) %}<a href="{{ path('core_proposal_show', {number: n}) }}">#{{ n }}</a> {% else %}<span class="muted">—</span>{% endfor %}</td>
-            <td>{{ p.state == 'open' ? 'ouvert' : (p.state == 'closed_unmerged' ? 'fermée sans merge' : 'fermé') }}</td>
-            {% if kind == 'issue' %}<td class="num">{{ p.thumbsUp }}</td>{% endif %}
-            <td>{{ p.createdAt|date('Y-m-d') }}</td>
+            <td>{% if p.authorLogin %}<a href="https://github.com/{{ p.authorLogin }}" rel="noopener nofollow">{{ p.authorLogin }}</a>{% else %}—{% endif %}</td>
+            <td class="num">{{ p.thumbsUp ?: '' }}</td>
+            <td class="nowrap">{{ p.createdAt|date('Y-m-d') }}</td>
         </tr>
-    {% else %}<tr><td colspan="7" class="muted">Rien. Lancer <code>bin/console app:collect:core-prs</code> (et <code>--kind=issue</code>).</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8" class="muted">Rien{{ state.filters ? ' pour ces filtres' : '. Lancer bin/console app:collect:core-prs (et --kind=issue)' }}.</td></tr>{% endfor %}
     </tbody>
 </table>
-{% include '_pagination.html.twig' with {pager: pager, label: kind == 'pr' ? 'PR' : 'ticket(s)'} %}
+{% include '_pagination.html.twig' with {pager: pager, label: label} %}
 {% endblock %}

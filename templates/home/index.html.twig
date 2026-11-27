@@ -10,8 +10,8 @@
     <a class="kpi" href="{{ path('person_index') }}"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>intervenants</span><small>committers et contributeurs du cœur</small></a>
     <a class="kpi" href="{{ path('feature_classes') }}"><strong>{{ figures.features|number_format(0, ',', ' ') }}</strong><span>fonctionnalités</span><small>{{ figures.classes }} classes d'équivalence</small></a>
     <a class="kpi" href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}"><strong>{{ figures.requested|number_format(0, ',', ' ') }}</strong><span>demandées au cœur</span><small>la plupart sans module</small></a>
-    <a class="kpi" href="{{ path('core_proposal_index') }}"><strong>{{ figures.prs_unmerged|number_format(0, ',', ' ') }}</strong><span>PR non mergées</span><small>{{ figures.prs_merged|number_format(0, ',', ' ') }} mergées</small></a>
-    <a class="kpi" href="{{ path('core_proposal_index', {kind: 'issue'}) }}"><strong>{{ figures.issues|number_format(0, ',', ' ') }}</strong><span>tickets du cœur</span><small>{{ figures.issues_open|number_format(0, ',', ' ') }} ouverts</small></a>
+    <a class="kpi" href="{{ path('core_proposal_index', {f: {nature: 'pr_unmerged'}}) }}"><strong>{{ figures.prs_unmerged|number_format(0, ',', ' ') }}</strong><span>PR non mergées</span><small>{{ figures.prs_merged|number_format(0, ',', ' ') }} mergées</small></a>
+    <a class="kpi" href="{{ path('core_proposal_index', {f: {nature: 'issue'}}) }}"><strong>{{ figures.issues|number_format(0, ',', ' ') }}</strong><span>tickets du cœur</span><small>{{ figures.issues_open|number_format(0, ',', ' ') }} ouverts</small></a>
 </div>
 
 <a class="cta" href="{{ path('who_worked_on') }}">

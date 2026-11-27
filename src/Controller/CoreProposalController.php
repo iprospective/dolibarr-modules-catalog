@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\CoreProposal;
 use App\Pagination\Pagination;
+use App\Pagination\TableState;
 use App\Repository\CoreProposalRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,21 +16,22 @@ final class CoreProposalController extends AbstractController
     #[Route('/core-proposals', name: 'core_proposal_index')]
     public function index(Request $request, CoreProposalRepository $proposals): Response
     {
-        $query = $request->query->getString('q');
-        $state = $request->query->getString('state');
-        $kind = $request->query->getString('kind', CoreProposal::KIND_PR);
-        $featuresOnly = '0' !== $request->query->getString('features', '1');
-        $linkedOnly = '1' === $request->query->getString('linked');
-        $pager = Pagination::fromRequest($request)->query($proposals->searchQuery($query, $state, $featuresOnly, $kind, $linkedOnly));
+        $state = TableState::fromRequest($request, [
+            'number' => 'p.number',
+            'title' => 'p.title',
+            'nature' => 'p.kind',
+            'author' => 'p.authorLogin',
+            'thumbs' => 'p.thumbsUp',
+            'created' => 'p.createdAt',
+        ], 'created', 'desc');
+        $pager = Pagination::fromRequest($request)->query($proposals->listQuery($state));
 
         return $this->render('core_proposal/index.html.twig', [
             'pager' => $pager,
-            'links' => $proposals->featureLinks($pager->items),
-            'q' => $query,
             'state' => $state,
-            'kind' => $kind,
-            'featuresOnly' => $featuresOnly,
-            'linkedOnly' => $linkedOnly,
+            'links' => $proposals->featureLinks($pager->items),
+            'natures' => CoreProposalRepository::NATURES,
+            'years' => array_combine($y = range((int) date('Y'), 2011), $y),
         ]);
     }
 

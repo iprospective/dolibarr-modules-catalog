@@ -20,29 +20,51 @@ class EditorRepository extends ServiceEntityRepository
     }
 
     /**
-     * Editors with their number of (non-core) modules, most prolific first.
-     *
-     * @return list<array{editor: Editor, n: int, categories: int}>
+     * Editors with their number of (non-core) modules and categories, one row per editor:
+     * ['editor' => Editor, 'n' => int, 'categories' => int].
+     * Filters (f[...]): name (name or website), website (yes|no), country, min (modules ≥ N).
      */
-    public function ranked(int $offset, int $limit, ?string $query = null): array
+    public function ranked(int $offset, int $limit, \App\Pagination\TableState $state): array
     {
-        $qb = $this->createQueryBuilder('e')
-            ->select('e AS editor, COUNT(m.id) AS n, COUNT(DISTINCT m.category) AS categories')
-            ->join('App\Entity\Module', 'm', 'WITH', 'm.editor = e AND m.core = false')
-            ->groupBy('e.id')->orderBy('n', 'DESC')->addOrderBy('e.name', 'ASC')
-            ->setFirstResult($offset)->setMaxResults($limit);
-        $this->filter($qb, $query);
+        $qb = $this->rankedBase($state)->select('e AS editor, COUNT(m.id) AS n, COUNT(DISTINCT m.category) AS categories');
+        $state->applySort($qb, 'e.name');
+        $qb->setFirstResult($offset)->setMaxResults($limit);
 
         return array_map(static fn (array $r) => ['editor' => $r['editor'], 'n' => (int) $r['n'], 'categories' => (int) $r['categories']], $qb->getQuery()->getResult());
     }
 
-    public function countRanked(?string $query = null): int
+    public function countRanked(\App\Pagination\TableState $state): int
     {
-        $qb = $this->createQueryBuilder('e')->select('COUNT(DISTINCT e.id)')
-            ->join('App\Entity\Module', 'm', 'WITH', 'm.editor = e AND m.core = false');
-        $this->filter($qb, $query);
+        return count($this->rankedBase($state)->select('e.id')->getQuery()->getScalarResult());
+    }
 
-        return (int) $qb->getQuery()->getSingleScalarResult();
+    /** @return list<string> */
+    public function countries(): array
+    {
+        return array_column($this->createQueryBuilder('e')->select('DISTINCT e.country')->where('e.country IS NOT NULL')->orderBy('e.country')->getQuery()->getScalarResult(), 'country');
+    }
+
+    private function rankedBase(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('e')
+            ->join('App\Entity\Module', 'm', 'WITH', 'm.editor = e AND m.core = false')
+            ->groupBy('e.id');
+        if (null !== $v = $state->like('name')) {
+            $qb->andWhere('LOWER(e.name) LIKE :fname OR LOWER(e.website) LIKE :fname')->setParameter('fname', $v);
+        }
+        match ($state->filter('website')) {
+            'yes' => $qb->andWhere('e.website IS NOT NULL'),
+            'no' => $qb->andWhere('e.website IS NULL'),
+            default => null,
+        };
+        if (null !== $v = $state->filter('country')) {
+            $qb->andWhere('e.country = :fcountry')->setParameter('fcountry', $v);
+        }
+        if (null !== $v = $state->filter('min')) {
+            $qb->having('COUNT(m.id) >= :fmin')->setParameter('fmin', max(1, (int) $v));
+        }
+
+        return $qb;
     }
 
     /** Aggregates shown on the editor page. */
@@ -78,12 +100,5 @@ class EditorRepository extends ServiceEntityRepository
             'lastRelease' => $releases['lastRelease'],
             'features' => $features,
         ];
-    }
-
-    private function filter(\Doctrine\ORM\QueryBuilder $qb, ?string $query): void
-    {
-        if (null !== $query && '' !== trim($query)) {
-            $qb->andWhere('LOWER(e.name) LIKE :q OR LOWER(e.website) LIKE :q')->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
-        }
     }
 }

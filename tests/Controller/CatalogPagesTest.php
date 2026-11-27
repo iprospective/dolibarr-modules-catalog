@@ -101,9 +101,27 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/editors/nobody');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/core-proposals?features=0');
+        $this->client->request('GET', '/core-proposals?f[type]=fix');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Cœur de Dolibarr');
+        foreach (['f[nature]=pr_unmerged&f[type]=feature&sort=thumbs&dir=desc', 'f[nature]=pr_merged&f[year]=2025', 'f[nature]=issue_open&f[thumbs]=5&f[author]=x&f[title]=y', 'f[nature]=bogus&sort=bogus'] as $qs) {
+            $this->client->request('GET', '/core-proposals?'.$qs);
+            self::assertResponseIsSuccessful($qs);
+        }
+
+        // editors: column filters and sort
+        $this->client->request('GET', '/editors?f[name]=acme&f[website]=yes&f[min]=1&sort=name&dir=asc');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('tr.filter-row');
+        $this->client->request('GET', '/editors?f[name]=introuvable');
+        self::assertSelectorTextContains('table', 'Aucun éditeur pour ces filtres');
+
+        // the dependency graphs left the menu: reached from their list, which stays highlighted
+        $this->client->request('GET', '/modules');
+        self::assertSelectorExists('main a[href$="/modules/graph"]');
+        self::assertSelectorNotExists('header nav a[href$="/modules/graph"]');
+        $this->client->request('GET', '/modules/graph');
+        self::assertSelectorTextContains('header nav a.active', 'Modules');
 
         // pagination on every list: number per page, filters kept in the links
         $this->client->request('GET', '/modules?scope=all&per_page=10');

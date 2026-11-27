@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Pagination\Pagination;
+use App\Pagination\TableState;
 use App\Repository\EditorRepository;
 use App\Repository\ModuleRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,13 +23,18 @@ final class EditorController extends AbstractController
     #[Route('/editors', name: 'editor_index')]
     public function index(Request $request): Response
     {
-        $query = $request->query->getString('q');
+        $state = TableState::fromRequest($request, [
+            'name' => 'e.name',
+            'country' => 'e.country',
+            'modules' => 'n',
+            'categories' => 'categories',
+        ], 'modules', 'desc');
         $pager = Pagination::fromRequest($request)->callback(
-            $this->editors->countRanked($query),
-            fn (int $offset, int $limit) => $this->editors->ranked($offset, $limit, $query),
+            $this->editors->countRanked($state),
+            fn (int $offset, int $limit) => $this->editors->ranked($offset, $limit, $state),
         );
 
-        return $this->render('editor/index.html.twig', ['pager' => $pager, 'q' => $query]);
+        return $this->render('editor/index.html.twig', ['pager' => $pager, 'state' => $state, 'countries' => $this->editors->countries()]);
     }
 
     #[Route('/editors/{slug}', name: 'editor_show', requirements: ['slug' => '[a-z0-9-]+'])]

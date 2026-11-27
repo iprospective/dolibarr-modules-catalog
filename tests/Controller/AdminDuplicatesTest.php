@@ -19,11 +19,14 @@ final class AdminDuplicatesTest extends DatabaseTestCase
         $this->resetSchema();
         $em = static::getContainer()->get('doctrine')->getManager();
         $module = static function (string $key, string $class, string $name, ?string $editor) use ($em) {
-            $em->persist((new Module($key, $class, $name))->setEditorName($editor));
+            $em->persist($m = (new Module($key, $class, $name))->setEditorName($editor));
+
+            return $m;
         };
-        // same editor, close names: a candidate (PropagaDoc / PropagateDocument)
-        $module('propagatedocument', 'modPropagateDocument', 'PropagateDocument', 'Scopen');
-        $module('dolistore-875', '', 'PropagaDoc', 'SCOPEN');
+        // same editor, close names AND close descriptions (as measured on the real data): a candidate
+        $propagate = $module('propagatedocument', 'modPropagateDocument', 'PropagateDocument', 'Scopen');
+        $propagaDoc = $module('dolistore-875', '', 'PropagaDoc', 'SCOPEN');
+        $em->persist(new \App\Entity\ModuleSimilarity($propagaDoc, $propagate, 0.31, ['propagate']));
         // same title, another editor: a candidate too
         $module('supplierreturn', 'modSupplierReturn', 'supplierreturn', 'Nicolas Testori');
         $module('dolistore-2699', '', 'Supplier Return', 'OPG');

@@ -114,6 +114,9 @@ final class SecretScannerTest extends TestCase
         self::assertSame('conf.php', $byRule['dolibarr-db-pass']['path']);
         self::assertSame(3, $byRule['dolibarr-db-pass']['line']);
         self::assertFalse($byRule['dolibarr-db-pass']['inHead'], 'removed, but still in the history');
+        self::assertNotNull($byRule['dolibarr-db-pass']['removedCommit'], 'the commit that removed it');
+        self::assertNotEmpty($byRule['dolibarr-db-pass']['authorDate']);
+        self::assertNull($byRule['stripe-live-key']['removedCommit'], 'still published');
         self::assertSame('class/pay.class.php', $byRule['stripe-live-key']['path']);
         self::assertTrue($byRule['stripe-live-key']['inHead']);
         self::assertArrayNotHasKey('value', $byRule['stripe-live-key']);
@@ -133,7 +136,12 @@ final class SecretScannerTest extends TestCase
             self::assertStringNotContainsString(self::dbPass(), $content, $file);
         }
         self::assertStringContainsString('Mot de passe de base Dolibarr', file_get_contents($dir.'/report.md'));
-        self::assertStringContainsString('non (historique)', file_get_contents($dir.'/report.md'));
+        // one line per secret: masked value and full URL of the line in the commit, with the dates
+        $lines = array_values(array_filter(explode("\n", file_get_contents($dir.'/report.md')), static fn ($l) => str_starts_with($l, '- `')));
+        self::assertCount(2, $lines);
+        $conf = array_values(array_filter($lines, static fn ($l) => str_contains($l, 'conf.php#L3')))[0];
+        self::assertMatchesRegularExpression('#`Zq9!…Lx` \(14 car\.\) — file://\S+/blob/[0-9a-f]{40}/conf\.php\#L3 — ajouté le \d{4}-\d\d-\d\d — retiré le \d{4}-\d\d-\d\d \(commit [0-9a-f]{10}\)#u', $conf);
+        self::assertStringContainsString('**encore en ligne**', implode("\n", $lines));
 
         // a baseline (values shipped by Dolibarr itself) removes them from another run
         $tester->execute(['output' => $this->tmp.'/out', '--run' => 'base', '--url' => ['file://'.$repo], '--make-baseline' => $this->tmp.'/baseline.txt']);

@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Proposé au cœur — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Proposé au cœur, non mergé</h1>
+<p class="muted">Pull requests du cœur de Dolibarr restées ouvertes ou fermées sans être intégrées : ce qui a été proposé, et souvent abandonné.</p>
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Titre…" aria-label="Recherche">
+    <select name="state" aria-label="État">
+        <option value="">Ouvertes et fermées</option>
+        <option value="open" {{ state == 'open' ? 'selected' }}>Encore ouvertes</option>
+        <option value="closed_unmerged" {{ state == 'closed_unmerged' ? 'selected' }}>Fermées sans merge</option>
+    </select>
+    <select name="features" aria-label="Type">
+        <option value="1" {{ featuresOnly ? 'selected' }}>Nouvelles fonctionnalités</option>
+        <option value="0" {{ not featuresOnly ? 'selected' }}>Toutes (corrections comprises)</option>
+    </select>
+    <button type="submit">Filtrer</button>
+</form>
+<p class="count">{{ total }} PR{% if proposals|length < total %} — {{ proposals|length }} plus récentes affichées{% endif %}</p>
+<table>
+    <thead><tr><th>#</th><th>Titre</th><th>Auteur</th><th>État</th><th>Créée</th><th>Fermée</th></tr></thead>
+    <tbody>
+    {% for p in proposals %}
+        <tr>
+            <td><a href="{{ p.url }}" rel="noopener nofollow">{{ p.number }}</a></td>
+            <td>{{ p.title }}{% for l in p.labels %} <span class="tag">{{ l }}</span>{% endfor %}</td>
+            <td>{{ p.authorLogin ?? '—' }}</td>
+            <td>{{ p.state == 'open' ? 'ouverte' : 'fermée' }}</td>
+            <td>{{ p.createdAt|date('Y-m-d') }}</td>
+            <td>{{ p.closedAt ? p.closedAt|date('Y-m-d') : '—' }}</td>
+        </tr>
+    {% else %}<tr><td colspan="6" class="muted">Aucune PR. Lancer <code>bin/console app:collect:core-prs</code>.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

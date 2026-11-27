@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Tests\Github;
+
+use App\Entity\CoreProposal;
+use App\Github\GithubClient;
+use App\Github\RepositoryFetcher;
+use App\Repository\CoreProposalRepository;
+use App\Repository\ModuleRepository;
+use App\Enum\SourceType;
+use App\Tests\DatabaseTestCase;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+final class GithubCollectorsTest extends DatabaseTestCase
+{
+    private const FIXTURES = __DIR__.'/../fixtures/workspace/custom';
+
+    /** @var string[] */
+    private array $queries = [];
+
+    private function githubClient(callable $answer): GithubClient
+    {
+        return new GithubClient(new MockHttpClient(function (string $method, string $url) use ($answer) {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+            $this->queries[] = $q['q'] ?? $url;
+
+            return $answer($url, $q);
+        }), null, static fn () => null);
+    }
+
+    private function exec(string $command, array $args = []): string
+    {
+        $tester = new CommandTester((new Application(self::$kernel))->find($command));
+        $tester->execute($args);
+        $tester->assertCommandIsSuccessful();
+
+        return $tester->getDisplay();
+    }
+
+    public function testGithubCollectorReadsDescriptorsAndSkipsForksAndCoreCopies(): void
+    {
+        self::bootKernel();
+        $this->resetSchema();
+        // a core module, so that a patched copy of it found on GitHub is ignored
+        $this->exec('app:collect:descriptors', ['paths' => [__DIR__.'/../fixtures/workspace/htdocs']]);
+
+        $repo = static fn (string $name, array $extra = []) => $extra + [
+            'full_name' => 'acme/'.$name, 'name' => $name, 'html_url' => 'https://github.example/acme/'.$name,
+            'clone_url' => 'https://github.example/acme/'.$name.'.git', 'fork' => false, 'archived' => false,
+            'size' => 100, 'stargazers_count' => 7, 'pushed_at' => '2026-01-01T00:00:00Z',
+            'license' => ['spdx_id' => 'GPL-3.0'], 'owner' => ['login' => 'acme'], 'description' => 'Stock with lots for Dolibarr', 'topics' => ['dolibarr-module'],
+        ];
+        $items = [
+            $repo('acmestock'),
+            $repo('acmestock-fork', ['fork' => true]),
+            $repo('dolibarr'),
+            $repo('huge', ['size' => 900 * 1024]),
+            $repo('patchedcore'),
+        ];
+        static::getContainer()->set(GithubClient::class, $this->githubClient(
+            static fn () => new MockResponse(json_encode(['total_count' => count($items), 'items' => $items])),
+        ));
+        static::getContainer()->set(RepositoryFetcher::class, new class(self::FIXTURES) implements RepositoryFetcher {
+            public function __construct(private string $dir) {}
+
+            public function fetchDescriptors(string $cloneUrl): array
+            {
+                return match (true) {
+                    str_ends_with($cloneUrl, '/acmestock.git') => [[
+                        'path' => 'core/modules/modAcmeStock.class.php',
+                        'descriptor' => (string) file_get_contents($this->dir.'/acmestock/core/modules/modAcmeStock.class.php'),
+                        'manifest' => (string) file_get_contents($this->dir.'/acmestock/docs/features.yml'),
+                    ]],
+                    str_ends_with($cloneUrl, '/patchedcore.git') => [[
+                        'path' => 'core/modules/modProduct.class.php',
+                        'descriptor' => '<?php class modProduct extends DolibarrModules { function __construct($db) { $this->version = "1"; } }',
+                        'manifest' => null,
+                    ]],
+                    default => throw new \RuntimeException('should not be fetched: '.$cloneUrl),
+                };
+            }
+        });
+
+        $display = $this->exec('app:collect:github', ['--query' => ['topic:dolibarr-module']]);
+        self::assertStringContainsString('2 dépôt(s) retenu(s) ; écartés : 1 fork(s), 1 trop gros, 1 copie(s) de Dolibarr.', $display);
+        self::assertMatchesRegularExpression('/Modules créés\s+1/', $display);
+        self::assertMatchesRegularExpression('/Copies de modules du cœur ignorées\s+1/', $display);
+        self::assertMatchesRegularExpression('/Fonctionnalités importées \(features.yml\)\s+3/', $display);
+
+        $modules = static::getContainer()->get(ModuleRepository::class);
+        static::getContainer()->get('doctrine')->getManager()->clear();
+        $stock = $modules->findOneByKey('acmestock');
+        self::assertSame('https://github.example/acme/acmestock', $stock->getUrl());
+        self::assertSame('GPL-3.0', $stock->getLicense());
+        self::assertSame('Stock with lots for Dolibarr', $stock->getDescription(), 'repo description replaces an untranslatable descriptor description');
+        $source = $stock->findSource(SourceType::Github);
+        self::assertSame(7, $source->getPayload()['stars']);
+        self::assertCount(3, $stock->getCoverages());
+
+        $product = $modules->findOneByKey('product');
+        self::assertTrue($product->isCore());
+        self::assertNull($product->findSource(SourceType::Github), 'core module untouched by the patched copy');
+    }
+
+    public function testCorePrsAreSlicedUnderTheSearchLimitAndClassified(): void
+    {
+        self::bootKernel();
+        $this->resetSchema();
+        $pr = static fn (int $n, string $title, ?string $closed = '2024-02-01T00:00:00Z', array $labels = []) => [
+            'number' => $n, 'title' => $title, 'user' => ['login' => 'dev'.$n], 'labels' => array_map(static fn ($l) => ['name' => $l], $labels),
+            'comments' => 2, 'created_at' => '2024-01-01T00:00:00Z', 'closed_at' => $closed, 'html_url' => 'https://github.example/pr/'.$n,
+        ];
+        static::getContainer()->set(GithubClient::class, $this->githubClient(function (string $url, array $q) use ($pr) {
+            $query = $q['q'];
+            $open = str_contains($query, 'is:open');
+            // the whole period is "too big" (1500) → must be split; halves fit
+            $wholePeriod = str_contains($query, 'created:2020-01-01..2024-12-31');
+            if ('1' === ($q['per_page'] ?? '')) {
+                return new MockResponse(json_encode(['total_count' => $open ? 1 : ($wholePeriod ? 1500 : 2), 'items' => []]));
+            }
+            $items = $open
+                ? [$pr(1, 'NEW Add a kanban view on projects', null)]
+                : (str_contains($query, 'created:2020-01-01')
+                    ? [$pr(2, 'FIX wrong VAT rounding'), $pr(3, 'Add multi-currency on expense reports')]
+                    : [$pr(4, 'Qual: clean code', '2024-03-01T00:00:00Z', ['Feature request']), $pr(2, 'FIX wrong VAT rounding')]);
+
+            return new MockResponse(json_encode(['total_count' => count($items), 'items' => $items]));
+        }));
+
+        $display = $this->exec('app:collect:core-prs', ['--since' => '2020-01-01', '--until' => '2024-12-31']);
+        self::assertMatchesRegularExpression('/Total non mergées\s+4/', $display);
+        self::assertMatchesRegularExpression('/dont nouvelles fonctionnalités\s+3/', $display);
+
+        $searches = array_filter($this->queries, static fn ($q) => str_contains($q, 'is:unmerged'));
+        self::assertContains('repo:Dolibarr/dolibarr is:pr is:closed is:unmerged created:2020-01-01..2022-07-02', $searches, 'period split in two halves');
+
+        $repo = static::getContainer()->get(CoreProposalRepository::class);
+        $open = $repo->findOneBy(['number' => 1]);
+        self::assertSame(CoreProposal::STATE_OPEN, $open->getState());
+        self::assertTrue($open->isFeatureLike());
+        self::assertFalse($repo->findOneBy(['number' => 2])->isFeatureLike());
+        self::assertTrue($repo->findOneBy(['number' => 4])->isFeatureLike(), 'feature label');
+        self::assertSame(['Feature request'], $repo->findOneBy(['number' => 4])->getLabels());
+
+        // replay: no duplicate
+        $this->exec('app:collect:core-prs', ['--since' => '2020-01-01', '--until' => '2024-12-31']);
+        self::assertSame(4, $repo->count([]));
+    }
+
+    public function testFeatureTitleHeuristic(): void
+    {
+        self::assertTrue(CoreProposal::isFeatureTitle('NEW: lot tracking on receptions'));
+        self::assertTrue(CoreProposal::isFeatureTitle('[New] option to hide prices'));
+        self::assertTrue(CoreProposal::isFeatureTitle('Feature: webhooks'));
+        self::assertFalse(CoreProposal::isFeatureTitle('FIX #123 wrong total'));
+        self::assertFalse(CoreProposal::isFeatureTitle('Qual: phpstan'));
+        self::assertFalse(CoreProposal::isFeatureTitle('Renewal of contracts'), '"new" must be a leading word');
+    }
+
+    public function testGithubClientWaitsForTheRateLimitReset(): void
+    {
+        $calls = 0;
+        $sleeps = [];
+        $http = new MockHttpClient(function () use (&$calls) {
+            ++$calls;
+            if (1 === $calls) {
+                return new MockResponse('{"message":"rate limit"}', ['http_code' => 403, 'response_headers' => ['x-ratelimit-remaining: 0', 'x-ratelimit-reset: '.(time() + 30)]]);
+            }
+
+            return new MockResponse(json_encode(['total_count' => 1, 'items' => [['id' => 1]]]));
+        });
+        $client = new GithubClient($http, 'secret-token', function (float $s) use (&$sleeps) { $sleeps[] = $s; });
+
+        self::assertSame(1, $client->totalCount('repositories', 'x'));
+        self::assertSame(2, $calls);
+        self::assertCount(1, $sleeps);
+        self::assertGreaterThan(25, $sleeps[0]);
+        self::assertLessThanOrEqual(31, $sleeps[0]);
+    }
+}

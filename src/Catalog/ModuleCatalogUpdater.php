@@ -40,12 +40,20 @@ final class ModuleCatalogUpdater
     }
 
     /**
-     * @return array{module: Module, created: bool}
+     * A module of Dolibarr's core is only described by a core descriptor: a
+     * same-named descriptor found elsewhere (a fork, a patched copy) is ignored.
+     *
+     * @param array<string, mixed> $extraPayload kept with the source (repository metadata…)
+     *
+     * @return array{module: Module, created: bool, skipped: bool}
      */
-    public function upsertDescriptor(DescriptorData $data, SourceType $sourceType, string $reference, bool $core = false): array
+    public function upsertDescriptor(DescriptorData $data, SourceType $sourceType, string $reference, bool $core = false, array $extraPayload = []): array
     {
         $key = Module::keyFromClassName($data->className);
         $module = $this->pendingModules[$key] ?? $this->modules->findOneByKey($key);
+        if (null !== $module && $module->isCore() && !$core) {
+            return ['module' => $module, 'created' => false, 'skipped' => true];
+        }
         $created = null === $module;
         if ($created) {
             $module = new Module($key, $data->className, $data->name);
@@ -87,9 +95,9 @@ final class ModuleCatalogUpdater
             $source = new ModuleSource($module, $sourceType, $reference);
             $module->addSource($source);
         }
-        $source->record($data->toArray());
+        $source->record($data->toArray() + $extraPayload);
 
-        return ['module' => $module, 'created' => $created];
+        return ['module' => $module, 'created' => $created, 'skipped' => false];
     }
 
     /**

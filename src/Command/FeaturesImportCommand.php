@@ -65,7 +65,8 @@ final class FeaturesImportCommand extends Command
                 ->setLabelEn($item['en'] ?? null)
                 ->setDescription($item['description'] ?? null)
                 ->setDomain($domain)
-                ->setSourceModule(null);
+                ->setSourceModule(null)
+                ->setOrigin(Feature::ORIGIN_REFERENTIAL);
             $byRef[$ref] = $feature;
         }
 

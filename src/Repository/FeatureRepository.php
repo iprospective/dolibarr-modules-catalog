@@ -25,7 +25,7 @@ class FeatureRepository extends ServiceEntityRepository
         return $this->searchQuery($query, $local)->getQuery()->getResult();
     }
 
-    public function searchQuery(?string $query = null, ?bool $local = null, ?string $domain = null): \Doctrine\ORM\QueryBuilder
+    public function searchQuery(?string $query = null, ?bool $local = null, ?string $domain = null, ?string $origin = null): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.sourceModule', 'm')->addSelect('m')
@@ -33,6 +33,9 @@ class FeatureRepository extends ServiceEntityRepository
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(f.ref) LIKE :q OR LOWER(f.labelFr) LIKE :q OR LOWER(f.labelEn) LIKE :q')
                ->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
+        }
+        if (null !== $origin && '' !== $origin) {
+            $qb->andWhere('f.origin = :origin')->setParameter('origin', $origin);
         }
         if (null !== $domain && '' !== $domain) {
             $qb->andWhere('f.domain = :domain')->setParameter('domain', $domain);

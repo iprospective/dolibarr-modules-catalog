@@ -47,6 +47,14 @@ class Feature
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Module $sourceModule = null;
 
+    public const ORIGIN_REFERENTIAL = 'referential';
+    public const ORIGIN_MANIFEST = 'manifest';
+    public const ORIGIN_EXTRACTED = 'extracted';
+
+    /** referential (curated) | manifest (a module's features.yml) | extracted (read from a module description by an agent) */
+    #[ORM\Column(length: 16, options: ['default' => 'referential'])]
+    private string $origin = self::ORIGIN_REFERENTIAL;
+
     /** @var Collection<int, FeatureLink> */
     #[ORM\OneToMany(targetEntity: FeatureLink::class, mappedBy: 'source', cascade: ['persist'], orphanRemoval: true)]
     private Collection $links;
@@ -78,6 +86,9 @@ class Feature
     public function getSourceModule(): ?Module { return $this->sourceModule; }
     public function setSourceModule(?Module $m): static { $this->sourceModule = $m; return $this; }
     public function isLocal(): bool { return null !== $this->sourceModule; }
+    public function getOrigin(): string { return $this->origin; }
+    public function setOrigin(string $o): static { $this->origin = $o; return $this; }
+    public function isExtracted(): bool { return self::ORIGIN_EXTRACTED === $this->origin; }
 
     /** @return Collection<int, FeatureLink> */
     public function getLinks(): Collection { return $this->links; }

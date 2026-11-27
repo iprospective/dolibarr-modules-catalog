@@ -27,7 +27,12 @@ final class FeatureController extends AbstractController
         };
 
         return $this->render('feature/index.html.twig', [
-            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery($query, $local, $request->query->getString('domain'))),
+            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery(
+                $query,
+                $local,
+                $request->query->getString('domain'),
+                in_array($kind, ['referential', 'manifest', 'extracted'], true) ? $kind : null,
+            )),
             'domains' => $this->features->domains(),
             'domain' => $request->query->getString('domain'),
             'q' => $query,

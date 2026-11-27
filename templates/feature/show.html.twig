@@ -25,7 +25,7 @@
     <dt>En anglais</dt><dd>{{ feature.labelEn ?? '—' }}</dd>
     <dt>Domaine</dt><dd>{% if feature.domain %}<a href="{{ path('feature_index', {domain: feature.domain}) }}">{{ feature.domain }}</a>{% else %}—{% endif %}</dd>
     <dt>Importance</dt><dd>{% if feature.importance %}{% for i in 1..5 %}{{ i <= feature.importance ? '●' : '○' }}{% endfor %} <span class="muted">{{ feature.importance }}/5</span>{% else %}non évaluée{% endif %}</dd>
-    <dt>Origine</dt><dd>{% if feature.local %}propre au module <a href="{{ path('module_show', {key: feature.sourceModule.moduleKey}) }}">{{ feature.sourceModule.name }}</a> (son features.yml) — pas encore rattachée au référentiel{% else %}référentiel du catalogue{% endif %}</dd>
+    <dt>Origine</dt><dd>{% if feature.local %}propre au module <a href="{{ path('module_show', {key: feature.sourceModule.moduleKey}) }}">{{ feature.sourceModule.name }}</a> ({{ feature.extracted ? 'extraite de sa description par un agent' : 'déclarée dans son features.yml' }}) — pas encore regroupée avec les fonctionnalités équivalentes{% else %}référentiel du catalogue{% endif %}</dd>
     <dt>Couverture</dt><dd>
         {% if stats.modules == 0 %}<span class="tag warn">aucun module connu ne l'implémente — c'est un écart</span>
         {% else %}{{ stats.modules }} module(s) de {{ stats.editors }} éditeur(s){% if stats.free %}, dont {{ stats.free }} gratuit(s){% endif %}{% if stats.minPrice %}, à partir de {{ stats.minPrice|number_format(2, ',', ' ') }} € HT{% endif %}{% endif %}

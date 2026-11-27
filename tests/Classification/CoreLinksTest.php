@@ -89,8 +89,8 @@ final class CoreLinksTest extends DatabaseTestCase
         $client->request('GET', '/core/901');
         self::assertSelectorTextContains('body', 'ticket #900'); // cites
 
-        $client->request('GET', '/core-proposals?kind=issue&linked=1');
-        self::assertSelectorTextContains('.count', '1 ticket(s)');
+        $client->request('GET', '/core-proposals?f[nature]=issue&f[linked]=yes');
+        self::assertSelectorTextContains('.count', '1 élément(s)');
         self::assertSelectorTextContains('table', 'Dates de péremption');
         $client->request('GET', '/core/4');
         self::assertResponseStatusCodeSame(404);

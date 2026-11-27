@@ -150,40 +150,55 @@ class FeatureRepository extends ServiceEntityRepository
     }
 
     /**
-     * Equivalence classes (representatives having at least $min formulations),
-     * largest first.
-     *
-     * @return list<array{feature: Feature, members: int, modules: int}>
+     * Equivalence classes (a representative and its members), one row per class:
+     * ['feature' => Feature, 'members' => int, 'modules' => int].
+     * Filters (f[...]): label, origin (referential|grouped), domain, min (formulations ≥ N, default 2),
+     * modules (yes|no: described by at least one module), links (yes|no: has relations).
      */
-    public function classes(int $offset, int $limit, ?string $query = null, int $min = 2, ?string $domain = null): array
+    public function classes(int $offset, int $limit, \App\Pagination\TableState $state): array
     {
-        $qb = $this->classesBase($query, $min, $domain)
-            ->select('f AS feature, COUNT(DISTINCT x.id) AS members, COUNT(DISTINCT xm.id) AS modules')
-            ->orderBy('members', 'DESC')->addOrderBy('f.labelFr', 'ASC')
-            ->setFirstResult($offset)->setMaxResults($limit);
+        $qb = $this->classesBase($state)
+            ->select('f AS feature, COUNT(DISTINCT x.id) AS members, COUNT(DISTINCT xm.id) AS modules');
+        $state->applySort($qb, 'f.labelFr');
+        $qb->setFirstResult($offset)->setMaxResults($limit);
 
         return array_map(static fn (array $r) => ['feature' => $r['feature'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], $qb->getQuery()->getResult());
     }
 
-    public function countClasses(?string $query = null, int $min = 2, ?string $domain = null): int
+    public function countClasses(\App\Pagination\TableState $state): int
     {
-        $sub = $this->classesBase($query, $min, $domain)->select('f.id')->getQuery()->getResult();
-
-        return count($sub);
+        return count($this->classesBase($state)->select('f.id')->getQuery()->getScalarResult());
     }
 
-    private function classesBase(?string $query, int $min, ?string $domain): \Doctrine\ORM\QueryBuilder
+    private function classesBase(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
     {
+        // "formulations" = members + the representative itself when it is a referential feature
+        $min = max(2, (int) ($state->filter('min') ?? 2));
         $qb = $this->createQueryBuilder('f')
             ->join(Feature::class, 'x', 'WITH', 'x.canonical = f')
             ->leftJoin('x.sourceModule', 'xm')
-            ->groupBy('f.id')->having('COUNT(DISTINCT x.id) >= :min')->setParameter('min', max(1, $min - 1));
-        if (null !== $query && '' !== trim($query)) {
-            $qb->andWhere('LOWER(f.labelFr) LIKE :q OR LOWER(f.labelEn) LIKE :q')->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
+            ->groupBy('f.id')->having('COUNT(DISTINCT x.id) >= :min')->setParameter('min', $min - 1);
+        if (null !== $v = $state->like('label')) {
+            $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel')->setParameter('flabel', $v);
         }
-        if (null !== $domain && '' !== $domain) {
-            $qb->andWhere('f.domain = :domain')->setParameter('domain', $domain);
+        if (null !== $v = $state->filter('domain')) {
+            $qb->andWhere('f.domain = :fdomain')->setParameter('fdomain', $v);
         }
+        match ($state->filter('origin')) {
+            'referential' => $qb->andWhere("f.origin = 'referential'"),
+            'grouped' => $qb->andWhere("f.origin <> 'referential'"),
+            default => null,
+        };
+        match ($state->filter('modules')) {
+            'yes' => $qb->andHaving('COUNT(DISTINCT xm.id) > 0'),
+            'no' => $qb->andHaving('COUNT(DISTINCT xm.id) = 0'),
+            default => null,
+        };
+        match ($state->filter('links')) {
+            'yes' => $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\FeatureLink fl WHERE fl.source = f)'),
+            'no' => $qb->andWhere('NOT EXISTS (SELECT 1 FROM App\Entity\FeatureLink fl WHERE fl.source = f)'),
+            default => null,
+        };
 
         return $qb;
     }

@@ -83,9 +83,16 @@ final class DolistoreParser
         [$dolMin, $dolMax] = $this->range($info['compatibility dolibarr'] ?? null);
         [$phpMin, $phpMax] = $this->range($info['php'] ?? null);
 
+        // paid: <span id="our_price_display">20.00 €</span>; free: <span class="our_price_display"> FREE </span>
+        // (a class, not the id) and a "_service_download.php?t=free" link
         $price = null;
-        if ($crawler->filter('#our_price_display')->count()) {
-            $price = $this->price($crawler->filter('#our_price_display')->text(''));
+        foreach (['#our_price_display', 'span.our_price_display'] as $selector) {
+            if (null === $price && $crawler->filter($selector)->count()) {
+                $price = $this->price($crawler->filter($selector)->text(''));
+            }
+        }
+        if (null === $price && $crawler->filter('a[href*="_service_download.php?t=free"]')->count()) {
+            $price = 0.0;
         }
 
         $description = $crawler->filter('.rte.fulldescription')->count() ? $this->clean($crawler->filter('.rte.fulldescription')->text('')) : null;

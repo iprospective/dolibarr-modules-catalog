@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ module.name }} — {{ parent() }}{% endblock %}
+
+{% macro modlink(key, known) %}
+    {% if known[key] is defined %}<a href="{{ path('module_show', {key: key}) }}">{{ known[key].name }}</a>{% if known[key].core %} <span class="tag">cœur</span>{% endif %}
+    {% else %}<span class="muted">{{ key }}</span> <span class="tag warn">non catalogué</span>{% endif %}
+{% endmacro %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('module_index') }}">Modules</a> ›</p>
+<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}</h1>
+
+<dl class="facts">
+    <dt>Classe</dt><dd>{{ module.className }}</dd>
+    <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}</dd>
+    <dt>Éditeur</dt><dd>{% if module.editorUrl %}<a href="{{ module.editorUrl }}" rel="noopener nofollow">{{ module.editorName ?? module.editorUrl }}</a>{% else %}{{ module.editorName ?? '—' }}{% endif %}</dd>
+    <dt>Famille</dt><dd>{{ module.family ?? '—' }}</dd>
+    <dt>Description</dt><dd>{{ module.description ?? '—' }}</dd>
+    <dt>Permissions</dt><dd>{{ module.rightsCount }}</dd>
+    <dt>Triggers</dt><dd>{{ module.hasTriggers ? 'oui' : 'non' }}</dd>
+    <dt>Contextes de hooks</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
+    <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
+</dl>
+
+<h2>Versions</h2>
+<table>
+    <thead><tr><th>Version</th><th>Dolibarr min.</th><th>PHP min.</th><th>Vue le</th></tr></thead>
+    <tbody>
+    {% for r in module.releases %}
+        <tr><td>{{ r.version }}</td><td>{{ r.dolibarrMin ?? '—' }}</td><td>{{ r.phpMin ?? '—' }}</td><td>{{ r.seenAt|date('Y-m-d') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Version non déclarée.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Relations déclarées</h2>
+<table>
+    <thead><tr><th>Relation</th><th>Modules</th></tr></thead>
+    <tbody>
+    {% for rel in outgoing %}
+        <tr><td>{{ rel.label }}</td><td>{% for d in rel.items %}{{ _self.modlink(d.targetKey, known) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+    {% endfor %}
+    <tr><td>modules qui en dépendent</td><td>{% for d in dependents %}<a href="{{ path('module_show', {key: d.module.moduleKey}) }}">{{ d.module.name }}</a>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+    <tr><td>déclaré en conflit par</td><td>{% for d in conflictsIncoming %}<a href="{{ path('module_show', {key: d.module.moduleKey}) }}">{{ d.module.name }}</a>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+    </tbody>
+</table>
+
+<h2>Fonctionnalités couvertes</h2>
+<table>
+    <thead><tr><th>Fonctionnalité</th><th>Degré</th><th>Source</th><th>Depuis</th></tr></thead>
+    <tbody>
+    {% for c in module.coverages %}
+        <tr>
+            <td><a href="{{ path('feature_show', {ref: c.feature.ref}) }}">{{ c.feature.labelFr }}</a> <span class="muted">{{ c.feature.ref }}</span></td>
+            <td>{{ c.degree.label }}</td>
+            <td>{{ c.origin.value }}{% if c.validated %} · validée{% endif %}</td>
+            <td>{{ c.since ?? '—' }}</td>
+        </tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucune fonctionnalité déclarée (pas de <code>docs/features.yml</code>).</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Sources</h2>
+<table>
+    <thead><tr><th>Type</th><th>Référence</th><th>Collecté le</th></tr></thead>
+    <tbody>
+    {% for s in module.sources %}
+        <tr><td>{{ s.type.value }}</td><td>{% if is_granted('ROLE_ADMIN') or s.type.value != 'local' %}{{ s.reference }}{% else %}<span class="muted">(local)</span>{% endif %}</td><td>{{ s.fetchedAt|date('Y-m-d H:i') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -8,6 +8,8 @@ Chaque module est supervisé par un partenaire Dolibarr ; l'inscription des cont
 
 Symfony 8, PHP ≥ 8.4, PostgreSQL 16, Twig, Doctrine ORM.
 
+Licence : GPL-3.0-or-later (voir `LICENSE`).
+
 ## Démarrage
 
 ```bash

@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Tests\Dolibarr;
+
+use App\Dolibarr\DescriptorParser;
+use PHPUnit\Framework\TestCase;
+
+final class DescriptorParserTest extends TestCase
+{
+    private const FIXTURES = __DIR__.'/../fixtures/workspace';
+
+    public function testReadsLiteralDescriptorFields(): void
+    {
+        $data = (new DescriptorParser())->parseFile(self::FIXTURES.'/custom/acmebase/core/modules/modAcmeBase.class.php');
+
+        self::assertNotNull($data);
+        self::assertSame('modAcmeBase', $data->className);
+        self::assertSame('AcmeBase', $data->name, 'dynamic name falls back to the class name without "mod"');
+        self::assertSame(990001, $data->numero);
+        self::assertSame('Acme', $data->family);
+        self::assertSame('AcmeBaseDescription', $data->description);
+        self::assertSame('Acme Example', $data->editorName);
+        self::assertSame('https://acme.example', $data->editorUrl);
+        self::assertSame('1.0.0', $data->version);
+        self::assertSame([], $data->depends);
+        self::assertSame(['modAcmeStock'], $data->requiredBy);
+        self::assertSame('16.0', $data->dolibarrMin, 'negative minor means "any" → 0');
+        self::assertSame('7.4', $data->phpMin);
+        self::assertSame(2, $data->rightsCount, 'rights[$r][1] counted once per label');
+        self::assertSame(1, $data->moduleParts['triggers']);
+        self::assertSame(['thirdpartycard', 'productcard'], $data->moduleParts['hooks']['data']);
+    }
+
+    public function testDynamicValuesAreIgnoredAndConcatIsEvaluated(): void
+    {
+        $data = (new DescriptorParser())->parseFile(self::FIXTURES.'/custom/acmestock/core/modules/modAcmeStock.class.php');
+
+        self::assertNotNull($data);
+        self::assertNull($data->description, '$langs->trans() is not evaluable');
+        self::assertSame('Acme Example', $data->editorName, 'literal concatenation is evaluated');
+        self::assertSame('development', $data->version);
+        self::assertSame(['modAcmeBase', 'modProduct', 'modStock', 'modExpedition'], $data->depends, 'conditional and alternative depends are flattened');
+        self::assertSame(['modOldStock'], $data->conflictWith);
+        self::assertSame(3, $data->rightsCount, 'literal indexes counted once each, even inside a condition');
+        self::assertNull($data->dolibarrMin);
+    }
+
+    public function testDescriptorIsNeverExecuted(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            file_put_contents('/tmp/should-not-exist-'.getmypid(), 'x');
+            class modEvil extends DolibarrModules {
+                public function __construct($db) { exit(1); $this->version = '6.6.6'; }
+            }
+            PHP;
+        $data = (new DescriptorParser())->parseCode($code);
+
+        self::assertNotNull($data);
+        self::assertSame('6.6.6', $data->version);
+        self::assertFileDoesNotExist('/tmp/should-not-exist-'.getmypid());
+    }
+
+    public function testSyntaxErrorAndNonModuleReturnNull(): void
+    {
+        $parser = new DescriptorParser();
+        self::assertNull($parser->parseFile(self::FIXTURES.'/custom/broken/core/modules/modBroken.class.php'));
+        self::assertNull($parser->parseCode('<?php class NotAModule {}'));
+    }
+}

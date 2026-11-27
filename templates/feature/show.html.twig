@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ feature.labelFr }} — {{ parent() }}{% endblock %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('feature_index') }}">Fonctionnalités</a> ›</p>
+<h1>{{ feature.labelFr }}</h1>
+<dl class="facts">
+    <dt>Référence</dt><dd>{{ feature.ref }}</dd>
+    <dt>Libellé anglais</dt><dd>{{ feature.labelEn ?? '—' }}</dd>
+    <dt>Description</dt><dd>{{ feature.description ?? '—' }}</dd>
+    <dt>Domaine</dt><dd>{{ feature.domain ?? '—' }}</dd>
+    <dt>Importance</dt><dd>{{ feature.importance ?? 'non évaluée' }}</dd>
+    <dt>Origine</dt><dd>{% if feature.local %}propre au module <a href="{{ path('module_show', {key: feature.sourceModule.moduleKey}) }}">{{ feature.sourceModule.name }}</a> — pas encore rattachée au référentiel{% else %}référentiel{% endif %}</dd>
+</dl>
+
+<h2>Relations</h2>
+<table>
+    <thead><tr><th>Relation</th><th>Fonctionnalité</th></tr></thead>
+    <tbody>
+    {% for l in feature.links %}
+        <tr><td>{{ l.type.label }}</td><td><a href="{{ path('feature_show', {ref: l.target.ref}) }}">{{ l.target.labelFr }}</a></td></tr>
+    {% else %}<tr><td colspan="2" class="muted">—</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Qui l'implémente</h2>
+<table>
+    <thead><tr><th>Module</th><th>Degré</th><th>Source</th><th>Depuis</th></tr></thead>
+    <tbody>
+    {% for c in feature.coverages %}
+        <tr>
+            <td><a href="{{ path('module_show', {key: c.module.moduleKey}) }}">{{ c.module.name }}</a></td>
+            <td>{{ c.degree.label }}</td>
+            <td>{{ c.origin.value }}{% if c.validated %} · validée{% endif %}</td>
+            <td>{{ c.since ?? '—' }}</td>
+        </tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucun module connu : c'est un écart.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

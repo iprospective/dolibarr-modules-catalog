@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Tests;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Rebuilds the schema of the test database before each test: tests are
+ * independent and the collectors are exercised on a clean catalogue.
+ */
+abstract class DatabaseTestCase extends WebTestCase
+{
+    protected function resetSchema(): EntityManagerInterface
+    {
+        /** @var EntityManagerInterface $em */
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $tool = new SchemaTool($em);
+        $metadata = $em->getMetadataFactory()->getAllMetadata();
+        $tool->dropSchema($metadata);
+        $tool->createSchema($metadata);
+
+        return $em;
+    }
+}

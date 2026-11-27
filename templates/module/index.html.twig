@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modules — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Modules</h1>
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Nom, éditeur, description…" aria-label="Recherche">
+    <select name="family" aria-label="Famille">
+        <option value="">Toutes les familles</option>
+        {% for f in families %}<option value="{{ f }}" {{ f == family ? 'selected' }}>{{ f }}</option>{% endfor %}
+    </select>
+    <select name="scope" aria-label="Périmètre">
+        <option value="external" {{ scope == 'external' ? 'selected' }}>Modules externes</option>
+        <option value="core" {{ scope == 'core' ? 'selected' }}>Cœur de Dolibarr</option>
+        <option value="all" {{ scope == 'all' ? 'selected' }}>Tous</option>
+    </select>
+    <button type="submit">Filtrer</button>
+</form>
+<p class="count">{{ modules|length }} module(s)</p>
+<table>
+    <thead><tr><th>Module</th><th>Éditeur</th><th>Famille</th><th>Version</th><th>Dolibarr min.</th><th class="num">Dépend.</th><th class="num">Fonct.</th></tr></thead>
+    <tbody>
+    {% for m in modules %}
+        {% set rel = m.latestRelease %}
+        <tr>
+            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span></td>
+            <td>{{ m.editorName ?? '—' }}</td>
+            <td>{{ m.family ?? '—' }}</td>
+            <td>{{ rel ? rel.version : '—' }}</td>
+            <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}</td>
+            <td class="num">{{ m.dependencies|length }}</td>
+            <td class="num">{{ m.coverages|length }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="7" class="muted">Aucun module. Lancer <code>bin/console app:collect:descriptors &lt;dossier&gt;</code>.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

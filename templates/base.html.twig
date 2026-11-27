@@ -1,23 +1,53 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
-
-        {% block javascripts %}
-        {% endblock %}
-
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
-    </head>
-    <body>
-        {% block body %}{% endblock %}
-    </body>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Catalogue des modules Dolibarr{% endblock %}</title>
+    <style>
+        :root { --fg:#1d2430; --muted:#5b6575; --line:#dde2ea; --bg:#f6f8fb; --accent:#25588f; --warn:#9a5b00; }
+        * { box-sizing: border-box; }
+        body { margin:0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg); background:var(--bg); }
+        header { background:#fff; border-bottom:1px solid var(--line); padding:.6rem 1.5rem; display:flex; gap:1.5rem; align-items:center; }
+        header .brand { font-weight:600; color:var(--fg); text-decoration:none; }
+        header nav a { color:var(--muted); text-decoration:none; margin-right:1rem; }
+        header nav a.active, header nav a:hover { color:var(--accent); }
+        header .user { margin-left:auto; color:var(--muted); font-size:.9em; }
+        main { max-width:1200px; margin:1.5rem auto; padding:0 1.5rem; }
+        h1 { font-size:1.5rem; margin:.2rem 0 1rem; }
+        h2 { font-size:1.1rem; margin:1.6rem 0 .6rem; }
+        a { color:var(--accent); }
+        table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
+        th, td { text-align:left; padding:.45rem .7rem; border-bottom:1px solid var(--line); vertical-align:top; }
+        th { font-weight:600; font-size:.85em; color:var(--muted); background:#fafbfd; }
+        td.num { text-align:right; font-variant-numeric:tabular-nums; }
+        form.filters { display:flex; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; }
+        input, select, button { font:inherit; padding:.35rem .55rem; border:1px solid var(--line); border-radius:4px; background:#fff; }
+        button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
+        .muted { color:var(--muted); }
+        .tag { display:inline-block; font-size:.78em; padding:.05rem .45rem; border-radius:3px; background:#e8eef6; color:var(--accent); margin:0 .2rem .2rem 0; }
+        .tag.warn { background:#fbf0de; color:var(--warn); }
+        dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; background:#fff; border:1px solid var(--line); padding:1rem; margin:0; }
+        dl.facts dt { color:var(--muted); }
+        dl.facts dd { margin:0; }
+        .count { color:var(--muted); font-size:.9em; margin-bottom:.6rem; }
+    </style>
+</head>
+<body>
+<header>
+    <a class="brand" href="{{ path('module_index') }}">Catalogue des modules Dolibarr</a>
+    {% if app.user %}
+    <nav>
+        {% set route = app.request.attributes.get('_route') %}
+        <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' and route != 'module_graph' ? 'active' }}">Modules</a>
+        <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' ? 'active' }}">Fonctionnalités</a>
+        <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances</a>
+    </nav>
+    <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
+    {% endif %}
+</header>
+<main>
+    {% block body %}{% endblock %}
+</main>
+</body>
 </html>

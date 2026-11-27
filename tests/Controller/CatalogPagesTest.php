@@ -69,7 +69,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.count', 'relation');
 
-        $this->client->request('GET', '/features?kind=local');
+        $this->client->request('GET', '/features?f[origin]=manifest');
         self::assertSelectorTextContains('.count', '2 fonctionnalité');
 
         $this->client->request('GET', '/features/acmestock.lot_expiry');
@@ -113,16 +113,16 @@ final class CatalogPagesTest extends DatabaseTestCase
             self::assertResponseIsSuccessful($url);
             self::assertSelectorExists('nav.pagination select[name="per_page"] option[value="25"][selected]', $url);
         }
-        $this->client->request('GET', '/features?kind=all&per_page=10&page=1');
+        $this->client->request('GET', '/features?per_page=10&page=1');
         self::assertSelectorTextContains('.count', '3 fonctionnalité(s) — 1 à 3'); // the 3 features of the acmestock manifest
         $this->client->request('GET', '/modules?scope=all&per_page=10&page=999');
         self::assertResponseIsSuccessful('page beyond the end is clamped, not an error');
 
         // sources: badges in the list, filter, table on the module page
-        $this->client->request('GET', '/modules?scope=all&source=local');
+        $this->client->request('GET', '/modules?scope=all&f[source]=local');
         self::assertSelectorTextContains('.count', '3 module(s)'); // acmebase, acmestock + the core fixture module
         self::assertSelectorTextContains('table', 'Dépôt local');
-        $this->client->request('GET', '/modules?scope=all&source=dolistore');
+        $this->client->request('GET', '/modules?scope=all&f[source]=dolistore');
         self::assertSelectorTextContains('.count', '0 module(s)');
         $this->client->request('GET', '/modules/acmestock');
         self::assertSelectorTextContains('table:last-of-type', 'Dépôt local');
@@ -145,10 +145,10 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/login');
         $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'correct horse battery']);
 
-        $crawler = $this->client->request('GET', '/modules?category=CRM&per_page=10');
+        $crawler = $this->client->request('GET', '/modules?f[category]=CRM&per_page=10');
         self::assertSelectorTextContains('.count', '25 module(s) — 1 à 10');
         $next = $crawler->filter('nav.pagination a[rel="next"]')->first()->attr('href');
-        self::assertStringContainsString('category=CRM', $next);
+        self::assertStringContainsString('f%5Bcategory%5D=CRM', $next);
         self::assertStringContainsString('per_page=10', $next);
         self::assertStringContainsString('page=2', $next);
 
@@ -157,7 +157,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertSame('2', $crawler->filter('nav.pagination strong[aria-current="page"]')->first()->text());
         self::assertSame(10, $crawler->filter('table tbody tr')->count());
 
-        $this->client->request('GET', '/modules?category=CRM&per_page=10&page=3');
+        $this->client->request('GET', '/modules?f[category]=CRM&per_page=10&page=3');
         self::assertSame(5, $this->client->getCrawler()->filter('table tbody tr')->count());
         self::assertSelectorNotExists('nav.pagination a[rel="next"]');
     }

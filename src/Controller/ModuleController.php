@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Enum\DependencyType;
 use App\Pagination\Pagination;
+use App\Pagination\TableState;
 use App\Repository\ModuleRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,31 +27,60 @@ final class ModuleController extends AbstractController
     public function index(Request $request): Response
     {
         $query = $request->query->getString('q');
-        $family = $request->query->getString('family');
-        $category = $request->query->getString('category');
-        $editor = $request->query->getString('editor');
+        $editor = $request->query->getString('editor'); // editor slug (links from the editor pages)
         $scope = $request->query->getString('scope', 'external');
         $core = match ($scope) {
             'core' => true,
             'all' => null,
             default => false,
         };
+        $state = TableState::fromRequest($request, [
+            'name' => 'm.name',
+            'editor' => 'm.editorName',
+            'category' => 'm.category',
+            'price' => 'm.priceEur',
+            'deps' => 'SIZE(m.dependencies)',
+            'features' => 'SIZE(m.coverages)',
+            'seen' => 'm.lastSeenAt',
+        ], 'name');
 
-        $source = $request->query->getString('source');
-        $qb = $this->modules->searchQuery($query, $family, $core, $category, $editor, $source)
+        $qb = $this->modules->searchQuery($query, null, $core, $state->filter('category'), '' !== $editor ? $editor : null, $state->filter('source'))
             ->leftJoin('m.releases', 'r')->addSelect('r')
             ->leftJoin('m.sources', 's')->addSelect('s');
+        if (null !== $v = $state->like('name')) {
+            $qb->andWhere('LOWER(m.name) LIKE :fname OR LOWER(m.moduleKey) LIKE :fname')->setParameter('fname', $v);
+        }
+        if (null !== $v = $state->like('editor')) {
+            $qb->andWhere('LOWER(m.editorName) LIKE :feditor')->setParameter('feditor', $v);
+        }
+        match ($state->filter('price')) {
+            'free' => $qb->andWhere('m.priceEur = 0'),
+            'paid' => $qb->andWhere('m.priceEur > 0'),
+            'unknown' => $qb->andWhere('m.priceEur IS NULL'),
+            default => null,
+        };
+        if (null !== $v = $state->like('version')) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\\Entity\\ModuleRelease rv WHERE rv.module = m AND LOWER(rv.version) LIKE :fversion)')->setParameter('fversion', $v);
+        }
+        if (null !== $v = $state->filter('dolibarr')) {
+            // modules declaring a compatibility range that contains this major version
+            $major = (int) $v;
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\\Entity\\ModuleRelease rd WHERE rd.module = m AND rd.dolibarrMin IS NOT NULL AND CAST(SUBSTRING(rd.dolibarrMin, 1, LOCATE(\'.\', rd.dolibarrMin) - 1) AS INTEGER) <= :fmajor AND (rd.dolibarrMax IS NULL OR CAST(SUBSTRING(rd.dolibarrMax, 1, LOCATE(\'.\', rd.dolibarrMax) - 1) AS INTEGER) >= :fmajor))')->setParameter('fmajor', $major);
+        }
+        match ($state->filter('features')) {
+            'yes' => $qb->andWhere('SIZE(m.coverages) > 0'),
+            'no' => $qb->andWhere('SIZE(m.coverages) = 0'),
+            default => null,
+        };
+        $state->applySort($qb, 'm.id');
         $pager = Pagination::fromRequest($request)->query($qb, true);
 
         return $this->render('module/index.html.twig', [
             'pager' => $pager,
-            'families' => $this->modules->families(),
+            'state' => $state,
             'categories' => $this->modules->categories(),
-            'category' => $category,
             'editor' => $editor,
-            'source' => $source,
             'q' => $query,
-            'family' => $family,
             'scope' => $scope,
         ]);
     }

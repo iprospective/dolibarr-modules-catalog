@@ -1,38 +1,50 @@
 {% extends 'base.html.twig' %}
+{% import '_table.html.twig' as t %}
 
 {% block title %}Fonctionnalités — {{ parent() }}{% endblock %}
 
 {% block body %}
-<h1>Fonctionnalités</h1>
-<form class="filters" method="get">
-    <input type="search" name="q" value="{{ q }}" placeholder="Référence ou libellé…" aria-label="Recherche">
-    <select name="kind" aria-label="Type">
-        <option value="all" {{ kind == 'all' ? 'selected' }}>Toutes</option>
-        <option value="catalog" {{ kind == 'catalog' ? 'selected' }}>Référentiel (curé)</option>
-        <option value="local" {{ kind == 'local' ? 'selected' }}>Propres à un module (non regroupées)</option>
-        <option value="extracted" {{ kind == 'extracted' ? 'selected' }}>… extraites des descriptions</option>
-        <option value="manifest" {{ kind == 'manifest' ? 'selected' }}>… déclarées par le module (features.yml)</option>
-    </select>
-    <select name="domain" aria-label="Domaine">
-        <option value="">Tous les domaines</option>
-        {% for d in domains %}<option value="{{ d }}" {{ d == domain ? 'selected' }}>{{ d }}</option>{% endfor %}
-    </select>
-    <button type="submit">Filtrer</button>
-</form>
-<p class="muted"><a href="{{ path('feature_classes', {domain: domain}) }}">Voir par classe d'équivalence</a> · <a href="{{ path('feature_graph', {domain: domain}) }}">Dépendances entre fonctionnalités</a></p>
+<h1>Toutes les fonctionnalités</h1>
+<p class="muted"><a href="{{ path('feature_classes') }}">Voir par classe d'équivalence</a> · <a href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités</a> · <a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a></p>
+{{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}
 <table>
-    <thead><tr><th>Fonctionnalité</th><th>Domaine</th><th>Importance</th><th>Origine</th><th class="num">Modules</th></tr></thead>
+    <thead>
+    <tr>
+        {{ t.th(state, 'label', 'Fonctionnalité') }}
+        {{ t.th(state, 'domain', 'Domaine') }}
+        {{ t.th(state, 'importance', 'Importance') }}
+        {{ t.th(state, 'origin', 'Origine') }}
+        <th>Module source</th>
+        <th>Classe</th>
+        {{ t.th(state, 'modules', 'Implémentée par', 'num') }}
+        {{ t.th(state, 'core', 'PR / tickets', 'num') }}
+    </tr>
+    <tr class="filter-row">
+        {{ t.text(state, 'label', 'libellé…') }}
+        {% set ds = {} %}{% for d in domains %}{% set ds = ds|merge({(d): d}) %}{% endfor %}
+        {{ t.select(state, 'domain', ds) }}
+        {{ t.select(state, 'importance', {'3': '≥ 3', '4': '≥ 4', '5': '5'}) }}
+        {{ t.select(state, 'origin', {referential: 'référentiel', extracted: 'extraite d\'un module', manifest: 'déclarée (features.yml)', grouped: 'classe regroupée', requested: 'demandée au cœur'}) }}
+        {{ t.text(state, 'module', 'module…') }}
+        {{ t.select(state, 'class', {class: 'représente une classe', member: 'regroupée dans une classe', not_member: 'pas regroupée', alone: 'seule'}) }}
+        {{ t.select(state, 'implemented', {yes: 'implémentée', no: 'non implémentée'}) }}
+        {{ t.select(state, 'core', {yes: 'liée au cœur', no: 'non liée'}) }}
+    </tr>
+    </thead>
     <tbody>
-    {% for f in pager.items %}
+    {% for row in pager.items %}{% set f = row[0] %}
         <tr>
-            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span>{% if f.canonical %}<br><span class="muted">classe : <a href="{{ path('feature_show', {ref: f.canonical.ref}) }}">{{ f.canonical.labelFr }}</a></span>{% endif %}</td>
+            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% if f.labelEn and f.labelEn != f.labelFr %} <span class="muted">· {{ f.labelEn }}</span>{% endif %}</td>
             <td>{{ f.domain ?? '—' }}</td>
             <td>{{ f.importance ? f.importance ~ '/5' : '—' }}</td>
-            <td>{% if f.local %}<span class="tag warn" title="{{ f.extracted ? 'extraite de la description du module' : 'déclarée par le module (features.yml)' }}">{{ f.extracted ? 'extraite' : 'déclarée' }}</span> <a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}<span class="tag">référentiel</span>{% endif %}</td>
-            <td class="num">{% if f.coverages|length == 0 and not f.local %}<span class="tag warn" title="aucun module connu">0</span>{% else %}{{ f.coverages|length }}{% endif %}</td>
+            <td>{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée'}[f.origin] ?? f.origin }}</td>
+            <td>{% if f.sourceModule %}<a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}—{% endif %}</td>
+            <td>{% if f.canonical %}<a href="{{ path('feature_show', {ref: f.canonical.ref}) }}">{{ f.canonical.labelFr|u.truncate(40, '…') }}</a>{% else %}—{% endif %}</td>
+            <td class="num">{% if row.nmods == 0 %}<span class="tag warn" title="aucun module connu">0</span>{% else %}{{ row.nmods }}{% endif %}</td>
+            <td class="num">{{ row.ncore ?: '—' }}</td>
         </tr>
-    {% else %}<tr><td colspan="5" class="muted">Aucune fonctionnalité.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8" class="muted">Aucune fonctionnalité.</td></tr>{% endfor %}
     </tbody>
 </table>
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}

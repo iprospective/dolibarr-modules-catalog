@@ -37,6 +37,7 @@ final class CollectCorePrsCommand extends Command
             ->addOption('repo', null, InputOption::VALUE_REQUIRED, 'Dépôt du cœur', 'Dolibarr/dolibarr')
             ->addOption('kind', null, InputOption::VALUE_REQUIRED, 'pr (non mergées) ou issue (tickets)', 'pr')
             ->addOption('label', null, InputOption::VALUE_REQUIRED, 'Ne prendre que cette étiquette (ex. "Feature request")')
+            ->addOption('merged', null, InputOption::VALUE_NONE, 'Avec --kind=pr : les PR MERGÉES (fonctionnalités intégrées au cœur, et leurs auteurs)')
             ->addOption('since', null, InputOption::VALUE_REQUIRED, 'Date de création minimale (AAAA-MM-JJ)', '2010-01-01')
             ->addOption('until', null, InputOption::VALUE_REQUIRED, 'Date de création maximale (AAAA-MM-JJ)', 'today');
     }
@@ -50,7 +51,9 @@ final class CollectCorePrsCommand extends Command
 
         $kind = 'issue' === $input->getOption('kind') ? CoreProposal::KIND_ISSUE : CoreProposal::KIND_PR;
         $states = CoreProposal::KIND_PR === $kind
-            ? [CoreProposal::STATE_OPEN => 'is:open', CoreProposal::STATE_CLOSED_UNMERGED => 'is:closed is:unmerged']
+            ? ($input->getOption('merged')
+                ? [CoreProposal::STATE_MERGED => 'is:merged']
+                : [CoreProposal::STATE_OPEN => 'is:open', CoreProposal::STATE_CLOSED_UNMERGED => 'is:closed is:unmerged'])
             : [CoreProposal::STATE_OPEN => 'is:open', CoreProposal::STATE_CLOSED => 'is:closed'];
         $label = $input->getOption('label');
 

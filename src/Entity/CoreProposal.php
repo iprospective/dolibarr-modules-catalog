@@ -20,6 +20,8 @@ class CoreProposal
     public const STATE_OPEN = 'open';
     public const STATE_CLOSED_UNMERGED = 'closed_unmerged';
     public const STATE_CLOSED = 'closed';
+    /** merged pull request: the feature is in the core */
+    public const STATE_MERGED = 'merged';
     public const KIND_PR = 'pr';
     public const KIND_ISSUE = 'issue';
 

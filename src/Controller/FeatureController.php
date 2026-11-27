@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Pagination\Pagination;
+use App\Pagination\TableState;
 use App\Repository\FeatureRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,25 +19,19 @@ final class FeatureController extends AbstractController
     #[Route('/features', name: 'feature_index')]
     public function index(Request $request): Response
     {
-        $query = $request->query->getString('q');
-        $kind = $request->query->getString('kind', 'all');
-        $local = match ($kind) {
-            'local' => true,
-            'catalog' => false,
-            default => null,
-        };
+        $state = TableState::fromRequest($request, [
+            'label' => 'f.labelFr',
+            'domain' => 'f.domain',
+            'importance' => 'f.importance',
+            'origin' => 'f.origin',
+            'modules' => 'nmods',
+            'core' => 'ncore',
+        ], 'label');
 
         return $this->render('feature/index.html.twig', [
-            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery(
-                $query,
-                $local,
-                $request->query->getString('domain'),
-                in_array($kind, ['referential', 'manifest', 'extracted'], true) ? $kind : null,
-            )),
+            'pager' => Pagination::fromRequest($request)->query($this->features->listQuery($state)),
+            'state' => $state,
             'domains' => $this->features->domains(),
-            'domain' => $request->query->getString('domain'),
-            'q' => $query,
-            'kind' => $kind,
         ]);
     }
 

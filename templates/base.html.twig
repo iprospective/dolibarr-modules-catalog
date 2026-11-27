@@ -10,8 +10,10 @@
         body { margin:0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg); background:var(--bg); }
         header { background:#fff; border-bottom:1px solid var(--line); padding:.6rem 1.5rem; display:flex; gap:1.5rem; align-items:center; }
         header .brand { font-weight:600; color:var(--fg); text-decoration:none; }
-        header nav a { color:var(--muted); text-decoration:none; margin-right:1rem; }
-        header nav a.active, header nav a:hover { color:var(--accent); }
+        header nav { display:flex; flex-wrap:wrap; gap:.2rem; }
+        header nav a { color:var(--muted); text-decoration:none; padding:.3rem .65rem; border-radius:5px; border-bottom:2px solid transparent; transition:background .15s, color .15s; }
+        header nav a:hover { color:var(--accent); background:#f0f4f9; }
+        header nav a.active { color:var(--accent); font-weight:600; background:#e8eef6; border-bottom-color:var(--accent); }
         header .user { margin-left:auto; color:var(--muted); font-size:.9em; }
         main { max-width:1200px; margin:1.5rem auto; padding:0 1.5rem; }
         h1 { font-size:1.5rem; margin:.2rem 0 1rem; }
@@ -50,6 +52,13 @@
         .kpi small { color:var(--muted); font-size:.8em; }
         .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:0 1.5rem; }
         a.button { display:inline-block; background:var(--accent); color:#fff; padding:.5rem .9rem; border-radius:5px; text-decoration:none; }
+        a.cta { display:flex; align-items:center; gap:1rem; margin:0 0 1.6rem; padding:1rem 1.4rem; background:#fff; color:var(--fg); border:2px solid var(--accent); border-radius:8px; text-decoration:none; box-shadow:0 1px 3px rgba(29,36,48,.08); transition:background .15s, box-shadow .15s, transform .15s; }
+        a.cta strong { display:block; font-size:1.25rem; color:var(--accent); }
+        a.cta span { color:var(--muted); }
+        a.cta .arrow { margin-left:auto; font-size:1.6rem; color:var(--accent); transition:transform .15s; }
+        a.cta:hover, a.cta:focus-visible { background:var(--accent); box-shadow:0 6px 16px rgba(37,88,143,.25); transform:translateY(-2px); outline:none; }
+        a.cta:hover strong, a.cta:hover span, a.cta:hover .arrow, a.cta:focus-visible strong, a.cta:focus-visible span, a.cta:focus-visible .arrow { color:#fff; }
+        a.cta:hover .arrow { transform:translateX(4px); }
         a.sort { color:inherit; text-decoration:none; white-space:nowrap; }
         a.sort:hover { color:var(--accent); }
         tr.filter-row td { background:#fafbfd; padding:.25rem .4rem; }
@@ -63,6 +72,7 @@
     {% if app.user %}
     <nav>
         {% set route = app.request.attributes.get('_route') %}
+        <a href="{{ path('home') }}" class="{{ route == 'home' ? 'active' }}">Dashboard</a>
         <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' and route != 'module_graph' ? 'active' }}">Modules</a>
         <a href="{{ path('editor_index') }}" class="{{ route starts with 'editor_' ? 'active' }}">Éditeurs</a>
         <a href="{{ path('person_index') }}" class="{{ route starts with 'person_' ? 'active' }}">Intervenants</a>

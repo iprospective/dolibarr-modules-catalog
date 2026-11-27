@@ -14,7 +14,10 @@
     <a class="kpi" href="{{ path('core_proposal_index', {kind: 'issue'}) }}"><strong>{{ figures.issues|number_format(0, ',', ' ') }}</strong><span>tickets du cœur</span><small>{{ figures.issues_open|number_format(0, ',', ' ') }} ouverts</small></a>
 </div>
 
-<p><a class="button" href="{{ path('who_worked_on') }}">Qui a travaillé sur… ? — trouver les modules, PR et personnes autour de fonctionnalités choisies</a></p>
+<a class="cta" href="{{ path('who_worked_on') }}">
+    <div><strong>Qui a travaillé sur… ?</strong><span>Trouver les modules, PR et personnes autour de fonctionnalités choisies</span></div>
+    <span class="arrow" aria-hidden="true">→</span>
+</a>
 
 <div class="grid2">
 <section>

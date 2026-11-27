@@ -116,7 +116,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/modules?scope=all&source=dolistore');
         self::assertSelectorTextContains('.count', '0 module(s)');
         $this->client->request('GET', '/modules/acmestock');
-        self::assertSelectorTextContains('h2 + table', 'Dépôt local');
+        self::assertSelectorTextContains('table:last-of-type', 'Dépôt local');
         self::assertSelectorTextContains('body', 'Sources — où ce module a été trouvé');
 
         $this->client->request('GET', '/modules/doesnotexist');

@@ -218,6 +218,53 @@ final class ModuleCatalogUpdater
         return ['module' => $module, 'created' => $created, 'matched' => $matched];
     }
 
+    /**
+     * Merges a store-only module into the module described by a descriptor:
+     * sources, releases and coverages move over, store data fills the gaps,
+     * then the store-only record is removed.
+     */
+    public function mergeInto(Module $from, Module $into): void
+    {
+        foreach ($from->getSources() as $source) {
+            if (null === $into->findSource($source->getType(), $source->getReference())) {
+                $copy = new ModuleSource($into, $source->getType(), $source->getReference());
+                $copy->record($source->getPayload());
+                $into->addSource($copy);
+            }
+        }
+        foreach ($from->getReleases() as $release) {
+            $target = $into->findRelease($release->getVersion());
+            if (null === $target) {
+                $target = new ModuleRelease($into, $release->getVersion());
+                $into->addRelease($target);
+            }
+            $target->setDolibarrMin($target->getDolibarrMin() ?? $release->getDolibarrMin())
+                ->setDolibarrMax($target->getDolibarrMax() ?? $release->getDolibarrMax())
+                ->setPhpMin($target->getPhpMin() ?? $release->getPhpMin())
+                ->setReleasedAt($target->getReleasedAt() ?? $release->getReleasedAt());
+        }
+        foreach ($from->getCoverages() as $coverage) {
+            if (null === $this->findCoverage($into, $coverage->getFeature())) {
+                $copy = new Coverage($into, $coverage->getFeature(), $coverage->getDegree(), $coverage->getOrigin());
+                $copy->setConfidence($coverage->getConfidence())->setEvidence($coverage->getEvidence())
+                    ->setSince($coverage->getSince())->setValidated($coverage->isValidated());
+                $into->addCoverage($copy);
+                $this->em->persist($copy);
+            }
+        }
+        $into->setCategory($into->getCategory() ?? $from->getCategory())
+            ->setPriceEur($into->getPriceEur() ?? $from->getPriceEur())
+            ->setEditorName($into->getEditorName() ?? $from->getEditorName())
+            ->setUrl($into->getUrl() ?? $from->getUrl());
+        if (null === $into->getDescription() || $this->looksLikeLangKey((string) $into->getDescription())) {
+            $into->setDescription($from->getDescription() ?? $into->getDescription());
+        }
+        foreach ($this->features->findBy(['sourceModule' => $from]) as $feature) {
+            $feature->setSourceModule($into);
+        }
+        $this->em->remove($from);
+    }
+
     public static function normalizeName(string $name): string
     {
         $name = mb_strtolower(trim((string) preg_replace('/\b(module|dolibarr|for|pour|v?\d+(\.\d+)*)\b/iu', ' ', $name)));

@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Éditeurs — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Éditeurs</h1>
+<p class="count">{{ editors|length }} éditeur(s), classés par nombre de modules</p>
+<table>
+    <thead><tr><th>Éditeur</th><th class="num">Modules</th><th class="num">Catégories</th></tr></thead>
+    <tbody>
+    {% for e in editors %}
+        <tr><td><a href="{{ path('module_index', {editor: e.editor, scope: 'all'}) }}">{{ e.editor }}</a></td><td class="num">{{ e.n }}</td><td class="num">{{ e.categories }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">Aucun éditeur.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

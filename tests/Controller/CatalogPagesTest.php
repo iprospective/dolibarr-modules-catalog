@@ -30,7 +30,7 @@ final class CatalogPagesTest extends DatabaseTestCase
 
     public function testAnonymousIsRedirectedToLogin(): void
     {
-        foreach (['/modules', '/features', '/modules/graph', '/modules/acmestock'] as $url) {
+        foreach (['/modules', '/features', '/modules/graph', '/modules/acmestock', '/editors', '/core-proposals'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseRedirects('/login', null, $url);
         }
@@ -50,7 +50,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertSelectorTextContains('table', 'Product');
 
         $this->client->request('GET', '/modules?q=acmebase');
-        self::assertSelectorTextContains('.count', '1 module');
+        self::assertSelectorTextContains('.count', '1 module(s)');
 
         $this->client->request('GET', '/modules/acmestock');
         self::assertResponseIsSuccessful();
@@ -70,6 +70,17 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/features/acmestock.lot_expiry');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Suivi par lot'); // depends_on link
+
+        $this->client->request('GET', '/editors');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', 'Acme Example');
+
+        $this->client->request('GET', '/modules?editor=Acme+Example');
+        self::assertSelectorTextContains('.count', '2 module(s)');
+
+        $this->client->request('GET', '/core-proposals?features=0');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Proposé au cœur');
 
         $this->client->request('GET', '/modules/doesnotexist');
         self::assertResponseStatusCodeSame(404);

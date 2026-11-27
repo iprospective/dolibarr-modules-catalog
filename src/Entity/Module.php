@@ -81,7 +81,7 @@ class Module
     private Collection $releases;
 
     /** @var Collection<int, ModuleDependency> */
-    #[ORM\OneToMany(targetEntity: ModuleDependency::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: ModuleDependency::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     private Collection $dependencies;
 
     /** @var Collection<int, ModuleSource> */
@@ -89,7 +89,7 @@ class Module
     private Collection $sources;
 
     /** @var Collection<int, Coverage> */
-    #[ORM\OneToMany(targetEntity: Coverage::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: Coverage::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     private Collection $coverages;
 
     public function __construct(string $moduleKey, string $className, string $name)

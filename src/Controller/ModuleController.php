@@ -26,6 +26,8 @@ final class ModuleController extends AbstractController
     {
         $query = $request->query->getString('q');
         $family = $request->query->getString('family');
+        $category = $request->query->getString('category');
+        $editor = $request->query->getString('editor');
         $scope = $request->query->getString('scope', 'external');
         $core = match ($scope) {
             'core' => true,
@@ -33,13 +35,27 @@ final class ModuleController extends AbstractController
             default => false,
         };
 
+        $result = $this->modules->searchPage($request->query->getInt('page', 1), 100, $query, $family, $core, $category, $editor);
+
         return $this->render('module/index.html.twig', [
-            'modules' => $this->modules->search($query, $family, $core),
+            'modules' => $result['items'],
+            'total' => $result['total'],
+            'page' => $result['page'],
+            'pages' => $result['pages'],
             'families' => $this->modules->families(),
+            'categories' => $this->modules->categories(),
+            'category' => $category,
+            'editor' => $editor,
             'q' => $query,
             'family' => $family,
             'scope' => $scope,
         ]);
+    }
+
+    #[Route('/editors', name: 'editor_index')]
+    public function editors(): Response
+    {
+        return $this->render('module/editors.html.twig', ['editors' => $this->modules->editors()]);
     }
 
     #[Route('/modules/graph', name: 'module_graph')]
@@ -86,6 +102,7 @@ final class ModuleController extends AbstractController
             'known' => $known,
             'dependents' => $this->modules->findIncoming($key, DependencyType::Depends),
             'conflictsIncoming' => $this->modules->findIncoming($key, DependencyType::ConflictWith),
+            'similar' => $this->modules->similarTo($module),
         ]);
     }
 }

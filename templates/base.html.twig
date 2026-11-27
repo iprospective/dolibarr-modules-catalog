@@ -40,6 +40,7 @@
     <nav>
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' and route != 'module_graph' ? 'active' }}">Modules</a>
+        <a href="{{ path('editor_index') }}" class="{{ route == 'editor_index' ? 'active' }}">Éditeurs</a>
         <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' ? 'active' }}">Fonctionnalités</a>
         <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Proposé au cœur</a>

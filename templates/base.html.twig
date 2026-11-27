@@ -59,6 +59,17 @@
         a.cta:hover, a.cta:focus-visible { background:var(--accent); box-shadow:0 6px 16px rgba(37,88,143,.25); transform:translateY(-2px); outline:none; }
         a.cta:hover strong, a.cta:hover span, a.cta:hover .arrow, a.cta:focus-visible strong, a.cta:focus-visible span, a.cta:focus-visible .arrow { color:#fff; }
         a.cta:hover .arrow { transform:translateX(4px); }
+        dialog.modal { width:min(900px, calc(100vw - 2rem)); max-height:80vh; padding:0; border:1px solid var(--line); border-radius:8px; box-shadow:0 12px 40px rgba(29,36,48,.25); display:flex; flex-direction:column; }
+        dialog.modal:not([open]) { display:none; }
+        dialog.modal::backdrop { background:rgba(29,36,48,.45); }
+        dialog.modal .modal-head { display:flex; align-items:center; gap:1rem; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); background:#fff; }
+        dialog.modal .modal-head h2 { margin:0; font-size:1.05rem; }
+        dialog.modal .modal-close { margin-left:auto; font-size:1.2rem; text-decoration:none; color:var(--muted); padding:0 .3rem; }
+        dialog.modal .modal-close:hover { color:var(--fg); }
+        dialog.modal .modal-body { overflow:auto; padding:0; }
+        dialog.modal table { border:0; }
+        dialog.modal thead th { position:sticky; top:0; }
+        dialog.modal a.add { white-space:nowrap; font-weight:600; }
         a.sort { color:inherit; text-decoration:none; white-space:nowrap; }
         a.sort:hover { color:var(--accent); }
         tr.filter-row td { background:#fafbfd; padding:.25rem .4rem; }

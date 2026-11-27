@@ -24,6 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class WhoController extends AbstractController
 {
     private const MAX_FEATURES = 12;
+    private const MAX_SUGGESTIONS = 100;
 
     public function __construct(
         private readonly FeatureRepository $features,
@@ -140,7 +141,7 @@ final class WhoController extends AbstractController
             ->where('LOWER(f.labelFr) LIKE :q OR LOWER(f.labelEn) LIKE :q')->andWhere('f.canonical IS NULL')
             ->setParameter('q', '%'.mb_strtolower($q).'%')
             ->addSelect('(SELECT COUNT(x.id) FROM App\Entity\Feature x WHERE x.canonical = f) AS HIDDEN nmembers')
-            ->orderBy('nmembers', 'DESC')->addOrderBy('f.labelFr', 'ASC')->setMaxResults(25)->getQuery()->getResult();
+            ->orderBy('nmembers', 'DESC')->addOrderBy('f.labelFr', 'ASC')->setMaxResults(self::MAX_SUGGESTIONS)->getQuery()->getResult();
 
         return $this->render('who/index.html.twig', [
             'selected' => $selected,

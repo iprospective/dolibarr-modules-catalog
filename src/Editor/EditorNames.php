@@ -57,7 +57,7 @@ final class EditorNames
             $url = 'https://'.$url;
         }
         $host = parse_url($url, PHP_URL_HOST);
-        if (!is_string($host) || !str_contains($host, '.')) {
+        if (!is_string($host) || !str_contains($host, '.') || false !== filter_var($host, FILTER_VALIDATE_IP)) {
             return null;
         }
         $host = (string) preg_replace('/^www\./', '', strtolower($host));

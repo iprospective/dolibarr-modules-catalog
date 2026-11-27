@@ -27,20 +27,46 @@ final class FeatureController extends AbstractController
         };
 
         return $this->render('feature/index.html.twig', [
-            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery($query, $local)),
+            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery($query, $local, $request->query->getString('domain'))),
+            'domains' => $this->features->domains(),
+            'domain' => $request->query->getString('domain'),
             'q' => $query,
             'kind' => $kind,
         ]);
     }
 
+    #[Route('/features/graph', name: 'feature_graph', priority: 10)]
+    public function graph(Request $request): Response
+    {
+        $type = \App\Enum\FeatureLinkType::tryFrom($request->query->getString('type'));
+        $domain = $request->query->getString('domain');
+
+        return $this->render('feature/graph.html.twig', [
+            'pager' => Pagination::fromRequest($request)->query($this->features->linksQuery($type, $domain)),
+            'types' => \App\Enum\FeatureLinkType::cases(),
+            'type' => $type,
+            'domains' => $this->features->domains(),
+            'domain' => $domain,
+        ]);
+    }
+
     #[Route('/features/{ref}', name: 'feature_show', requirements: ['ref' => '[A-Za-z0-9_.\-]+'])]
-    public function show(string $ref, Request $request): Response
+    public function show(string $ref, Request $request, \App\Repository\CoreProposalRepository $proposals, \App\Catalog\TextSimilarity $text): Response
     {
         $feature = $this->features->findOneByRef($ref) ?? throw $this->createNotFoundException();
+        $implemented = [\App\Enum\CoverageDegree::Complete, \App\Enum\CoverageDegree::Partial];
+
+        // words of the English label (core PR titles are in English), French as a fallback
+        $words = $text->tokenize((string) ($feature->getLabelEn() ?? $feature->getLabelFr()));
 
         return $this->render('feature/show.html.twig', [
             'feature' => $feature,
-            'pager' => Pagination::fromRequest($request)->query($this->features->coveragesQuery($feature)),
+            'incoming' => $this->features->incomingLinks($feature),
+            'siblings' => $this->features->siblings($feature),
+            'stats' => $this->features->coverageStats($feature),
+            'pager' => Pagination::fromRequest($request)->query($this->features->coveragesQuery($feature, $implemented)),
+            'announced' => $this->features->coveragesQuery($feature, [\App\Enum\CoverageDegree::Announced, \App\Enum\CoverageDegree::Abandoned])->setMaxResults(50)->getQuery()->getResult(),
+            'proposals' => $feature->isLocal() ? [] : $proposals->matchingTitle($words),
         ]);
     }
 }

@@ -11,20 +11,26 @@
         <option value="catalog" {{ kind == 'catalog' ? 'selected' }}>Référentiel</option>
         <option value="local" {{ kind == 'local' ? 'selected' }}>Propres à un module (non rattachées)</option>
     </select>
+    <select name="domain" aria-label="Domaine">
+        <option value="">Tous les domaines</option>
+        {% for d in domains %}<option value="{{ d }}" {{ d == domain ? 'selected' }}>{{ d }}</option>{% endfor %}
+    </select>
     <button type="submit">Filtrer</button>
 </form>
+<p class="muted"><a href="{{ path('feature_graph', {domain: domain}) }}">Dépendances entre fonctionnalités</a></p>
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}
 <table>
-    <thead><tr><th>Fonctionnalité</th><th>Référence</th><th>Origine</th><th class="num">Modules</th></tr></thead>
+    <thead><tr><th>Fonctionnalité</th><th>Domaine</th><th>Importance</th><th>Origine</th><th class="num">Modules</th></tr></thead>
     <tbody>
     {% for f in pager.items %}
         <tr>
-            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a></td>
-            <td class="muted">{{ f.ref }}</td>
+            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span></td>
+            <td>{{ f.domain ?? '—' }}</td>
+            <td>{{ f.importance ? f.importance ~ '/5' : '—' }}</td>
             <td>{% if f.local %}<span class="tag warn">module {{ f.sourceModule.name }}</span>{% else %}<span class="tag">référentiel</span>{% endif %}</td>
-            <td class="num">{{ f.coverages|length }}</td>
+            <td class="num">{% if f.coverages|length == 0 and not f.local %}<span class="tag warn" title="aucun module connu">0</span>{% else %}{{ f.coverages|length }}{% endif %}</td>
         </tr>
-    {% else %}<tr><td colspan="4" class="muted">Aucune fonctionnalité.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="5" class="muted">Aucune fonctionnalité.</td></tr>{% endfor %}
     </tbody>
 </table>
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}

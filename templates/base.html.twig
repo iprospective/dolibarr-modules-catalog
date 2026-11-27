@@ -53,8 +53,9 @@
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' and route != 'module_graph' ? 'active' }}">Modules</a>
         <a href="{{ path('editor_index') }}" class="{{ route == 'editor_index' ? 'active' }}">Éditeurs</a>
-        <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' ? 'active' }}">Fonctionnalités</a>
-        <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances</a>
+        <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' and route != 'feature_graph' ? 'active' }}">Fonctionnalités</a>
+        <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances modules</a>
+        <a href="{{ path('feature_graph') }}" class="{{ route == 'feature_graph' ? 'active' }}">Dépendances fonctionnalités</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Proposé au cœur</a>
     </nav>
     <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>

@@ -88,4 +88,32 @@ final class EditorsTest extends DatabaseTestCase
         self::assertSame('Bravo', $editors->findOneBySlug('bravo-sarl')->getName());
         self::assertCount(2, $editors->findAll());
     }
+
+    public function testImportRefusesPersonalContactData(): void
+    {
+        self::bootKernel();
+        $em = $this->resetSchema();
+        $em->persist(new Editor('acme', 'Acme'));
+        $em->flush();
+        $file = tempnam(sys_get_temp_dir(), 'ed');
+        file_put_contents($file, json_encode([
+            ['slug' => 'acme', 'website' => 'https://www.acme.example/', 'country' => 'France', 'summary' => 'Écrire à jean@acme.example', 'specialties' => ['Stock', 'Appeler le 06 12 34 56 78'], 'languages' => ['français']],
+            ['slug' => 'ghost', 'summary' => 'x'],
+            ['slug' => 'acme', 'website' => 'https://127.0.0.1'],
+        ]));
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:editors:import'));
+        $tester->execute(['files' => [$file]]);
+        unlink($file);
+        $tester->assertCommandIsSuccessful();
+        self::assertMatchesRegularExpression('/Valeurs refusées.*\s+3/', $tester->getDisplay());
+        self::assertMatchesRegularExpression('/Éditeurs inconnus\s+1/', $tester->getDisplay());
+
+        $em->clear();
+        $acme = static::getContainer()->get(EditorRepository::class)->findOneBySlug('acme');
+        self::assertSame('https://acme.example', $acme->getWebsite());
+        self::assertSame(['France', 'llm'], [$acme->getCountry(), $acme->origin('country')]);
+        self::assertNull($acme->getSummary(), 'a text with an e-mail address is refused');
+        self::assertSame([], $acme->getSpecialties(), 'a list with a phone number is refused whole');
+        self::assertSame(['français'], $acme->getLanguages());
+    }
 }

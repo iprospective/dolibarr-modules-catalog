@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dépendances entre fonctionnalités — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Dépendances entre fonctionnalités</h1>
+<p class="muted">« Inclut » : la fonctionnalité englobe l'autre. « Dépend de » : elle ne fonctionne pas sans l'autre. « Alternative à » : deux réponses au même besoin.</p>
+<form class="filters" method="get">
+    <select name="type" aria-label="Relation">
+        <option value="">Toutes les relations</option>
+        {% for t in types %}<option value="{{ t.value }}" {{ type and type.value == t.value ? 'selected' }}>{{ t.label }}</option>{% endfor %}
+    </select>
+    <select name="domain" aria-label="Domaine">
+        <option value="">Tous les domaines</option>
+        {% for d in domains %}<option value="{{ d }}" {{ d == domain ? 'selected' }}>{{ d }}</option>{% endfor %}
+    </select>
+    <button type="submit">Filtrer</button>
+</form>
+{% include '_pagination.html.twig' with {pager: pager, label: 'relation(s)'} %}
+<table>
+    <thead><tr><th>Fonctionnalité</th><th>Relation</th><th>Fonctionnalité</th></tr></thead>
+    <tbody>
+    {% for l in pager.items %}
+        <tr>
+            <td><a href="{{ path('feature_show', {ref: l.source.ref}) }}">{{ l.source.labelFr }}</a> <span class="muted">{{ l.source.ref }}</span></td>
+            <td>{{ l.type.label }}</td>
+            <td><a href="{{ path('feature_show', {ref: l.target.ref}) }}">{{ l.target.labelFr }}</a> <span class="muted">{{ l.target.ref }}</span></td>
+        </tr>
+    {% else %}<tr><td colspan="3" class="muted">Aucune relation.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'relation(s)'} %}
+{% endblock %}

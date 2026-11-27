@@ -157,4 +157,58 @@ final class ReferentialAndClassificationTest extends DatabaseTestCase
         $display = $this->exec('app:classify:modules');
         self::assertMatchesRegularExpression('/Refus du modèle\s+1/', $display);
     }
+
+    public function testFeaturePagesShowContextModulesAndProposals(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetSchema();
+        $app = new Application($client->getKernel());
+        (new CommandTester($app->find('app:features:import')))->execute([]);
+        (new CommandTester($app->find('app:collect:descriptors')))->execute(['paths' => [__DIR__.'/../fixtures/workspace/custom']]);
+        $features = static::getContainer()->get(FeatureRepository::class);
+        $modules = static::getContainer()->get(ModuleRepository::class);
+        $stock = $modules->findOneByKey('acmestock');
+        $c = new Coverage($stock, $features->findOneByRef('stock.expiry_dates'), CoverageDegree::Complete, CoverageOrigin::Llm);
+        $c->setConfidence(0.8);
+        $stock->addCoverage($c);
+        $em->persist($c);
+        $base = $modules->findOneByKey('acmebase');
+        $a = new Coverage($base, $features->findOneByRef('stock.expiry_dates'), CoverageDegree::Announced, CoverageOrigin::Human);
+        $base->addCoverage($a);
+        $em->persist($a);
+        $pr = new \App\Entity\CoreProposal('Dolibarr/dolibarr', 4242);
+        $pr->setTitle('NEW Expiry dates alerts on batches')->setState('closed_unmerged')->setFeatureLike(true)->setUrl('https://github.example/pr/4242');
+        $em->persist($pr);
+        $user = new \App\Entity\User('u@acme.example', 'U');
+        $em->persist($user);
+        $em->flush();
+        $client->loginUser($user);
+
+        $client->request('GET', '/features/stock.expiry_dates');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Dates de péremption');
+        $body = $client->getCrawler()->filter('body')->text();
+        self::assertStringContainsString('Suivi par lot et numéro de série', $body, 'depends on');
+        self::assertStringContainsString('Emplacements', $body, 'same domain');
+        self::assertStringContainsString('1 module(s) de', $body);
+        self::assertStringContainsString('classement auto · 80 %', $body);
+        self::assertStringContainsString('AcmeBase', $body, 'announced');
+        self::assertStringContainsString('4242', $body, 'matching core PR');
+
+        $client->request('GET', '/features/stock.lot_serial');
+        self::assertStringContainsString('Nécessaire à', $client->getCrawler()->filter('body')->text());
+        self::assertSelectorTextContains('table', 'Dates de péremption');
+
+        $client->request('GET', '/features/stock.logistics');
+        self::assertSelectorTextContains('body', 'aucun module connu ne l\'implémente');
+
+        $client->request('GET', '/features/graph?type=includes&domain=stock&per_page=10');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.count', '5 relation(s)');
+        $client->request('GET', '/features/graph');
+        self::assertSelectorTextContains('.count', '35 relation(s)'); // 34 of the referential + 1 declared by the acmestock features.yml
+
+        $client->request('GET', '/features?domain=crm&per_page=100');
+        self::assertSelectorTextContains('.count', '19 fonctionnalité(s)');
+    }
 }

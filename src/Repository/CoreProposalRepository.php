@@ -30,6 +30,42 @@ class CoreProposalRepository extends ServiceEntityRepository
         return $qb;
     }
 
+    /**
+     * Pull requests whose title shares distinctive words with a feature (text
+     * matching only: a lead to check, not an assertion).
+     *
+     * @param list<string> $words
+     *
+     * @return list<array{proposal: CoreProposal, score: int}>
+     */
+    public function matchingTitle(array $words, int $minShared = 2, int $limit = 15): array
+    {
+        $words = array_values(array_unique(array_filter($words, static fn (string $w) => mb_strlen($w) >= 4)));
+        if ([] === $words) {
+            return [];
+        }
+        $score = [];
+        $qb = $this->createQueryBuilder('p');
+        $or = $qb->expr()->orX();
+        foreach ($words as $i => $word) {
+            $or->add('LOWER(p.title) LIKE :w'.$i);
+            $qb->setParameter('w'.$i, '%'.mb_strtolower($word).'%');
+        }
+        $candidates = $qb->where($or)->setMaxResults(2000)->getQuery()->getResult();
+        $need = min($minShared, count($words));
+        $out = [];
+        foreach ($candidates as $p) {
+            $title = mb_strtolower($p->getTitle());
+            $n = count(array_filter($words, static fn (string $w) => str_contains($title, mb_strtolower($w))));
+            if ($n >= $need) {
+                $out[] = ['proposal' => $p, 'score' => $n];
+            }
+        }
+        usort($out, static fn ($a, $b) => [$b['score'], (int) $b['proposal']->isFeatureLike(), $b['proposal']->getCreatedAt()] <=> [$a['score'], (int) $a['proposal']->isFeatureLike(), $a['proposal']->getCreatedAt()]);
+
+        return array_slice($out, 0, $limit);
+    }
+
     public function countBy(?string $state, bool $featuresOnly): int
     {
         $qb = $this->createQueryBuilder('p')->select('COUNT(p.id)');

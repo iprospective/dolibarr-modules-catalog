@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Security;
+
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
+
+/**
+ * Scans the WHOLE history of a public git repository for leaked credentials: a secret removed
+ * in a later commit is still published (and must be rotated all the same).
+ *
+ * The repository is cloned bare into a temporary directory, read with `git log -p` (added lines
+ * only), then removed. Nothing from the repository is executed. Findings are deduplicated per
+ * secret (fingerprint): the first commit that added it is kept, and whether it is still in HEAD.
+ */
+final class GitSecretScanner
+{
+    public function __construct(private readonly SecretScanner $scanner = new SecretScanner())
+    {
+    }
+
+    /**
+     * @return list<array{rule: string, label: string, confidence: string, masked: string, length: int, fingerprint: string,
+     *                    path: string, line: int, commit: string, date: string, occurrences: int, inHead: bool}>
+     */
+    public function scan(string $cloneUrl, int $timeout = 600): array
+    {
+        $fs = new Filesystem();
+        $dir = sys_get_temp_dir().'/dmc-secrets-'.bin2hex(random_bytes(6));
+        try {
+            $this->git(['clone', '--quiet', '--bare', '--no-tags', $cloneUrl, $dir], null, $timeout);
+
+            return $this->scanRepository($dir, $timeout);
+        } finally {
+            $fs->remove($dir);
+        }
+    }
+
+    /** Same, on a repository already on disk (bare or not). */
+    public function scanRepository(string $dir, int $timeout = 600): array
+    {
+        $log = new Process(['git', 'log', '--all', '--reverse', '-p', '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--no-textconv', '--format=%x00%H %cI'], $dir, ['GIT_TERMINAL_PROMPT' => '0']);
+        $log->setTimeout($timeout);
+        $log->start();
+
+        $findings = [];
+        $values = [];   // fingerprint => clear value, in memory only (HEAD check), never returned
+        $commit = $date = $path = '';
+        $lineNo = 0;
+        $buffer = '';
+        foreach ($log as $type => $chunk) {
+            if (Process::OUT !== $type) {
+                continue;
+            }
+            $buffer .= $chunk;
+            while (false !== $nl = strpos($buffer, "\n")) {
+                $line = substr($buffer, 0, $nl);
+                $buffer = substr($buffer, $nl + 1);
+                if (str_starts_with($line, "\0")) {
+                    [$commit, $date] = explode(' ', substr($line, 1), 2) + [1 => ''];
+                    $path = '';
+                } elseif (str_starts_with($line, '+++ ')) {
+                    $path = str_starts_with($line, '+++ b/') ? substr($line, 6) : '';
+                } elseif (str_starts_with($line, '@@') && preg_match('/^@@ -\S+ \+(\d+)/', $line, $m)) {
+                    $lineNo = (int) $m[1];
+                } elseif ('' !== $path && str_starts_with($line, '+')) {
+                    foreach ($this->scanner->scanLine($path, substr($line, 1)) as $f) {
+                        $key = $f['fingerprint'];
+                        if (isset($findings[$key])) {
+                            ++$findings[$key]['occurrences'];
+                            $findings[$key]['lastPath'] = $path;
+                        } else {
+                            $values[$key] = $f['value'];
+                            unset($f['value']);
+                            $findings[$key] = $f + ['path' => $path, 'line' => $lineNo, 'commit' => $commit, 'date' => $date, 'occurrences' => 1, 'lastPath' => $path];
+                        }
+                    }
+                    ++$lineNo;
+                }
+            }
+        }
+        $log->wait();
+        if (!$log->isSuccessful() && !str_contains($log->getErrorOutput(), 'does not have any commits')) {
+            throw new \RuntimeException('git log : '.trim($log->getErrorOutput()));
+        }
+
+        // still published in the current version?
+        $headFiles = [];
+        foreach ($findings as $key => &$f) {
+            $p = $f['lastPath'];
+            $headFiles[$p] ??= $this->headFile($dir, $p);
+            $f['inHead'] = null !== $headFiles[$p] && str_contains($headFiles[$p], $values[$key]);
+            unset($f['lastPath']);
+        }
+        unset($f, $values);
+
+        return array_values($findings);
+    }
+
+    private function headFile(string $dir, string $path): ?string
+    {
+        $p = new Process(['git', 'show', 'HEAD:'.$path], $dir);
+        $p->setTimeout(60);
+        $p->run();
+
+        return $p->isSuccessful() ? $p->getOutput() : null;
+    }
+
+    private function git(array $args, ?string $cwd, int $timeout): string
+    {
+        $process = new Process(['git', ...$args], $cwd, ['GIT_TERMINAL_PROMPT' => '0', 'GIT_LFS_SKIP_SMUDGE' => '1']);
+        $process->setTimeout($timeout);
+        $process->mustRun();
+
+        return $process->getOutput();
+    }
+}

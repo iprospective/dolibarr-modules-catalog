@@ -111,7 +111,8 @@ final class EditorsBuildCommand extends Command
             $owners = [];
             foreach ($members as $module) {
                 foreach ($module->getSources() as $source) {
-                    if (SourceType::Github === $source->getType() && is_string($source->getPayload()['owner'] ?? null)) {
+                    // the owner of a fork is a contributor of the module, never its publisher
+                    if (SourceType::Github === $source->getType() && !$source->isFork() && is_string($source->getPayload()['owner'] ?? null)) {
                         $owners[] = $source->getPayload()['owner'];
                     }
                 }

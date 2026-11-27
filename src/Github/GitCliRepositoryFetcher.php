@@ -32,7 +32,7 @@ final class GitCliRepositoryFetcher implements RepositoryFetcher
                 }
                 $moduleRoot = \dirname($path, 3);
                 $prefix = '.' === $moduleRoot ? '' : $moduleRoot.'/';
-                if (isset($all[$prefix.'main.inc.php']) || preg_match('#(^|/)(vendor|node_modules|includes|build)/#', $path)) {
+                if (isset($all[$prefix.'main.inc.php']) || preg_match('#(^|/)(vendor|node_modules|includes|build|modulebuilder/template)/#', $path)) {
                     continue; // copy of Dolibarr core, or vendored code
                 }
                 $manifestPath = $prefix.'docs/features.yml';

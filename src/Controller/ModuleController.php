@@ -30,6 +30,7 @@ final class ModuleController extends AbstractController
         };
         $state = TableState::fromRequest($request, [
             'name' => 'm.name',
+            'numero' => 'm.numero',
             'editor' => 'm.editorName',
             'category' => 'm.category',
             'price' => 'm.priceEur',
@@ -43,6 +44,16 @@ final class ModuleController extends AbstractController
             ->leftJoin('m.sources', 's')->addSelect('s');
         if (null !== $v = $state->like('name')) {
             $qb->andWhere('LOWER(m.name) LIKE :fname OR LOWER(m.moduleKey) LIKE :fname')->setParameter('fname', $v);
+        }
+        if (null !== $v = $state->filter('numero')) {
+            // "none" = no number; "500000-599999" = a range; "104000" = exactly
+            if ('none' === $v) {
+                $qb->andWhere('m.numero IS NULL');
+            } elseif (preg_match('/^(\d+)\s*-\s*(\d+)$/', $v, $nm)) {
+                $qb->andWhere('m.numero BETWEEN :fnum1 AND :fnum2')->setParameter('fnum1', (int) $nm[1])->setParameter('fnum2', (int) $nm[2]);
+            } elseif (ctype_digit($v)) {
+                $qb->andWhere('m.numero = :fnum')->setParameter('fnum', (int) $v);
+            }
         }
         if (null !== $v = $state->like('editor')) {
             $qb->andWhere('LOWER(m.editorName) LIKE :feditor')->setParameter('feditor', $v);

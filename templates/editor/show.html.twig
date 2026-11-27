@@ -41,6 +41,24 @@
     </tbody>
 </table>
 
+{% if forks %}
+<h2>Forks maintenus ({{ forks|length }})</h2>
+<p class="muted">Modules d'autres éditeurs que ce compte a forkés sur GitHub et fait évoluer (commits propres) : des contributions, pas ses modules.</p>
+<table>
+    <thead><tr><th>Module</th><th>Fork</th><th>Dépôt d'origine</th><th>Dernier push</th></tr></thead>
+    <tbody>
+    {% for f in forks %}
+        <tr>
+            <td><a href="{{ path('module_show', {key: f.module_key}) }}">{{ f.name }}</a></td>
+            <td><a class="tag src src-github" href="https://github.com/{{ f.repository }}" rel="noopener nofollow">{{ f.repository }}</a></td>
+            <td>{% if f.parent %}<a href="https://github.com/{{ f.parent }}" rel="noopener nofollow">{{ f.parent }}</a>{% else %}—{% endif %}</td>
+            <td class="nowrap">{{ f.pushed_at ? f.pushed_at|date('Y-m-d') : '—' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
 <h2>Fonctionnalités couvertes</h2>
 <table>
     <thead><tr><th>Fonctionnalité</th><th class="num">Modules</th></tr></thead>

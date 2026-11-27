@@ -10,7 +10,7 @@
 {{ t.form(state) }}
 {% set label = 'élément(s)' %}
 {% include '_pagination.html.twig' with {pager: pager, label: label} %}
-<table>
+<table data-columns="core">
     <thead>
     <tr>
         {{ t.th(state, 'number', '#') }}

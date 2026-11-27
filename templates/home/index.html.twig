@@ -5,7 +5,7 @@
 <p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>
 
 <div class="kpis">
-    <a class="kpi" href="{{ path('module_index') }}"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid|number_format(0, ',', ' ') }} payants · {{ figures.free|number_format(0, ',', ' ') }} gratuits{% if figures.price_unknown %} · {{ figures.price_unknown|number_format(0, ',', ' ') }} prix inconnu{% endif %}</small></a>
+    <a class="kpi" href="{{ path('module_index') }}"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid|number_format(0, ',', ' ') }} payants · {{ figures.free|number_format(0, ',', ' ') }} gratuits{% if figures.price_unknown %} · {{ figures.price_unknown|number_format(0, ',', ' ') }} prix inconnu{% endif %}{% if figures.forks %} · {{ figures.forks|number_format(0, ',', ' ') }} forks suivis{% endif %}</small></a>
     <a class="kpi" href="{{ path('editor_index') }}"><strong>{{ figures.editors|number_format(0, ',', ' ') }}</strong><span>éditeurs</span></a>
     <a class="kpi" href="{{ path('person_index') }}"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>intervenants</span><small>committers et contributeurs du cœur</small></a>
     <a class="kpi" href="{{ path('feature_classes') }}"><strong>{{ figures.features|number_format(0, ',', ' ') }}</strong><span>fonctionnalités</span><small>{{ figures.classes }} classes d'équivalence</small></a>

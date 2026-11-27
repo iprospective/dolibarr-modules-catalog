@@ -45,6 +45,65 @@ class GithubClient
         } while (100 === count($items) && ($page - 1) * 100 < min($totalCount, self::MAX_RESULTS));
     }
 
+    /**
+     * All results of a search, beyond the 1000-result limit: the creation period is halved
+     * until each slice holds at most 1000 results. A single day still over the limit is read up
+     * to 1000 and reported in $truncated (it never happens silently).
+     *
+     * @param list<string> $truncated
+     *
+     * @return iterable<array<string, mixed>>
+     */
+    public function searchComplete(string $type, string $query, \DateTimeImmutable $from, \DateTimeImmutable $to, array &$truncated = []): iterable
+    {
+        $range = static fn (\DateTimeImmutable $a, \DateTimeImmutable $b) => sprintf('%s created:%s..%s', $query, $a->format('Y-m-d'), $b->format('Y-m-d'));
+        $count = $this->totalCount($type, $range($from, $to));
+        if (0 === $count) {
+            return;
+        }
+        $days = (int) $from->diff($to)->days;
+        if ($count <= self::MAX_RESULTS || $days < 1) {
+            if ($count > self::MAX_RESULTS) {
+                $truncated[] = $range($from, $to).' ('.$count.')';
+            }
+            yield from $this->search($type, $range($from, $to));
+
+            return;
+        }
+        $middle = $from->modify(sprintf('+%d days', intdiv($days, 2)));
+        yield from $this->searchComplete($type, $query, $from, $middle, $truncated);
+        yield from $this->searchComplete($type, $query, $middle->modify('+1 day'), $to, $truncated);
+    }
+
+    /** Every repository owned by a user or an organisation (forks included: the caller decides). @return iterable<array<string, mixed>> */
+    public function ownerRepositories(string $owner): iterable
+    {
+        return $this->paginate('/users/'.rawurlencode($owner).'/repos', ['type' => 'owner']);
+    }
+
+    /** The forks of a repository ("owner/name"). @return iterable<array<string, mixed>> */
+    public function forks(string $fullName): iterable
+    {
+        return $this->paginate('/repos/'.$fullName.'/forks', ['sort' => 'newest']);
+    }
+
+    public function hasToken(): bool
+    {
+        return null !== $this->token && '' !== $this->token;
+    }
+
+    /** @return iterable<array<string, mixed>> */
+    private function paginate(string $path, array $query): iterable
+    {
+        for ($page = 1; ; ++$page) {
+            $items = $this->get($path, $query + ['per_page' => 100, 'page' => $page]);
+            yield from $items;
+            if (count($items) < 100) {
+                return;
+            }
+        }
+    }
+
     public function totalCount(string $type, string $query): int
     {
         return (int) ($this->get('/search/'.$type, ['q' => $query, 'per_page' => 1])['total_count'] ?? 0);

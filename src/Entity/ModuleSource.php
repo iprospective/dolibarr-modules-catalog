@@ -60,11 +60,23 @@ class ModuleSource
     {
         return match ($this->type) {
             SourceType::Dolistore => 'Dolistore',
-            SourceType::Github => 'GitHub · '.($this->payload['repository'] ?? preg_replace('#^https?://[^/]+/|\#.*$#', '', $this->reference)),
+            SourceType::Github => 'GitHub · '.($this->payload['repository'] ?? preg_replace('#^https?://[^/]+/|\#.*$#', '', $this->reference)).($this->isFork() ? ' (fork)' : ''),
             SourceType::Marketplace => ucfirst((string) ($this->payload['site'] ?? parse_url($this->reference, PHP_URL_HOST) ?? 'Place de marché')),
             SourceType::Local => 'Dépôt local',
             SourceType::Git => 'Dépôt git',
         };
+    }
+
+    /** A GitHub fork of another repository: its owner is a contributor of the module, not its publisher. */
+    public function isFork(): bool
+    {
+        return !empty($this->payload['fork']);
+    }
+
+    /** "owner/name" of the repository this one was forked from. */
+    public function getForkParent(): ?string
+    {
+        return $this->payload['fork_parent'] ?? null;
     }
 
     /** Public link to the listing / repository, null for a local checkout. */

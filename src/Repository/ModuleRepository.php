@@ -49,7 +49,9 @@ class ModuleRepository extends ServiceEntityRepository
             $qb->andWhere('m.category = :category')->setParameter('category', $category);
         }
         if (null !== $editor && '' !== $editor) {
-            $qb->andWhere('m.editorName = :editor')->setParameter('editor', $editor);
+            // an editor slug (grouped spellings), or a raw editor name
+            $qb->leftJoin('m.editor', 'ed')
+               ->andWhere('ed.slug = :editor OR m.editorName = :editor')->setParameter('editor', $editor);
         }
 
         return $qb;

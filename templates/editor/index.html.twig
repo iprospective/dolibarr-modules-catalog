@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Éditeurs — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Éditeurs</h1>
+<p class="muted">Sociétés et développeurs qui publient des modules Dolibarr, classés par nombre de modules. Les différentes graphies d'un même éditeur sont regroupées.</p>
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Nom ou site…" aria-label="Recherche">
+    <button type="submit">Filtrer</button>
+</form>
+{% include '_pagination.html.twig' with {pager: pager, label: 'éditeur(s)'} %}
+<table>
+    <thead><tr><th>Éditeur</th><th>Site</th><th>Pays</th><th class="num">Modules</th><th class="num">Catégories</th></tr></thead>
+    <tbody>
+    {% for row in pager.items %}
+        {% set e = row.editor %}
+        <tr>
+            <td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if e.aliases|length > 1 %} <span class="muted">({{ e.aliases|length }} graphies)</span>{% endif %}</td>
+            <td>{% if e.website %}<a href="{{ e.website }}" rel="noopener nofollow">{{ e.website|replace({'https://': ''}) }}</a>{% else %}—{% endif %}</td>
+            <td>{{ e.country ?? '—' }}</td>
+            <td class="num">{{ row.n }}</td>
+            <td class="num">{{ row.categories }}</td>
+        </tr>
+    {% else %}<tr><td colspan="5" class="muted">Aucun éditeur. Lancer <code>bin/console app:editors:build</code>.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'éditeur(s)'} %}
+{% endblock %}

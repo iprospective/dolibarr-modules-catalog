@@ -53,6 +53,10 @@ class Module
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Editor $editor = null;
+
     /** Global category (Dolistore category, or the descriptor family when no store listing). */
     #[ORM\Column(length: 128, nullable: true)]
     private ?string $category = null;
@@ -130,6 +134,9 @@ class Module
     public function setLicense(?string $license): static { $this->license = $license; return $this; }
     public function getUrl(): ?string { return $this->url; }
     public function setUrl(?string $url): static { $this->url = $url; return $this; }
+    public function getEditor(): ?Editor { return $this->editor; }
+    public function setEditor(?Editor $editor): static { $this->editor = $editor; return $this; }
+
     public function getCategory(): ?string { return $this->category; }
     public function setCategory(?string $category): static { $this->category = $category; return $this; }
     public function getPriceEur(): ?float { return $this->priceEur; }

@@ -55,17 +55,6 @@ final class ModuleController extends AbstractController
         ]);
     }
 
-    #[Route('/editors', name: 'editor_index')]
-    public function editors(Request $request): Response
-    {
-        $pager = Pagination::fromRequest($request)->callback(
-            $this->modules->countEditors(),
-            fn (int $offset, int $limit) => $this->modules->editors($offset, $limit),
-        );
-
-        return $this->render('module/editors.html.twig', ['pager' => $pager]);
-    }
-
     #[Route('/modules/graph', name: 'module_graph')]
     public function graph(Request $request): Response
     {

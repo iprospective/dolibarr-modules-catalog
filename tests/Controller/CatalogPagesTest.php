@@ -30,6 +30,7 @@ final class CatalogPagesTest extends DatabaseTestCase
 
         $tester = new CommandTester((new Application($this->client->getKernel()))->find('app:collect:descriptors'));
         $tester->execute(['paths' => [__DIR__.'/../fixtures/workspace']]);
+        (new CommandTester((new Application($this->client->getKernel()))->find('app:editors:build')))->execute([]);
     }
 
     public function testAnonymousIsRedirectedToLogin(): void
@@ -86,8 +87,16 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('table', 'Acme Example');
 
-        $this->client->request('GET', '/modules?editor=Acme+Example');
+        $this->client->request('GET', '/modules?editor=acme-example&scope=all');
         self::assertSelectorTextContains('.count', '3 module(s)');
+        $this->client->request('GET', '/editors/acme-example');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Acme Example');
+        self::assertSelectorTextContains('body', 'https://acme.example');
+        self::assertSelectorTextContains('body', 'Scan code-barre'); // referential feature covered by one of its modules (catalog_ref)
+        self::assertSelectorTextContains('body', 'Acme Store Only');
+        $this->client->request('GET', '/editors/nobody');
+        self::assertResponseStatusCodeSame(404);
 
         $this->client->request('GET', '/core-proposals?features=0');
         self::assertResponseIsSuccessful();

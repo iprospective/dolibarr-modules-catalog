@@ -15,7 +15,7 @@
 <dl class="facts">
     <dt>Classe</dt><dd>{{ module.className }}</dd>
     <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}</dd>
-    <dt>Éditeur</dt><dd>{% if module.editorUrl %}<a href="{{ module.editorUrl }}" rel="noopener nofollow">{{ module.editorName ?? module.editorUrl }}</a>{% else %}{{ module.editorName ?? '—' }}{% endif %}</dd>
+    <dt>Éditeur</dt><dd>{% if module.editor %}<a href="{{ path('editor_show', {slug: module.editor.slug}) }}">{{ module.editor.name }}</a>{% else %}{{ module.editorName ? module.editorName|striptags : '—' }}{% endif %}</dd>
     <dt>Famille</dt><dd>{{ module.family ?? '—' }}</dd>
     <dt>Catégorie</dt><dd>{% if module.category %}<a href="{{ path('module_index', {category: module.category}) }}">{{ module.category }}</a>{% else %}—{% endif %}</dd>
     <dt>Prix HT</dt><dd>{{ module.priceEur is null ? '—' : (module.priceEur == 0 ? 'gratuit' : module.priceEur|number_format(2, ',', ' ') ~ ' €') }}</dd>

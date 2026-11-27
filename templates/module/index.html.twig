@@ -35,7 +35,7 @@
         <tr>
             <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span></td>
             <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
-            <td>{% if m.editorName %}<a href="{{ path('module_index', {editor: m.editorName, scope: scope}) }}">{{ m.editorName }}</a>{% else %}—{% endif %}</td>
+            <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
             <td>{{ m.category ?? m.family ?? '—' }}</td>
             <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
             <td>{{ rel ? rel.version : '—' }}</td>

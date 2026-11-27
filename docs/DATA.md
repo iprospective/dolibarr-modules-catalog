@@ -32,6 +32,7 @@ Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agen
 | Intervenants (`app:collect:contributors`) | soir | 641 dépôts, 4 272 personnes |
 
 Agents (Sonnet 5.5) : classement des modules (6 lots), fiches éditeurs (6), liens PR/tickets ↔ fonctionnalités (22), extraction des fonctionnalités des modules (18), regroupement en classes (14).
+Domaines des fonctionnalités (RM3914, `agents/2026-11-27/domains/`) : 19 lots de 600 (classes et fonctionnalités hors classe), consigne `docs/agents/06-feature-domains.md` ; le lot 14 a été refait (le premier agent avait classé par mots-clés : résultat gardé à part, `rejected-014-keywords.json`) ; 10 855 domaines posés, 2 038 membres de classes rangés avec leur classe, 9 choix trop peu sûrs écartés. Relu sur ~130 exemples : juste dans 90 à 95 % des cas, à confirmer par un humain.
 
 ## Restaurer
 

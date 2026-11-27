@@ -29,6 +29,7 @@ final class WhoController extends AbstractController
     public function __construct(
         private readonly FeatureRepository $features,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Catalog\DomainTaxonomy $taxonomy,
     ) {
     }
 
@@ -48,6 +49,12 @@ final class WhoController extends AbstractController
         }
         $selected = array_values(array_unique($selected, SORT_REGULAR));
 
+        // or a whole functional domain ("stock", "stock/lots"): every feature filed under it
+        $domain = trim($request->query->getString('domain'), '/');
+        if ('' !== $domain && !$this->taxonomy->has($domain)) {
+            $domain = '';
+        }
+
         // each picked feature = its class: the representative and its formulations
         $setOf = []; // feature id => list of selected indexes
         foreach ($selected as $i => $rep) {
@@ -55,9 +62,16 @@ final class WhoController extends AbstractController
                 $setOf[$f->getId()][] = $i;
             }
         }
+        if ('' !== $domain) {
+            $selected = [];
+            $setOf = [];
+            foreach ($this->em->getConnection()->fetchFirstColumn('SELECT id FROM feature WHERE domain = :d OR domain LIKE :sub', ['d' => $domain, 'sub' => $domain.'/%']) as $id) {
+                $setOf[(int) $id] = [0];
+            }
+        }
 
         $modules = $items = $editors = $people = [];
-        if ([] !== $selected) {
+        if ([] !== $setOf) {
             $ids = array_keys($setOf);
             // modules
             $coverages = $this->em->createQueryBuilder()->select('c', 'm', 'f', 'e')
@@ -84,7 +98,7 @@ final class WhoController extends AbstractController
                 }
                 $items[$p->getId()] = $row;
             }
-            $need = 'all' === $mode ? count($selected) : 1;
+            $need = 'all' === $mode && '' === $domain ? count($selected) : 1;
             $modules = array_filter($modules, static fn ($r) => count($r['covered']) >= $need);
             $items = array_filter($items, static fn ($r) => count($r['covered']) >= $need);
             uasort($modules, static fn ($a, $b) => [count($b['covered']), $a['module']->getName()] <=> [count($a['covered']), $b['module']->getName()]);
@@ -144,7 +158,8 @@ final class WhoController extends AbstractController
             ->orderBy('nmembers', 'DESC')->addOrderBy('f.labelFr', 'ASC')->setMaxResults(self::MAX_SUGGESTIONS)->getQuery()->getResult();
 
         return $this->render('who/index.html.twig', [
-            'selected' => $selected,
+            'selected' => '' !== $domain ? [['labelFr' => $this->taxonomy->label($domain)]] : $selected,
+            'domain' => $domain,
             'refs' => array_map(static fn (Feature $f) => $f->getRef(), $selected),
             'mode' => $mode,
             'q' => $q,

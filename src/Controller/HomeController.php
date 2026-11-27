@@ -31,26 +31,31 @@ final class HomeController extends AbstractController
         ];
         $sources = $db->fetchAllKeyValue("SELECT type, COUNT(DISTINCT module_id) FROM module_source s JOIN module m ON m.id = s.module_id WHERE NOT m.core GROUP BY type ORDER BY 2 DESC");
         $categories = $db->fetchAllKeyValue('SELECT category, COUNT(*) FROM module WHERE NOT core AND category IS NOT NULL GROUP BY category ORDER BY 2 DESC LIMIT 12');
-        // most demanded features implemented by no module (tickets / PR of the core, 👍)
+        // most demanded features implemented by no module (tickets / PR of the core, 👍).
+        // Grouped by class representative (COALESCE(canonical_id, id)): an OR in the join
+        // (feature itself OR its members) defeats the indexes and took ~6 s.
         $gaps = $db->fetchAllAssociative(<<<'SQL'
-            SELECT f.ref, f.label_fr, COUNT(DISTINCT l.item_id) AS items, COALESCE(SUM(p.thumbs_up), 0) AS thumbs
-            FROM feature f
-            JOIN feature_core_link l ON l.feature_id = f.id OR l.feature_id IN (SELECT x.id FROM feature x WHERE x.canonical_id = f.id)
-            JOIN core_proposal p ON p.id = l.item_id
-            WHERE f.canonical_id IS NULL
-              AND NOT EXISTS (SELECT 1 FROM coverage c JOIN feature cf ON cf.id = c.feature_id
-                              WHERE (cf.id = f.id OR cf.canonical_id = f.id) AND c.degree IN ('complete', 'partial'))
+            WITH links AS (
+              SELECT DISTINCT COALESCE(x.canonical_id, x.id) AS rid, l.item_id
+              FROM feature_core_link l JOIN feature x ON x.id = l.feature_id
+            ), covered AS (
+              SELECT DISTINCT COALESCE(x.canonical_id, x.id) AS rid
+              FROM coverage c JOIN feature x ON x.id = c.feature_id WHERE c.degree IN ('complete', 'partial')
+            )
+            SELECT f.ref, f.label_fr, COUNT(*) AS items, COALESCE(SUM(p.thumbs_up), 0) AS thumbs
+            FROM links k JOIN feature f ON f.id = k.rid JOIN core_proposal p ON p.id = k.item_id
+            WHERE NOT EXISTS (SELECT 1 FROM covered v WHERE v.rid = k.rid)
             GROUP BY f.id, f.ref, f.label_fr
-            ORDER BY thumbs DESC, items DESC
+            ORDER BY thumbs DESC, items DESC, f.ref
             LIMIT 12
             SQL);
         // the most widespread capabilities (classes implemented by the most modules)
         $widespread = $db->fetchAllAssociative(<<<'SQL'
             SELECT f.ref, f.label_fr, COUNT(DISTINCT c.module_id) AS modules
-            FROM feature f JOIN feature x ON x.canonical_id = f.id OR x.id = f.id
-            JOIN coverage c ON c.feature_id = x.id AND c.degree IN ('complete', 'partial')
-            WHERE f.canonical_id IS NULL AND EXISTS (SELECT 1 FROM feature y WHERE y.canonical_id = f.id)
-            GROUP BY f.id, f.ref, f.label_fr ORDER BY modules DESC LIMIT 12
+            FROM coverage c JOIN feature x ON x.id = c.feature_id JOIN feature f ON f.id = COALESCE(x.canonical_id, x.id)
+            WHERE c.degree IN ('complete', 'partial') AND f.canonical_id IS NULL
+              AND EXISTS (SELECT 1 FROM feature y WHERE y.canonical_id = f.id)
+            GROUP BY f.id, f.ref, f.label_fr ORDER BY modules DESC, f.ref LIMIT 12
             SQL);
         $editors = $db->fetchAllAssociative('SELECT e.slug, e.name, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core GROUP BY e.id ORDER BY n DESC LIMIT 10');
         $recent = $db->fetchAllAssociative(<<<'SQL'

@@ -5,7 +5,7 @@
 
 {% block body %}
 <h1>Toutes les fonctionnalités</h1>
-<p class="links"><a class="button" href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités →</a> <a href="{{ path('feature_classes') }}">Voir par classe d'équivalence</a> · <a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a> · <a href="{{ path('who_worked_on') }}">Qui a travaillé sur… ?</a></p>
+<p class="links"><a class="button" href="{{ path('feature_domains') }}">Par domaine →</a> <a class="button" href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités →</a> <a href="{{ path('feature_classes') }}">Voir par classe d'équivalence</a> · <a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a> · <a href="{{ path('who_worked_on') }}">Qui a travaillé sur… ?</a></p>
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}
 <table data-columns="features">
@@ -22,7 +22,7 @@
     </tr>
     <tr class="filter-row">
         {{ t.text(state, 'label', 'libellé…') }}
-        {% set ds = {} %}{% for d in domains %}{% set ds = ds|merge({(d): d}) %}{% endfor %}
+        {% set ds = domain_choices() %}
         {{ t.select(state, 'domain', ds) }}
         {{ t.select(state, 'importance', {'3': '≥ 3', '4': '≥ 4', '5': '5'}) }}
         {{ t.select(state, 'origin', {referential: 'référentiel', extracted: 'extraite d\'un module', manifest: 'déclarée (features.yml)', grouped: 'classe regroupée', requested: 'demandée au cœur'}) }}
@@ -36,7 +36,7 @@
     {% for row in pager.items %}{% set f = row[0] %}
         <tr>
             <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% if f.labelEn and f.labelEn != f.labelFr %} <span class="muted">· {{ f.labelEn }}</span>{% endif %}</td>
-            <td>{{ f.domain ?? '—' }}</td>
+            <td>{{ f.domain ? domain_label(f.domain) : '—' }}</td>
             <td>{{ f.importance ? f.importance ~ '/5' : '—' }}</td>
             <td>{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée'}[f.origin] ?? f.origin }}</td>
             <td>{% if f.sourceModule %}<a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}—{% endif %}</td>

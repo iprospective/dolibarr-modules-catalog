@@ -24,7 +24,7 @@
 <dl class="facts">
     <dt>Référence</dt><dd><code>{{ feature.ref }}</code></dd>
     <dt>En anglais</dt><dd>{{ feature.labelEn ?? '—' }}</dd>
-    <dt>Domaine</dt><dd>{% if feature.domain %}<a href="{{ path('feature_index', {domain: feature.domain}) }}">{{ feature.domain }}</a>{% else %}—{% endif %}</dd>
+    <dt>Domaine</dt><dd>{% if feature.domain %}<a href="{{ path('feature_index', {domain: feature.domain}) }}">{{ domain_label(feature.domain) }}</a>{% else %}—{% endif %}</dd>
     <dt>Importance</dt><dd>{% if feature.importance %}{% for i in 1..5 %}{{ i <= feature.importance ? '●' : '○' }}{% endfor %} <span class="muted">{{ feature.importance }}/5</span>{% else %}non évaluée{% endif %}</dd>
     <dt>Origine</dt><dd>{% if feature.local %}propre au module <a href="{{ path('module_show', {key: feature.sourceModule.moduleKey}) }}">{{ feature.sourceModule.name }}</a> ({{ feature.extracted ? 'extraite de sa description par un agent' : 'déclarée dans son features.yml' }}) — pas encore regroupée avec les fonctionnalités équivalentes{% else %}référentiel du catalogue{% endif %}</dd>
     <dt>Couverture</dt><dd>

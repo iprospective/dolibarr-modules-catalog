@@ -1,0 +1,182 @@
+# Domaines fonctionnels des fonctionnalités (RM3914) — taxonomie à deux niveaux.
+#
+# Rédigée par un LLM (Claude Opus 5.5, 2026-11-27) à partir des grands ensembles de Dolibarr et des
+# catégories du Dolistore. À CURER par un humain. Les clés sont STABLES (une fonctionnalité porte le
+# chemin « domaine/sous-domaine », ex. stock/lots) : on ajoute, on renomme le libellé, on ne renomme
+# pas une clé. Un élément peut être rangé au niveau du domaine seul (ex. « stock ») quand aucun
+# sous-domaine ne convient. `hint` aide le classement (agents), il n'est pas affiché.
+schema: 1
+domains:
+  crm:
+    fr: "Relation client (CRM)"
+    en: "Customer relationship (CRM)"
+    children:
+      tiers: { fr: "Tiers et contacts", en: "Third parties and contacts", hint: "fiches clients/prospects/fournisseurs, contacts, dédoublonnage, catégories de tiers" }
+      prospection: { fr: "Prospection et opportunités", en: "Leads and opportunities", hint: "pistes, opportunités, pipeline commercial, relances, scoring" }
+      suivi: { fr: "Suivi des échanges", en: "Interaction tracking", hint: "historique des échanges, événements commerciaux, visites, satisfaction" }
+  ventes:
+    fr: "Ventes"
+    en: "Sales"
+    children:
+      devis: { fr: "Devis / propositions commerciales", en: "Quotes / proposals" }
+      commandes: { fr: "Commandes clients", en: "Sales orders" }
+      factures: { fr: "Factures clients", en: "Customer invoices", hint: "facturation, avoirs, acomptes, factures récurrentes, relances d'impayés" }
+      contrats: { fr: "Contrats et abonnements", en: "Contracts and subscriptions" }
+      tarifs: { fr: "Tarifs, remises et marges", en: "Prices, discounts and margins" }
+      commissions: { fr: "Commerciaux et commissions", en: "Sales reps and commissions" }
+  achats:
+    fr: "Achats"
+    en: "Purchasing"
+    children:
+      fournisseurs: { fr: "Fournisseurs et prix d'achat", en: "Suppliers and purchase prices" }
+      commandes: { fr: "Commandes fournisseurs", en: "Purchase orders" }
+      factures: { fr: "Factures fournisseurs", en: "Supplier invoices" }
+      approvisionnement: { fr: "Réapprovisionnement", en: "Replenishment" }
+  stock:
+    fr: "Produits et stock"
+    en: "Products and stock"
+    children:
+      produits: { fr: "Catalogue produits et services", en: "Product and service catalog", hint: "fiches produits, variantes, attributs, photos, kits" }
+      entrepots: { fr: "Entrepôts et emplacements", en: "Warehouses and locations" }
+      mouvements: { fr: "Mouvements et transferts", en: "Stock movements and transfers" }
+      lots: { fr: "Lots, séries et péremption", en: "Lots, serial numbers and expiry" }
+      inventaire: { fr: "Inventaire et valorisation", en: "Inventory and valuation" }
+      codes-barres: { fr: "Codes-barres et étiquettes", en: "Barcodes and labels" }
+  logistique:
+    fr: "Logistique"
+    en: "Logistics"
+    children:
+      expeditions: { fr: "Expéditions", en: "Shipments", hint: "bons de livraison, préparation, colisage" }
+      receptions: { fr: "Réceptions", en: "Receptions" }
+      transport: { fr: "Transporteurs et suivi", en: "Carriers and tracking", hint: "étiquettes transporteur, suivi de colis, frais de port" }
+      retours: { fr: "Retours (RMA)", en: "Returns (RMA)" }
+  production:
+    fr: "Production et maintenance"
+    en: "Manufacturing and maintenance"
+    children:
+      fabrication: { fr: "Fabrication (MRP, nomenclatures)", en: "Manufacturing (MRP, BOM)" }
+      atelier: { fr: "Atelier, postes et ordonnancement", en: "Workstations and scheduling" }
+      qualite: { fr: "Qualité et conformité", en: "Quality and compliance" }
+      maintenance: { fr: "Maintenance et équipements (GMAO)", en: "Maintenance and equipment (CMMS)" }
+  projets:
+    fr: "Projets et services"
+    en: "Projects and services"
+    children:
+      projets: { fr: "Projets et tâches", en: "Projects and tasks" }
+      temps: { fr: "Temps passés et feuilles de temps", en: "Time tracking and timesheets" }
+      interventions: { fr: "Interventions sur site", en: "Field interventions" }
+      planning: { fr: "Planification et ressources", en: "Planning and resources", hint: "planning, Gantt, affectation des ressources" }
+  rh:
+    fr: "Ressources humaines"
+    en: "Human resources"
+    children:
+      salaries: { fr: "Salariés et dossiers", en: "Employees and records" }
+      conges: { fr: "Congés et absences", en: "Leave and absences" }
+      paie: { fr: "Salaires et paie", en: "Salaries and payroll" }
+      frais: { fr: "Notes de frais", en: "Expense reports" }
+      presence: { fr: "Présence et pointage", en: "Attendance and time clock" }
+      recrutement: { fr: "Recrutement", en: "Recruitment" }
+      competences: { fr: "Compétences, évaluations et formation", en: "Skills, reviews and training" }
+  finance:
+    fr: "Finance et comptabilité"
+    en: "Finance and accounting"
+    children:
+      comptabilite: { fr: "Comptabilité", en: "Accounting", hint: "écritures, journaux, grand livre, export comptable, plan comptable, FEC" }
+      banque: { fr: "Banque et rapprochement", en: "Banking and reconciliation", hint: "comptes bancaires, import de relevés, rapprochement, prélèvements/virements SEPA" }
+      paiements: { fr: "Paiements en ligne", en: "Online payments", hint: "Stripe, PayPal, PayZen, liens de paiement" }
+      tresorerie: { fr: "Trésorerie et prévisions", en: "Cash and forecasting" }
+      fiscalite: { fr: "Fiscalité et réglementation", en: "Tax and regulations", hint: "TVA, facture électronique, déclarations, règles d'un pays" }
+      budgets: { fr: "Budgets et analytique", en: "Budgets and cost accounting" }
+      immobilisations: { fr: "Immobilisations", en: "Fixed assets" }
+  ecommerce:
+    fr: "E-commerce et ventes en ligne"
+    en: "E-commerce and online sales"
+    children:
+      boutiques: { fr: "Synchronisation de boutiques", en: "Shop synchronization", hint: "WooCommerce, PrestaShop, Shopify, Magento…" }
+      marketplaces: { fr: "Places de marché", en: "Marketplaces", hint: "Amazon, eBay, Cdiscount…" }
+      site-web: { fr: "Site web", en: "Website" }
+      portail: { fr: "Portail client / fournisseur", en: "Customer / supplier portal" }
+  caisse:
+    fr: "Point de vente (caisse)"
+    en: "Point of sale"
+  support:
+    fr: "Support et après-vente"
+    en: "Support and after-sales"
+    children:
+      tickets: { fr: "Tickets et assistance", en: "Tickets and helpdesk" }
+      sav: { fr: "Après-vente et garanties", en: "After-sales and warranties" }
+  documents:
+    fr: "Documents"
+    en: "Documents"
+    children:
+      ged: { fr: "Gestion électronique des documents", en: "Document management (ECM)", hint: "stockage, partage, arborescence, versions" }
+      modeles: { fr: "Modèles PDF et ODT", en: "PDF and ODT templates" }
+      signature: { fr: "Signature électronique", en: "Electronic signature" }
+      numerisation: { fr: "Numérisation et lecture (OCR)", en: "Scanning and OCR" }
+  communication:
+    fr: "Communication"
+    en: "Communication"
+    children:
+      emails: { fr: "E-mails et e-mailing", en: "E-mails and mailing" }
+      sms: { fr: "SMS", en: "SMS" }
+      telephonie: { fr: "Téléphonie", en: "Telephony" }
+      messageries: { fr: "Messageries et chat", en: "Messaging and chat", hint: "WhatsApp, Telegram, Slack, chat interne" }
+      notifications: { fr: "Notifications et alertes", en: "Notifications and alerts" }
+  agenda:
+    fr: "Agenda et réservations"
+    en: "Calendar and bookings"
+    children:
+      agenda: { fr: "Agenda et événements", en: "Calendar and events" }
+      rendez-vous: { fr: "Prise de rendez-vous", en: "Appointments" }
+      reservations: { fr: "Réservation de ressources", en: "Resource booking", hint: "salles, matériel, véhicules, location" }
+  pilotage:
+    fr: "Pilotage et rapports"
+    en: "Reporting and analytics"
+    children:
+      tableaux-de-bord: { fr: "Tableaux de bord et indicateurs", en: "Dashboards and KPIs" }
+      statistiques: { fr: "Statistiques et rapports", en: "Statistics and reports" }
+      listes: { fr: "Listes, recherche et exports", en: "Lists, search and exports" }
+  integrations:
+    fr: "Intégrations"
+    en: "Integrations"
+    children:
+      api: { fr: "API et webhooks", en: "API and webhooks" }
+      connecteurs: { fr: "Connecteurs vers d'autres logiciels", en: "Connectors to other software", hint: "ERP, comptabilité externe, outils SaaS — hors boutiques en ligne" }
+      import-export: { fr: "Import et migration de données", en: "Data import and migration" }
+      synchronisation: { fr: "Synchronisation (agendas, contacts, annuaires)", en: "Synchronization (calendars, contacts, directories)", hint: "CalDAV, CardDAV, LDAP, Google, Microsoft 365" }
+  automatisation:
+    fr: "Automatisation et IA"
+    en: "Automation and AI"
+    children:
+      workflows: { fr: "Workflows et règles automatiques", en: "Workflows and automatic rules" }
+      ia: { fr: "Intelligence artificielle et assistants", en: "Artificial intelligence and assistants" }
+      taches-planifiees: { fr: "Tâches planifiées", en: "Scheduled jobs" }
+  administration:
+    fr: "Administration et technique"
+    en: "Administration and technical"
+    children:
+      utilisateurs: { fr: "Utilisateurs, groupes et droits", en: "Users, groups and permissions" }
+      securite: { fr: "Sécurité et audit", en: "Security and audit", hint: "authentification, 2FA, journaux, RGPD" }
+      configuration: { fr: "Configuration, champs et dictionnaires", en: "Setup, fields and dictionaries", hint: "attributs supplémentaires, dictionnaires, multi-société, paramétrage" }
+      maintenance: { fr: "Maintenance, sauvegarde et performances", en: "Maintenance, backup and performance" }
+      langues: { fr: "Langues et traductions", en: "Languages and translations" }
+  interface:
+    fr: "Interface et ergonomie"
+    en: "User interface"
+    children:
+      themes: { fr: "Thèmes et apparence", en: "Themes and look" }
+      ergonomie: { fr: "Ergonomie des écrans", en: "Screen usability", hint: "menus, raccourcis, onglets, saisie rapide, affichage des listes" }
+      mobile: { fr: "Mobile et applications", en: "Mobile and apps" }
+  metiers:
+    fr: "Métiers et secteurs"
+    en: "Industries"
+    children:
+      associations: { fr: "Associations, adhérents et dons", en: "Associations, members and donations" }
+      btp: { fr: "BTP et chantiers", en: "Construction and sites" }
+      sante: { fr: "Santé et social", en: "Health and social care" }
+      education: { fr: "Éducation et formation", en: "Education and training" }
+      immobilier: { fr: "Immobilier et location", en: "Real estate and rental" }
+      evenementiel: { fr: "Événementiel et billetterie", en: "Events and ticketing" }
+      transport: { fr: "Transport et flottes", en: "Transport and fleets" }
+      agriculture: { fr: "Agriculture et alimentaire", en: "Agriculture and food" }
+      autres: { fr: "Autres secteurs", en: "Other industries" }

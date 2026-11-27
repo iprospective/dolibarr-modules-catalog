@@ -67,7 +67,7 @@ class FeatureRepository extends ServiceEntityRepository
             $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel OR LOWER(f.ref) LIKE :flabel')->setParameter('flabel', $v);
         }
         if (null !== $v = $state->filter('domain')) {
-            $qb->andWhere('f.domain = :fdomain')->setParameter('fdomain', $v);
+            $qb->andWhere('f.domain = :fdomain OR f.domain LIKE :fdomainsub')->setParameter('fdomain', $v)->setParameter('fdomainsub', $v.'/%'); // a domain includes its subdomains
         }
         if (null !== $v = $state->filter('importance')) {
             $qb->andWhere('f.importance >= :fimp')->setParameter('fimp', (int) $v);
@@ -182,7 +182,7 @@ class FeatureRepository extends ServiceEntityRepository
             $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel')->setParameter('flabel', $v);
         }
         if (null !== $v = $state->filter('domain')) {
-            $qb->andWhere('f.domain = :fdomain')->setParameter('fdomain', $v);
+            $qb->andWhere('f.domain = :fdomain OR f.domain LIKE :fdomainsub')->setParameter('fdomain', $v)->setParameter('fdomainsub', $v.'/%'); // a domain includes its subdomains
         }
         match ($state->filter('origin')) {
             'referential' => $qb->andWhere("f.origin = 'referential'"),
@@ -262,5 +262,40 @@ class FeatureRepository extends ServiceEntityRepository
             ->getQuery()->getSingleResult();
 
         return ['modules' => (int) $row['modules'], 'editors' => (int) $row['editors'], 'minPrice' => null !== $row['minPrice'] ? (float) $row['minPrice'] : null, 'free' => (int) $row['free']];
+    }
+
+    /**
+     * Figures per domain path AND per top-level domain ("stock" counts "stock/lots"…): features
+     * (all formulations), classes, modules covering them, editors, core PRs / issues.
+     *
+     * @return array<string, array{features: int, classes: int, modules: int, editors: int, items: int}>
+     */
+    public function domainFigures(): array
+    {
+        $db = $this->getEntityManager()->getConnection();
+        $out = [];
+        foreach (['f.domain', "split_part(f.domain, '/', 1)"] as $level) {
+            $sql = <<<SQL
+                SELECT {$level} AS d,
+                       COUNT(DISTINCT f.id) AS features,
+                       COUNT(DISTINCT f.id) FILTER (WHERE EXISTS (SELECT 1 FROM feature x WHERE x.canonical_id = f.id)) AS classes,
+                       COUNT(DISTINCT c.module_id) AS modules,
+                       COUNT(DISTINCT m.editor_id) AS editors
+                FROM feature f
+                LEFT JOIN coverage c ON c.feature_id = f.id AND c.degree IN ('complete', 'partial')
+                LEFT JOIN module m ON m.id = c.module_id AND NOT m.core AND NOT m.fork_only
+                WHERE f.domain IS NOT NULL
+                GROUP BY 1
+                SQL;
+            foreach ($db->fetchAllAssociative($sql) as $r) {
+                $out[$r['d']] = ['features' => (int) $r['features'], 'classes' => (int) $r['classes'], 'modules' => (int) $r['modules'], 'editors' => (int) $r['editors'], 'items' => 0];
+            }
+            $items = $db->fetchAllKeyValue("SELECT {$level} AS d, COUNT(DISTINCT l.item_id) FROM feature f JOIN feature_core_link l ON l.feature_id = f.id WHERE f.domain IS NOT NULL GROUP BY 1");
+            foreach ($items as $d => $n) {
+                $out[$d]['items'] = (int) $n;
+            }
+        }
+
+        return $out;
     }
 }

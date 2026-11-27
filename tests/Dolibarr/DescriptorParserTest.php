@@ -45,6 +45,19 @@ final class DescriptorParserTest extends TestCase
         self::assertNull($data->dolibarrMin);
     }
 
+    public function testWindows1252DescriptorIsConvertedToUtf8(): void
+    {
+        // an old descriptor saved in Windows-1252: "Gestion des clés" with é = 0xE9
+        $code = "<?php class modCles extends DolibarrModules { function __construct(\$db) { \$this->description = 'Gestion des cl\xE9s'; \$this->editor_name = 'Soci\xE9t\xE9'; } }";
+        self::assertFalse(mb_check_encoding($code, 'UTF-8'));
+        $data = (new DescriptorParser())->parseCode($code);
+        self::assertSame('Gestion des clés', $data->description);
+        self::assertSame('Société', $data->editorName);
+        $source = new \App\Entity\ModuleSource(new \App\Entity\Module('cles', 'modCles', 'Cles'), \App\Enum\SourceType::Github, 'https://github.example/a/b');
+        $source->record(['raw' => "caf\xE9"]);   // a payload never breaks on a badly encoded string
+        self::assertSame('café', $source->getPayload()['raw']);
+    }
+
     public function testDescriptorIsNeverExecuted(): void
     {
         $code = <<<'PHP'

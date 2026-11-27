@@ -33,6 +33,10 @@ final class DescriptorParser
     /** @return DescriptorData|null null when no module class is found */
     public function parseCode(string $code): ?DescriptorData
     {
+        // old descriptors are often saved in Windows-1252 / ISO-8859-1: everything downstream is UTF-8
+        if (!mb_check_encoding($code, 'UTF-8')) {
+            $code = mb_convert_encoding($code, 'UTF-8', 'Windows-1252');
+        }
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         try {
             $ast = $parser->parse($code) ?? [];

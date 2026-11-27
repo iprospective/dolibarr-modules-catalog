@@ -46,6 +46,7 @@ final class SecurityScanSecretsCommand extends Command
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Nombre maximal de dépôts')
             ->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Délai maximal par dépôt (secondes)', '600')
             ->addOption('baseline', null, InputOption::VALUE_REQUIRED, 'Fichier d\'empreintes à écarter : valeurs livrées par Dolibarr lui-même (clé de démo, exemples…), présentes dans toutes ses copies')
+            ->addOption('report-only', null, InputOption::VALUE_NONE, 'Ne rien lire : refaire report.md et editors.csv depuis findings.jsonl du passage (--run)')
             ->addOption('make-baseline', null, InputOption::VALUE_REQUIRED, 'Écrire dans ce fichier les empreintes trouvées (passer --url sur le dépôt officiel Dolibarr)');
     }
 
@@ -63,6 +64,12 @@ final class SecurityScanSecretsCommand extends Command
         chmod($dir, 0700);
         umask(0077);
 
+        if ($input->getOption('report-only')) {
+            [$secrets, $editors] = $this->report($dir);
+            $io->success(sprintf('Rapport refait : %s/report.md (%d secret(s), %d éditeur(s)).', $dir, $secrets, $editors));
+
+            return Command::SUCCESS;
+        }
         $repos = $this->repositories($input->getOption('url'));
         if (null !== $only = $input->getOption('only')) {
             $repos = array_filter($repos, static fn (string $url) => str_contains($url, $only), ARRAY_FILTER_USE_KEY);
@@ -184,7 +191,7 @@ final class SecurityScanSecretsCommand extends Command
             'les « medium » peuvent être des faux positifs (valeurs d\'exemple). Aucune valeur n\'est conservée en clair ni n\'a été essayée.',
             'Un secret retiré dans un commit ultérieur reste lisible dans l\'historique : il doit être **révoqué/changé**, pas seulement effacé.', ''];
         $csv = fopen($dir.'/editors.csv', 'w');
-        fputcsv($csv, ['editeur', 'site', 'depots', 'secrets', 'dont_high', 'encore_en_ligne', 'regles'], ',', '"', '');
+        fputcsv($csv, ['editeur', 'site', 'depots', 'secrets', 'dont_high', 'encore_en_ligne', 'premier_ajout', 'dernier_ajout', 'regles'], ',', '"', '');
         foreach ($byEditor as $editor => $rows) {
             $repos = array_values(array_unique(array_column($rows, 'web')));
             $high = count(array_filter($rows, static fn ($r) => 'high' === $r['confidence']));
@@ -194,19 +201,47 @@ final class SecurityScanSecretsCommand extends Command
                 $md[] = 'Site : '.$rows[0]['editorWebsite'];
             }
             $md[] = '';
-            $md[] = '| Dépôt | Fichier | Type | Valeur (masquée) | Confiance | Encore en ligne | Ajouté |';
-            $md[] = '|---|---|---|---|---|---|---|';
+            // one line per secret: the full URL of the line in the commit that added it, the masked value, the dates
+            usort($rows, static fn ($a, $b) => [$b['inHead'], 'high' === $b['confidence'], $b['date']] <=> [$a['inHead'], 'high' === $a['confidence'], $a['date']]);
             foreach ($rows as $r) {
-                $md[] = sprintf('| %s | [%s:%d](%s) | %s | `%s` (%d car.) | %s | %s | %s |', str_replace('https://github.com/', '', $r['web']), $r['path'], $r['line'], $r['link'],
-                    $r['label'], $r['masked'], $r['length'], $r['confidence'], $r['inHead'] ? '**oui**' : 'non (historique)', substr($r['date'], 0, 10));
+                array_push($md, ...self::block($r));
             }
             $md[] = '';
-            fputcsv($csv, [$editor, $rows[0]['editorWebsite'] ?? '', implode(' ', $repos), count($rows), $high, $live, implode(' ', array_unique(array_column($rows, 'rule')))], ',', '"', '');
+            $dates = array_map(static fn ($r) => substr((string) $r['date'], 0, 10), $rows);
+            fputcsv($csv, [$editor, $rows[0]['editorWebsite'] ?? '', implode(' ', $repos), count($rows), $high, $live, min($dates), max($dates), implode(' ', array_unique(array_column($rows, 'rule')))], ',', '"', '');
         }
         fclose($csv);
         file_put_contents($dir.'/report.md', implode("\n", $md)."\n");
 
         return [array_sum(array_map('count', $byEditor)), count($byEditor)];
+    }
+
+    /**
+     * Several lines per secret, one per URL:
+     *   - `high` Mot de passe … — `Dino…3#` (13 car.) — **encore en ligne**
+     *     - https://github.com/o/r/blob/<commit>/conf/conf.php#L20 — ajouté le 2022-03-01 (auteur 2022-02-28)
+     *     - retiré le 2023-01-05 — https://github.com/o/r/commit/<commit>
+     *
+     * @return list<string>
+     */
+    public static function block(array $r): array
+    {
+        $day = static fn (?string $iso) => null === $iso || '' === $iso ? '?' : substr($iso, 0, 10);
+        $state = $r['inHead'] ? '**encore en ligne**' : 'retiré de la version actuelle, toujours lisible dans l\'historique';
+        $lines = [sprintf('- `%s` %s — `%s` (%d car.) — %s', $r['confidence'], $r['label'], $r['masked'], $r['length'], $state)];
+        $locations = $r['locations'] ?? [['path' => $r['path'], 'line' => $r['line'], 'commit' => $r['commit'], 'date' => $r['date'], 'authorDate' => $r['authorDate'] ?? null]];
+        foreach ($locations as $l) {
+            $author = isset($l['authorDate']) && '' !== $l['authorDate'] && $day($l['authorDate']) !== $day($l['date']) ? ' (auteur '.$day($l['authorDate']).')' : '';
+            $lines[] = sprintf('  - %s/blob/%s/%s#L%d — ajouté le %s%s', $r['web'], $l['commit'], $l['path'], $l['line'], $day($l['date']), $author);
+        }
+        if (($r['occurrences'] ?? 1) > count($locations)) {
+            $lines[] = sprintf('  - … et %d autre(s) ajout(s)', $r['occurrences'] - count($locations));
+        }
+        if (!$r['inHead'] && null !== ($r['removedCommit'] ?? null)) {
+            $lines[] = sprintf('  - retiré le %s — %s/commit/%s', $day($r['removedDate']), $r['web'], $r['removedCommit']);
+        }
+
+        return $lines;
     }
 
     private static function webUrl(string $cloneUrl): string

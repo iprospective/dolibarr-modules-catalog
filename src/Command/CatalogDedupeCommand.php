@@ -2,9 +2,8 @@
 
 namespace App\Command;
 
+use App\Catalog\DuplicateFinder;
 use App\Catalog\ModuleCatalogUpdater;
-use App\Entity\Module;
-use App\Repository\ModuleRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -13,15 +12,14 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Merges store-only modules (dolistore-<id>, dolibiz-<id>…) into the module catalogued from a
- * descriptor (local or GitHub) when their normalized names match one and only
- * one such module. Ambiguous groups are listed for a human, never merged.
+ * Merges the entries of a module catalogued twice when it is SURE (see DuplicateFinder); the
+ * other suspected pairs are left to a human, on the admin page /admin/doublons (or in a CSV).
  */
-#[AsCommand(name: 'app:catalog:dedupe', description: 'Fusionne les fiches Dolistore avec le module de même nom connu par son descripteur.')]
+#[AsCommand(name: 'app:catalog:dedupe', description: 'Rapproche les fiches d\'un même module (boutiques ↔ code, fiches par version) ; ne fusionne que les cas sûrs.')]
 final class CatalogDedupeCommand extends Command
 {
     public function __construct(
-        private readonly ModuleRepository $modules,
+        private readonly DuplicateFinder $finder,
         private readonly ModuleCatalogUpdater $updater,
     ) {
         parent::__construct();
@@ -29,61 +27,51 @@ final class CatalogDedupeCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('dry-run', null, InputOption::VALUE_NONE, 'Afficher sans fusionner');
+        $this
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Afficher sans fusionner')
+            ->addOption('candidates', null, InputOption::VALUE_REQUIRED, 'Écrire aussi les cas à trancher dans ce fichier CSV (sinon : page /admin/doublons)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        /** @var array<string, array{store: Module[], described: Module[]}> $groups */
-        $groups = [];
-        foreach ($this->modules->findBy(['core' => false]) as $module) {
-            $storeOnly = $module->isStoreOnly();
-            $names = array_unique(array_filter([
-                ModuleCatalogUpdater::normalizeName($module->getName()),
-                $storeOnly ? null : $module->getModuleKey(),
-            ], static fn ($n) => null !== $n && strlen($n) >= 4));
-            foreach ($names as $name) {
-                $groups[$name][$storeOnly ? 'store' : 'described'][$module->getModuleKey()] = $module;
-            }
-        }
+        $dry = (bool) $input->getOption('dry-run');
+        ['merges' => $merges, 'candidates' => $candidates] = $this->finder->find();
 
-        $merged = 0;
-        $ambiguous = [];
-        $done = [];
-        foreach ($groups as $name => $group) {
-            $store = array_filter($group['store'] ?? [], static fn (Module $m) => !isset($done[$m->getModuleKey()]));
-            $described = $group['described'] ?? [];
-            if ([] === $store || [] === $described) {
-                continue;
-            }
-            if (count($described) > 1 || count($store) > 1) {
-                $ambiguous[] = [$name, implode(', ', array_keys($described)), implode(', ', array_keys($store))];
-                continue;
-            }
-            $into = reset($described);
-            $from = reset($store);
-            $fromTypes = array_map(static fn ($s) => $s->getType(), $from->getSources()->toArray());
-            if ([] !== array_filter($fromTypes, static fn ($t) => null !== $into->findSource($t))) {
-                $ambiguous[] = [$name, $into->getModuleKey().' (déjà rattaché à une fiche)', $from->getModuleKey()];
-                continue;
-            }
-            $io->writeln(sprintf('  %s ← %s « %s »', $into->getModuleKey(), $from->getModuleKey(), $from->getName()));
-            if (!$input->getOption('dry-run')) {
-                $this->updater->mergeInto($from, $into);
-            }
-            $done[$from->getModuleKey()] = true;
-            ++$merged;
+        foreach ($merges as $m) {
+            $io->writeln(sprintf('  %s ← %s « %s » (%s)', $m['into']->getModuleKey(), $m['from']->getModuleKey(), $m['from']->getName(), $m['reason']));
         }
-        if (!$input->getOption('dry-run')) {
+        if (!$dry) {
+            $gone = [];
+            foreach ($merges as $m) {
+                // a listing merged into another one that is itself merged later: follow the chain
+                $into = $m['into'];
+                while (isset($gone[spl_object_id($into)])) {
+                    $into = $gone[spl_object_id($into)];
+                }
+                $this->updater->mergeInto($m['from'], $into);
+                $gone[spl_object_id($m['from'])] = $into;
+            }
             $this->updater->flush();
         }
 
-        if ([] !== $ambiguous) {
-            $io->section('Cas ambigus — à trancher à la main');
-            $io->table(['Nom normalisé', 'Modules (descripteur)', 'Fiches Dolistore'], $ambiguous);
+        $describe = static fn ($m) => sprintf('%s « %s » (%s)', $m->getModuleKey(), mb_strimwidth($m->getName(), 0, 60, '…'), $m->getEditorName() ?? '?');
+        if ([] !== $candidates) {
+            $io->section(sprintf('%d paire(s) à trancher à la main (non fusionnées) : page /admin/doublons', count($candidates)));
+            if ($output->isVerbose()) {
+                $io->table(['Fiche', 'Peut-être la même que', 'Pourquoi', 'Score'], array_map(static fn ($c) => [$describe($c['a']), $describe($c['b']), $c['reason'], $c['score']], $candidates));
+            }
+            if (null !== $file = $input->getOption('candidates')) {
+                $fh = fopen($file, 'w');
+                fputcsv($fh, ['fiche', 'candidat', 'raison', 'score'], ',', '"', '');
+                foreach ($candidates as $c) {
+                    fputcsv($fh, [$describe($c['a']), $describe($c['b']), $c['reason'], $c['score']], ',', '"', '');
+                }
+                fclose($fh);
+                $io->writeln('Écrit dans '.$file);
+            }
         }
-        $io->success(sprintf('%d fusion(s)%s.', $merged, $input->getOption('dry-run') ? ' (simulation)' : ''));
+        $io->success(sprintf('%d fusion(s)%s.', count($merges), $dry ? ' (simulation)' : ''));
 
         return Command::SUCCESS;
     }

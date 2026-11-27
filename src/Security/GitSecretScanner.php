@@ -15,13 +15,19 @@ use Symfony\Component\Process\Process;
  */
 final class GitSecretScanner
 {
+    /** every place (file, line, commit) where a secret was added, up to this many */
+    public const MAX_LOCATIONS = 25;
+
     public function __construct(private readonly SecretScanner $scanner = new SecretScanner())
     {
     }
 
     /**
      * @return list<array{rule: string, label: string, confidence: string, masked: string, length: int, fingerprint: string,
-     *                    path: string, line: int, commit: string, date: string, occurrences: int, inHead: bool}>
+     *                    path: string, line: int, commit: string, date: string, authorDate: string, occurrences: int, inHead: bool,
+     *                    removedCommit: ?string, removedDate: ?string}>
+     *         locations = every place it was added (path, line, commit, date, authorDate), the first one first;
+     *         date = committer date of the commit that added it; removed* = last commit that removed it (null when still in HEAD)
      */
     public function scan(string $cloneUrl, int $timeout = 600): array
     {
@@ -39,13 +45,13 @@ final class GitSecretScanner
     /** Same, on a repository already on disk (bare or not). */
     public function scanRepository(string $dir, int $timeout = 600): array
     {
-        $log = new Process(['git', 'log', '--all', '--reverse', '-p', '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--no-textconv', '--format=%x00%H %cI'], $dir, ['GIT_TERMINAL_PROMPT' => '0']);
+        $log = new Process(['git', 'log', '--all', '--reverse', '-p', '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--no-textconv', '--format=%x00%H %cI %aI'], $dir, ['GIT_TERMINAL_PROMPT' => '0']);
         $log->setTimeout($timeout);
         $log->start();
 
         $findings = [];
         $values = [];   // fingerprint => clear value, in memory only (HEAD check), never returned
-        $commit = $date = $path = '';
+        $commit = $date = $authorDate = $path = $oldPath = '';
         $lineNo = 0;
         $buffer = '';
         foreach ($log as $type => $chunk) {
@@ -57,25 +63,41 @@ final class GitSecretScanner
                 $line = substr($buffer, 0, $nl);
                 $buffer = substr($buffer, $nl + 1);
                 if (str_starts_with($line, "\0")) {
-                    [$commit, $date] = explode(' ', substr($line, 1), 2) + [1 => ''];
-                    $path = '';
-                } elseif (str_starts_with($line, '+++ ')) {
+                    [$commit, $date, $authorDate] = explode(' ', substr($line, 1), 3) + [1 => '', 2 => ''];
+                    $path = $oldPath = '';
+                } elseif (str_starts_with($line, '--- a/') || '--- /dev/null' === $line) {
+                    $oldPath = str_starts_with($line, '--- a/') ? substr($line, 6) : '';
+                } elseif (str_starts_with($line, '+++ b/') || '+++ /dev/null' === $line) {
                     $path = str_starts_with($line, '+++ b/') ? substr($line, 6) : '';
                 } elseif (str_starts_with($line, '@@') && preg_match('/^@@ -\S+ \+(\d+)/', $line, $m)) {
                     $lineNo = (int) $m[1];
                 } elseif ('' !== $path && str_starts_with($line, '+')) {
                     foreach ($this->scanner->scanLine($path, substr($line, 1)) as $f) {
                         $key = $f['fingerprint'];
+                        $where = ['path' => $path, 'line' => $lineNo, 'commit' => $commit, 'date' => $date, 'authorDate' => $authorDate];
                         if (isset($findings[$key])) {
                             ++$findings[$key]['occurrences'];
                             $findings[$key]['lastPath'] = $path;
+                            if (count($findings[$key]['locations']) < self::MAX_LOCATIONS) {
+                                $findings[$key]['locations'][] = $where;
+                            }
+                            $findings[$key]['removedCommit'] = $findings[$key]['removedDate'] = null; // added again
                         } else {
                             $values[$key] = $f['value'];
                             unset($f['value']);
-                            $findings[$key] = $f + ['path' => $path, 'line' => $lineNo, 'commit' => $commit, 'date' => $date, 'occurrences' => 1, 'lastPath' => $path];
+                            $findings[$key] = $f + ['path' => $path, 'line' => $lineNo, 'commit' => $commit, 'date' => $date, 'authorDate' => $authorDate,
+                                'occurrences' => 1, 'lastPath' => $path, 'removedCommit' => null, 'removedDate' => null, 'locations' => [$where]];
                         }
                     }
                     ++$lineNo;
+                } elseif ('' !== $oldPath && str_starts_with($line, '-')) {
+                    // a removed line: when it held a known secret, remember the (last) commit that removed it
+                    foreach ($this->scanner->scanLine($oldPath, substr($line, 1)) as $f) {
+                        if (isset($findings[$f['fingerprint']])) {
+                            $findings[$f['fingerprint']]['removedCommit'] = $commit;
+                            $findings[$f['fingerprint']]['removedDate'] = $date;
+                        }
+                    }
                 }
             }
         }
@@ -90,6 +112,9 @@ final class GitSecretScanner
             $p = $f['lastPath'];
             $headFiles[$p] ??= $this->headFile($dir, $p);
             $f['inHead'] = null !== $headFiles[$p] && str_contains($headFiles[$p], $values[$key]);
+            if ($f['inHead']) {
+                $f['removedCommit'] = $f['removedDate'] = null; // still published, whatever happened in between
+            }
             unset($f['lastPath']);
         }
         unset($f, $values);

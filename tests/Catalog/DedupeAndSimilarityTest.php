@@ -68,6 +68,66 @@ final class DedupeAndSimilarityTest extends DatabaseTestCase
         self::assertMatchesRegularExpression('/0 fusion/', $this->exec('app:catalog:dedupe'));
     }
 
+    public function testOnlySureDuplicatesAreMergedTheRestIsListed(): void
+    {
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $module = static function (string $key, string $class, string $name, ?string $editor, ?string $url = null) use ($em) {
+            $m = (new \App\Entity\Module($key, $class, $name))->setEditorName($editor)->setUrl($url);
+            $em->persist($m);
+
+            return $m;
+        };
+        // one Dolistore listing per Dolibarr version, editor spelled two ways → one module
+        $module('dolistore-101', '', 'Widgets Pro 20.0', 'Acme Soft SARL');
+        $module('dolistore-205', '', 'Widgets Pro 21.0.0', 'ACME SOFT');
+        // same title, two editors → two modules
+        $module('dolistore-300', '', 'Customer portal', 'Alpha');
+        $module('dolistore-301', '', 'Customer portal', 'Beta');
+        // a commercial title starting with the module name, same editor → the module
+        $module('dolicrmpro', 'modDoliCrmPro', 'DoliCrmPro', 'DoliResources');
+        $module('dolistore-3109', '', 'DoliCRM Pro – The Most Complete CRM for Dolibarr', 'DoliResources');
+        // a short name, editor unknown on the store side: a homonym is possible → listed, not merged
+        $module('calling', 'modCalling', 'Calling', 'Foo Telecom');
+        $module('dolistore-1642', '', 'Calling', null);
+        // the descriptor cites its listing: sure, whatever the editor spelling
+        $module('stockpilot', 'modStockPilot', 'StockPilot', 'Bar', 'https://www.dolistore.com/product.php?id=4242');
+        $module('dolistore-4242', '', 'Stock Pilot — warehouse robots', 'Bar Robotics Ltd');
+        // two languages of one book: not the same product
+        $module('dolistore-1074', '', 'The User Book (English)', 'Seven');
+        $module('dolistore-1211', '', 'The User Book (Romanian)', 'Seven');
+        $em->flush();
+
+        $file = sys_get_temp_dir().'/dedupe-candidates-'.bin2hex(random_bytes(3)).'.csv';
+        $display = $this->exec('app:catalog:dedupe', ['--candidates' => $file]);
+        $em->clear();
+        $modules = static::getContainer()->get(ModuleRepository::class);
+
+        self::assertNull($modules->findOneByKey('dolistore-205'), 'versions of one listing are one module');
+        self::assertCount(1, array_filter($modules->findAll(), static fn ($m) => str_starts_with($m->getName(), 'Widgets Pro')));
+        self::assertNotNull($modules->findOneByKey('dolistore-300'));
+        self::assertNotNull($modules->findOneByKey('dolistore-301'), 'same title by another editor: another module');
+        self::assertNull($modules->findOneByKey('dolistore-3109'), 'DoliCRM Pro listing joined its module');
+        self::assertNotNull($modules->findOneByKey('dolistore-1642'), 'homonym with an unknown editor is not merged');
+        self::assertNull($modules->findOneByKey('dolistore-4242'), 'cited by the descriptor');
+        self::assertNotNull($modules->findOneByKey('dolistore-1074'));
+        self::assertNotNull($modules->findOneByKey('dolistore-1211'), 'another language, another product');
+
+        $csv = (string) file_get_contents($file);
+        unlink($file);
+        self::assertStringContainsString('dolistore-1642', $csv);
+        self::assertStringContainsString('éditeur inconnu', $csv);
+        self::assertStringContainsString('éditeurs différents', $csv);
+        self::assertMatchesRegularExpression('/3 fusion/', $display);
+    }
+
+    public function testABrandPrefixIsNotASignOfDuplicate(): void
+    {
+        $brands = \App\Catalog\DuplicateFinder::brandPrefixes(['DolicraftS3 - Storage', 'DolicraftRH - HR', 'DolicraftCRM', 'PropagaDoc']);
+        self::assertContains('dolicraft', $brands);
+        self::assertLessThan(0.4, \App\Catalog\DuplicateFinder::nameCloseness('DolicraftS3 - Storage', 'DolicraftRH - HR', $brands));
+        self::assertGreaterThanOrEqual(0.6, \App\Catalog\DuplicateFinder::nameCloseness('PropagaDoc', 'PropagateDocument', $brands));
+    }
+
     public function testSimilarityIsComputedAndShownOnTheModulePage(): void
     {
         $this->exec('app:collect:dolistore');

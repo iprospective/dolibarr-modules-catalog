@@ -35,6 +35,8 @@ class GithubClient
      */
     public function search(string $type, string $query, ?int &$totalCount = null): iterable
     {
+        // GitHub sometimes returns a short page (99 items) in the MIDDLE of the results: never stop on
+        // a short page, only once the announced total is reached or on an empty page
         $page = 1;
         do {
             $data = $this->get('/search/'.$type, ['q' => $query, 'per_page' => 100, 'page' => $page]);
@@ -42,7 +44,7 @@ class GithubClient
             $items = $data['items'] ?? [];
             yield from $items;
             ++$page;
-        } while (100 === count($items) && ($page - 1) * 100 < min($totalCount, self::MAX_RESULTS));
+        } while ([] !== $items && ($page - 1) * 100 < min($totalCount, self::MAX_RESULTS));
     }
 
     /**
@@ -111,9 +113,10 @@ class GithubClient
 
     private function get(string $path, array $query): array
     {
+        $useToken = null !== $this->token && '' !== $this->token;
         for ($attempt = 1; ; ++$attempt) {
             $headers = ['Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28', 'User-Agent' => 'doli-modules-catalog'];
-            if (null !== $this->token && '' !== $this->token) {
+            if ($useToken) {
                 $headers['Authorization'] = 'Bearer '.$this->token;
             }
             $response = $this->httpClient->request('GET', self::API.$path, ['query' => $query, 'headers' => $headers, 'timeout' => 30]);
@@ -127,6 +130,12 @@ class GithubClient
                 }
 
                 return $response->toArray();
+            }
+            // some organisations (Dolibarr) refuse classic personal access tokens: their public data
+            // is read anonymously instead of failing
+            if (403 === $status && $useToken && str_contains($response->getContent(false), 'forbids access via a personal access token')) {
+                $useToken = false;
+                continue;
             }
             if ((403 === $status || 429 === $status) && $attempt < 5) {
                 $retryAfter = (int) ($responseHeaders['retry-after'][0] ?? 0);

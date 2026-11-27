@@ -35,6 +35,8 @@ class GithubClient
      */
     public function search(string $type, string $query, ?int &$totalCount = null): iterable
     {
+        // GitHub sometimes returns a short page (99 items) in the MIDDLE of the results: never stop on
+        // a short page, only once the announced total is reached or on an empty page
         $page = 1;
         do {
             $data = $this->get('/search/'.$type, ['q' => $query, 'per_page' => 100, 'page' => $page]);
@@ -42,7 +44,7 @@ class GithubClient
             $items = $data['items'] ?? [];
             yield from $items;
             ++$page;
-        } while (100 === count($items) && ($page - 1) * 100 < min($totalCount, self::MAX_RESULTS));
+        } while ([] !== $items && ($page - 1) * 100 < min($totalCount, self::MAX_RESULTS));
     }
 
     /**

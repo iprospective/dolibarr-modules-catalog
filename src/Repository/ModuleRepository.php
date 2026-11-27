@@ -93,6 +93,32 @@ class ModuleRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+    /** @return Module[] */
+    public function findBySourceReference(\App\Enum\SourceType $type, string $reference): array
+    {
+        return $this->createQueryBuilder('m')
+            ->join('m.sources', 's')
+            ->where('s.type = :type')->andWhere('s.reference = :ref')
+            ->setParameter('type', $type)->setParameter('ref', $reference)
+            ->getQuery()->getResult();
+    }
+
+    /**
+     * Modules a store product may be matched with: catalogued from a descriptor
+     * (not store-only) and not yet linked to a store product.
+     *
+     * @return Module[]
+     */
+    public function findStoreMatchCandidates(): array
+    {
+        return $this->createQueryBuilder('m')
+            ->where('m.moduleKey NOT LIKE :ds')
+            ->andWhere('NOT EXISTS (SELECT 1 FROM App\Entity\ModuleSource s WHERE s.module = m AND s.type = :type)')
+            ->setParameter('ds', 'dolistore-%')
+            ->setParameter('type', \App\Enum\SourceType::Dolistore)
+            ->getQuery()->getResult();
+    }
+
     /** @return array<string, Module> indexed by key */
     public function indexByKeys(array $keys): array
     {

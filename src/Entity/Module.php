@@ -53,6 +53,14 @@ class Module
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url = null;
 
+    /** Global category (Dolistore category, or the descriptor family when no store listing). */
+    #[ORM\Column(length: 128, nullable: true)]
+    private ?string $category = null;
+
+    /** Store price excluding tax, in euros; 0 = free; null = not sold on a store. */
+    #[ORM\Column(nullable: true)]
+    private ?float $priceEur = null;
+
     /** True for modules shipped with Dolibarr itself. */
     #[ORM\Column]
     private bool $core = false;
@@ -122,6 +130,22 @@ class Module
     public function setLicense(?string $license): static { $this->license = $license; return $this; }
     public function getUrl(): ?string { return $this->url; }
     public function setUrl(?string $url): static { $this->url = $url; return $this; }
+    public function getCategory(): ?string { return $this->category; }
+    public function setCategory(?string $category): static { $this->category = $category; return $this; }
+    public function getPriceEur(): ?float { return $this->priceEur; }
+    public function setPriceEur(?float $priceEur): static { $this->priceEur = $priceEur; return $this; }
+
+    public function findSource(\App\Enum\SourceType $type, ?string $reference = null): ?ModuleSource
+    {
+        foreach ($this->sources as $source) {
+            if ($source->getType() === $type && (null === $reference || $source->getReference() === $reference)) {
+                return $source;
+            }
+        }
+
+        return null;
+    }
+
     public function isCore(): bool { return $this->core; }
     public function setCore(bool $core): static { $this->core = $core; return $this; }
     public function getModuleParts(): array { return $this->moduleParts; }

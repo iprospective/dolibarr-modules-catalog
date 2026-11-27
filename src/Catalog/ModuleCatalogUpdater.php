@@ -142,6 +142,100 @@ final class ModuleCatalogUpdater
         return count($featuresById);
     }
 
+    /**
+     * Upserts a Dolistore product. It is attached to an already catalogued module
+     * when exactly one module (not yet linked to another store product) has the
+     * same normalized name or key; otherwise it becomes a store-only module
+     * keyed "dolistore-<id>".
+     *
+     * @param array<string, mixed> $product  output of DolistoreParser::parseProduct()
+     * @param string[]             $categories store categories the product is listed in, most specific first
+     *
+     * @return array{module: Module, created: bool, matched: bool}
+     */
+    public function upsertStoreProduct(array $product, array $categories, string $url): array
+    {
+        $key = 'dolistore-'.$product['id'];
+        $module = null;
+        foreach ($this->modules->findBySourceReference(SourceType::Dolistore, $url) as $candidate) {
+            $module = $candidate;
+        }
+        $matched = false;
+        if (null === $module) {
+            $module = $this->pendingModules[$key] ?? $this->modules->findOneByKey($key);
+        }
+        if (null === $module) {
+            $module = $this->matchByName($product['name']);
+            $matched = null !== $module;
+        }
+        $created = null === $module;
+        if ($created) {
+            $module = new Module($key, '', $product['name']);
+            $this->em->persist($module);
+            $this->pendingModules[$key] = $module;
+        }
+        $storeOnly = str_starts_with($module->getModuleKey(), 'dolistore-');
+
+        if ($storeOnly) {
+            $module->setName($product['name'])
+                ->setDescription($product['summary'])
+                ->setEditorName($product['author'])
+                ->setUrl($url);
+        } else {
+            $module->setDescription($module->getDescription() && !$this->looksLikeLangKey($module->getDescription()) ? $module->getDescription() : $product['summary']);
+            $module->setEditorName($module->getEditorName() ?? $product['author']);
+            $module->setUrl($module->getUrl() ?? $url);
+        }
+        $module->setCategory($categories[0] ?? $module->getCategory())
+            ->setPriceEur($product['priceEur'])
+            ->touch();
+
+        if (null !== $product['version']) {
+            $release = $module->findRelease($product['version']) ?? new ModuleRelease($module, $product['version']);
+            $module->addRelease($release);
+            $release->setDolibarrMin($product['dolibarrMin'] ?? $release->getDolibarrMin())
+                ->setDolibarrMax($product['dolibarrMax'])
+                ->setPhpMin($product['phpMin'] ?? $release->getPhpMin())
+                ->setReleasedAt(null !== $product['releasedAt'] ? new \DateTimeImmutable($product['releasedAt']) : null)
+                ->touch();
+        }
+
+        $source = $module->findSource(SourceType::Dolistore, $url);
+        if (null === $source) {
+            $source = new ModuleSource($module, SourceType::Dolistore, $url);
+            $module->addSource($source);
+        }
+        $source->record($product + ['categories' => $categories]);
+
+        return ['module' => $module, 'created' => $created, 'matched' => $matched];
+    }
+
+    public static function normalizeName(string $name): string
+    {
+        $name = mb_strtolower(trim((string) preg_replace('/\b(module|dolibarr|for|pour|v?\d+(\.\d+)*)\b/iu', ' ', $name)));
+
+        return (string) preg_replace('/[^a-z0-9]+/', '', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: $name);
+    }
+
+    private function matchByName(string $name): ?Module
+    {
+        $normalized = self::normalizeName($name);
+        if (strlen($normalized) < 4) {
+            return null;
+        }
+        $candidates = array_filter(
+            $this->modules->findStoreMatchCandidates(),
+            fn (Module $m) => !$m->isCore() && (self::normalizeName($m->getName()) === $normalized || $m->getModuleKey() === $normalized),
+        );
+
+        return 1 === count($candidates) ? reset($candidates) : null;
+    }
+
+    private function looksLikeLangKey(string $text): bool
+    {
+        return !str_contains(trim($text), ' ');
+    }
+
     public function flush(): void
     {
         $this->em->flush();

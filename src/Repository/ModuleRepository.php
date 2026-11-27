@@ -24,9 +24,17 @@ class ModuleRepository extends ServiceEntityRepository
     /**
      * @return Module[]
      */
-    public function search(?string $query = null, ?string $family = null, ?bool $core = null): array
+    public function search(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null): array
     {
-        $qb = $this->createQueryBuilder('m')->orderBy('m.name', 'ASC');
+        return $this->searchQuery($query, $family, $core, $category, $editor)->getQuery()->getResult();
+    }
+
+    public function searchQuery(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null, ?string $source = null): \Doctrine\ORM\QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('m')->orderBy('m.name', 'ASC')->addOrderBy('m.id', 'ASC');
+        if (null !== $source && null !== ($type = \App\Enum\SourceType::tryFrom($source))) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\ModuleSource src WHERE src.module = m AND src.type = :srcType)')->setParameter('srcType', $type);
+        }
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(m.name) LIKE :q OR LOWER(m.moduleKey) LIKE :q OR LOWER(m.description) LIKE :q OR LOWER(m.editorName) LIKE :q')
                ->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
@@ -37,8 +45,63 @@ class ModuleRepository extends ServiceEntityRepository
         if (null !== $core) {
             $qb->andWhere('m.core = :core')->setParameter('core', $core);
         }
+        if (null !== $category && '' !== $category) {
+            $qb->andWhere('m.category = :category')->setParameter('category', $category);
+        }
+        if (null !== $editor && '' !== $editor) {
+            // an editor slug (grouped spellings), or a raw editor name
+            $qb->leftJoin('m.editor', 'ed')
+               ->andWhere('ed.slug = :editor OR m.editorName = :editor')->setParameter('editor', $editor);
+        }
 
-        return $qb->getQuery()->getResult();
+        return $qb;
+    }
+
+    /** @return array<string, int> category => number of modules */
+    public function categories(): array
+    {
+        $rows = $this->createQueryBuilder('m')
+            ->select('m.category AS category, COUNT(m.id) AS n')
+            ->where('m.category IS NOT NULL')->andWhere('m.core = false')
+            ->groupBy('m.category')->orderBy('m.category', 'ASC')
+            ->getQuery()->getArrayResult();
+
+        return array_column($rows, 'n', 'category');
+    }
+
+    public function countEditors(): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(DISTINCT m.editorName)')
+            ->where('m.editorName IS NOT NULL')->andWhere('m.core = false')
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Editors ranked by number of modules.
+     *
+     * @return list<array{editor: string, n: int, categories: int}>
+     */
+    public function editors(int $offset = 0, int $limit = 300): array
+    {
+        return $this->createQueryBuilder('m')
+            ->select('m.editorName AS editor, COUNT(m.id) AS n, COUNT(DISTINCT m.category) AS categories')
+            ->where('m.editorName IS NOT NULL')->andWhere('m.core = false')
+            ->groupBy('m.editorName')->orderBy('n', 'DESC')->addOrderBy('m.editorName', 'ASC')
+            ->setFirstResult($offset)->setMaxResults($limit)
+            ->getQuery()->getArrayResult();
+    }
+
+    /** @return \App\Entity\ModuleSimilarity[] */
+    public function similarTo(Module $module): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('s', 'o')
+            ->from(\App\Entity\ModuleSimilarity::class, 's')
+            ->join('s.similar', 'o')
+            ->where('s.module = :m')->setParameter('m', $module)
+            ->orderBy('s.score', 'DESC')
+            ->getQuery()->getResult();
     }
 
     /** @return string[] */
@@ -85,12 +148,38 @@ class ModuleRepository extends ServiceEntityRepository
             ->from(ModuleDependency::class, 'd')
             ->join('d.module', 'm')
             ->where('d.type = :type')
-            ->setParameter('type', DependencyType::Depends);
+            ->setParameter('type', DependencyType::Depends)
+            ->orderBy('m.name', 'ASC')->addOrderBy('d.targetKey', 'ASC');
         if (!$includeCore) {
             $qb->andWhere('m.core = false');
         }
 
         return $qb->getQuery()->getResult();
+    }
+
+    /** @return Module[] */
+    public function findBySourceReference(\App\Enum\SourceType $type, string $reference): array
+    {
+        return $this->createQueryBuilder('m')
+            ->join('m.sources', 's')
+            ->where('s.type = :type')->andWhere('s.reference = :ref')
+            ->setParameter('type', $type)->setParameter('ref', $reference)
+            ->getQuery()->getResult();
+    }
+
+    /**
+     * Modules a store product may be matched with: catalogued from a descriptor
+     * (not store-only) and not yet linked to a store product.
+     *
+     * @return Module[]
+     */
+    public function findStoreMatchCandidates(\App\Enum\SourceType $type = \App\Enum\SourceType::Dolistore): array
+    {
+        return $this->createQueryBuilder('m')
+            ->where("m.className <> ''")
+            ->andWhere('NOT EXISTS (SELECT 1 FROM App\Entity\ModuleSource s WHERE s.module = m AND s.type = :type)')
+            ->setParameter('type', $type)
+            ->getQuery()->getResult();
     }
 
     /** @return array<string, Module> indexed by key */

@@ -27,10 +27,22 @@
         .muted { color:var(--muted); }
         .tag { display:inline-block; font-size:.78em; padding:.05rem .45rem; border-radius:3px; background:#e8eef6; color:var(--accent); margin:0 .2rem .2rem 0; }
         .tag.warn { background:#fbf0de; color:var(--warn); }
+        a.tag { text-decoration:none; }
+        .tag.src-dolistore { background:#e6f1ea; color:#2c6b40; }
+        .tag.src-github { background:#ececf3; color:#3b3b5c; }
+        .tag.src-marketplace { background:#f3e9f6; color:#6b3a7d; }
+        .tag.src-local { background:#f1f1f1; color:#555; }
         dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; background:#fff; border:1px solid var(--line); padding:1rem; margin:0; }
         dl.facts dt { color:var(--muted); }
         dl.facts dd { margin:0; }
-        .count { color:var(--muted); font-size:.9em; margin-bottom:.6rem; }
+        .count { color:var(--muted); font-size:.9em; }
+        nav.pagination { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1.2rem; margin:.7rem 0; }
+        nav.pagination .pages { display:flex; gap:.25rem; align-items:center; }
+        nav.pagination .pages a, nav.pagination .pages strong { min-width:2em; text-align:center; padding:.1rem .45rem; border:1px solid var(--line); border-radius:4px; background:#fff; text-decoration:none; }
+        nav.pagination .pages strong { background:var(--accent); border-color:var(--accent); color:#fff; }
+        nav.pagination .gap { color:var(--muted); }
+        nav.pagination form.per-page { margin-left:auto; color:var(--muted); font-size:.9em; }
+        nav.pagination select { padding:.15rem .3rem; }
     </style>
 </head>
 <body>
@@ -40,8 +52,11 @@
     <nav>
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' and route != 'module_graph' ? 'active' }}">Modules</a>
-        <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' ? 'active' }}">Fonctionnalités</a>
-        <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances</a>
+        <a href="{{ path('editor_index') }}" class="{{ route == 'editor_index' ? 'active' }}">Éditeurs</a>
+        <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' and route != 'feature_graph' ? 'active' }}">Fonctionnalités</a>
+        <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances modules</a>
+        <a href="{{ path('feature_graph') }}" class="{{ route == 'feature_graph' ? 'active' }}">Dépendances fonctionnalités</a>
+        <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Proposé au cœur</a>
     </nav>
     <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
     {% endif %}

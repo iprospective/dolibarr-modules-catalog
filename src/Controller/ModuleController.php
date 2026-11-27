@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Enum\DependencyType;
+use App\Pagination\Pagination;
 use App\Repository\ModuleRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +27,8 @@ final class ModuleController extends AbstractController
     {
         $query = $request->query->getString('q');
         $family = $request->query->getString('family');
+        $category = $request->query->getString('category');
+        $editor = $request->query->getString('editor');
         $scope = $request->query->getString('scope', 'external');
         $core = match ($scope) {
             'core' => true,
@@ -33,9 +36,19 @@ final class ModuleController extends AbstractController
             default => false,
         };
 
+        $source = $request->query->getString('source');
+        $qb = $this->modules->searchQuery($query, $family, $core, $category, $editor, $source)
+            ->leftJoin('m.releases', 'r')->addSelect('r')
+            ->leftJoin('m.sources', 's')->addSelect('s');
+        $pager = Pagination::fromRequest($request)->query($qb, true);
+
         return $this->render('module/index.html.twig', [
-            'modules' => $this->modules->search($query, $family, $core),
+            'pager' => $pager,
             'families' => $this->modules->families(),
+            'categories' => $this->modules->categories(),
+            'category' => $category,
+            'editor' => $editor,
+            'source' => $source,
             'q' => $query,
             'family' => $family,
             'scope' => $scope,
@@ -62,10 +75,10 @@ final class ModuleController extends AbstractController
             ];
         }
 
-        return $this->render('module/graph.html.twig', ['edges' => $lines, 'includeCore' => $includeCore]);
+        return $this->render('module/graph.html.twig', ['pager' => Pagination::fromRequest($request)->array($lines), 'includeCore' => $includeCore]);
     }
 
-    #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_]+'])]
+    #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
     public function show(string $key): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();
@@ -86,6 +99,7 @@ final class ModuleController extends AbstractController
             'known' => $known,
             'dependents' => $this->modules->findIncoming($key, DependencyType::Depends),
             'conflictsIncoming' => $this->modules->findIncoming($key, DependencyType::ConflictWith),
+            'similar' => $this->modules->similarTo($module),
         ]);
     }
 }

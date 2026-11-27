@@ -61,6 +61,16 @@ final class DescriptorParserTest extends TestCase
         self::assertFileDoesNotExist('/tmp/should-not-exist-'.getmypid());
     }
 
+    public function testOutOfRangeNumeroIsIgnored(): void
+    {
+        $parser = new DescriptorParser();
+        $code = static fn (string $n) => '<?php class modX extends DolibarrModules { function __construct($db) { $this->numero = '.$n.'; } }';
+        self::assertNull($parser->parseCode($code('4851894615'))->numero, 'would overflow the database column');
+        self::assertNull($parser->parseCode($code('0'))->numero);
+        self::assertNull($parser->parseCode($code('-5'))->numero);
+        self::assertSame(500000, $parser->parseCode($code("'500000'"))->numero);
+    }
+
     public function testSyntaxErrorAndNonModuleReturnNull(): void
     {
         $parser = new DescriptorParser();

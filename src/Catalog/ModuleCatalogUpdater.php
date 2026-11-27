@@ -40,12 +40,20 @@ final class ModuleCatalogUpdater
     }
 
     /**
-     * @return array{module: Module, created: bool}
+     * A module of Dolibarr's core is only described by a core descriptor: a
+     * same-named descriptor found elsewhere (a fork, a patched copy) is ignored.
+     *
+     * @param array<string, mixed> $extraPayload kept with the source (repository metadata…)
+     *
+     * @return array{module: Module, created: bool, skipped: bool}
      */
-    public function upsertDescriptor(DescriptorData $data, SourceType $sourceType, string $reference, bool $core = false): array
+    public function upsertDescriptor(DescriptorData $data, SourceType $sourceType, string $reference, bool $core = false, array $extraPayload = []): array
     {
         $key = Module::keyFromClassName($data->className);
         $module = $this->pendingModules[$key] ?? $this->modules->findOneByKey($key);
+        if (null !== $module && $module->isCore() && !$core) {
+            return ['module' => $module, 'created' => false, 'skipped' => true];
+        }
         $created = null === $module;
         if ($created) {
             $module = new Module($key, $data->className, $data->name);
@@ -87,9 +95,9 @@ final class ModuleCatalogUpdater
             $source = new ModuleSource($module, $sourceType, $reference);
             $module->addSource($source);
         }
-        $source->record($data->toArray());
+        $source->record($data->toArray() + $extraPayload);
 
-        return ['module' => $module, 'created' => $created];
+        return ['module' => $module, 'created' => $created, 'skipped' => false];
     }
 
     /**
@@ -140,6 +148,147 @@ final class ModuleCatalogUpdater
         }
 
         return count($featuresById);
+    }
+
+    /**
+     * Upserts a Dolistore product. It is attached to an already catalogued module
+     * when exactly one module (not yet linked to another store product) has the
+     * same normalized name or key; otherwise it becomes a store-only module
+     * keyed "<prefix>-<id>" (e.g. dolistore-123, dolibiz-57888).
+     *
+     * @param array<string, mixed> $product  output of DolistoreParser::parseProduct()
+     * @param string[]             $categories store categories the product is listed in, most specific first
+     *
+     * @return array{module: Module, created: bool, matched: bool}
+     */
+    public function upsertStoreProduct(array $product, array $categories, string $url, SourceType $sourceType = SourceType::Dolistore, string $keyPrefix = 'dolistore'): array
+    {
+        $key = $keyPrefix.'-'.$product['id'];
+        $module = null;
+        foreach ($this->modules->findBySourceReference($sourceType, $url) as $candidate) {
+            $module = $candidate;
+        }
+        $matched = false;
+        if (null === $module) {
+            $module = $this->pendingModules[$key] ?? $this->modules->findOneByKey($key);
+        }
+        if (null === $module) {
+            $module = $this->matchByName($product['name'], $sourceType);
+            $matched = null !== $module;
+        }
+        $created = null === $module;
+        if ($created) {
+            $module = new Module($key, '', $product['name']);
+            $this->em->persist($module);
+            $this->pendingModules[$key] = $module;
+        }
+        $storeOnly = $module->isStoreOnly();
+
+        if ($storeOnly) {
+            $module->setName($product['name'])
+                ->setDescription($product['summary'])
+                ->setEditorName($product['author'])
+                ->setUrl($url);
+        } else {
+            $module->setDescription($module->getDescription() && !$this->looksLikeLangKey($module->getDescription()) ? $module->getDescription() : $product['summary']);
+            $module->setEditorName($module->getEditorName() ?? $product['author']);
+            $module->setUrl($module->getUrl() ?? $url);
+        }
+        $module->setCategory($categories[0] ?? $module->getCategory())
+            ->setPriceEur($product['priceEur'])
+            ->touch();
+
+        if (null !== $product['version']) {
+            $release = $module->findRelease($product['version']) ?? new ModuleRelease($module, $product['version']);
+            $module->addRelease($release);
+            $release->setDolibarrMin($product['dolibarrMin'] ?? $release->getDolibarrMin())
+                ->setDolibarrMax($product['dolibarrMax'])
+                ->setPhpMin($product['phpMin'] ?? $release->getPhpMin())
+                ->setReleasedAt(null !== $product['releasedAt'] ? new \DateTimeImmutable($product['releasedAt']) : null)
+                ->touch();
+        }
+
+        $source = $module->findSource($sourceType, $url);
+        if (null === $source) {
+            $source = new ModuleSource($module, $sourceType, $url);
+            $module->addSource($source);
+        }
+        $source->record($product + ['categories' => $categories]);
+
+        return ['module' => $module, 'created' => $created, 'matched' => $matched];
+    }
+
+    /**
+     * Merges a store-only module into the module described by a descriptor:
+     * sources, releases and coverages move over, store data fills the gaps,
+     * then the store-only record is removed.
+     */
+    public function mergeInto(Module $from, Module $into): void
+    {
+        foreach ($from->getSources() as $source) {
+            if (null === $into->findSource($source->getType(), $source->getReference())) {
+                $copy = new ModuleSource($into, $source->getType(), $source->getReference());
+                $copy->record($source->getPayload());
+                $into->addSource($copy);
+            }
+        }
+        foreach ($from->getReleases() as $release) {
+            $target = $into->findRelease($release->getVersion());
+            if (null === $target) {
+                $target = new ModuleRelease($into, $release->getVersion());
+                $into->addRelease($target);
+            }
+            $target->setDolibarrMin($target->getDolibarrMin() ?? $release->getDolibarrMin())
+                ->setDolibarrMax($target->getDolibarrMax() ?? $release->getDolibarrMax())
+                ->setPhpMin($target->getPhpMin() ?? $release->getPhpMin())
+                ->setReleasedAt($target->getReleasedAt() ?? $release->getReleasedAt());
+        }
+        foreach ($from->getCoverages() as $coverage) {
+            if (null === $this->findCoverage($into, $coverage->getFeature())) {
+                $copy = new Coverage($into, $coverage->getFeature(), $coverage->getDegree(), $coverage->getOrigin());
+                $copy->setConfidence($coverage->getConfidence())->setEvidence($coverage->getEvidence())
+                    ->setSince($coverage->getSince())->setValidated($coverage->isValidated());
+                $into->addCoverage($copy);
+                $this->em->persist($copy);
+            }
+        }
+        $into->setCategory($into->getCategory() ?? $from->getCategory())
+            ->setPriceEur($into->getPriceEur() ?? $from->getPriceEur())
+            ->setEditorName($into->getEditorName() ?? $from->getEditorName())
+            ->setUrl($into->getUrl() ?? $from->getUrl());
+        if (null === $into->getDescription() || $this->looksLikeLangKey((string) $into->getDescription())) {
+            $into->setDescription($from->getDescription() ?? $into->getDescription());
+        }
+        foreach ($this->features->findBy(['sourceModule' => $from]) as $feature) {
+            $feature->setSourceModule($into);
+        }
+        $this->em->remove($from);
+    }
+
+    public static function normalizeName(string $name): string
+    {
+        $name = mb_strtolower(trim((string) preg_replace('/\b(module|dolibarr|for|pour|v?\d+(\.\d+)*)\b/iu', ' ', $name)));
+
+        return (string) preg_replace('/[^a-z0-9]+/', '', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: $name);
+    }
+
+    private function matchByName(string $name, SourceType $sourceType = SourceType::Dolistore): ?Module
+    {
+        $normalized = self::normalizeName($name);
+        if (strlen($normalized) < 4) {
+            return null;
+        }
+        $candidates = array_filter(
+            $this->modules->findStoreMatchCandidates($sourceType),
+            fn (Module $m) => !$m->isCore() && (self::normalizeName($m->getName()) === $normalized || $m->getModuleKey() === $normalized),
+        );
+
+        return 1 === count($candidates) ? reset($candidates) : null;
+    }
+
+    private function looksLikeLangKey(string $text): bool
+    {
+        return !str_contains(trim($text), ' ');
     }
 
     public function flush(): void

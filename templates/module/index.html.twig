@@ -10,6 +10,15 @@
         <option value="">Toutes les familles</option>
         {% for f in families %}<option value="{{ f }}" {{ f == family ? 'selected' }}>{{ f }}</option>{% endfor %}
     </select>
+    <select name="category" aria-label="Catégorie">
+        <option value="">Toutes les catégories</option>
+        {% for c, n in categories %}<option value="{{ c }}" {{ c == category ? 'selected' }}>{{ c }} ({{ n }})</option>{% endfor %}
+    </select>
+    {% if editor %}<input type="hidden" name="editor" value="{{ editor }}"><span class="tag">éditeur : {{ editor }} <a href="{{ path('module_index', {q: q, category: category, scope: scope}) }}" aria-label="retirer">×</a></span>{% endif %}
+    <select name="source" aria-label="Source">
+        <option value="">Toutes les sources</option>
+        {% for value, label in {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places de marché', local: 'Dépôts locaux'} %}<option value="{{ value }}" {{ value == source ? 'selected' }}>{{ label }}</option>{% endfor %}
+    </select>
     <select name="scope" aria-label="Périmètre">
         <option value="external" {{ scope == 'external' ? 'selected' }}>Modules externes</option>
         <option value="core" {{ scope == 'core' ? 'selected' }}>Cœur de Dolibarr</option>
@@ -17,24 +26,27 @@
     </select>
     <button type="submit">Filtrer</button>
 </form>
-<p class="count">{{ modules|length }} module(s)</p>
+{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 <table>
-    <thead><tr><th>Module</th><th>Éditeur</th><th>Famille</th><th>Version</th><th>Dolibarr min.</th><th class="num">Dépend.</th><th class="num">Fonct.</th></tr></thead>
+    <thead><tr><th>Module</th><th>Sources</th><th>Éditeur</th><th>Catégorie</th><th>Prix HT</th><th>Version</th><th>Dolibarr min.</th><th class="num">Dépend.</th><th class="num">Fonct.</th></tr></thead>
     <tbody>
-    {% for m in modules %}
+    {% for m in pager.items %}
         {% set rel = m.latestRelease %}
         <tr>
             <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span></td>
-            <td>{{ m.editorName ?? '—' }}</td>
-            <td>{{ m.family ?? '—' }}</td>
+            <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
+            <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
+            <td>{{ m.category ?? m.family ?? '—' }}</td>
+            <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
             <td>{{ rel ? rel.version : '—' }}</td>
             <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}</td>
             <td class="num">{{ m.dependencies|length }}</td>
             <td class="num">{{ m.coverages|length }}</td>
         </tr>
     {% else %}
-        <tr><td colspan="7" class="muted">Aucun module. Lancer <code>bin/console app:collect:descriptors &lt;dossier&gt;</code>.</td></tr>
+        <tr><td colspan="9" class="muted">Aucun module. Lancer <code>bin/console app:collect:descriptors &lt;dossier&gt;</code>.</td></tr>
     {% endfor %}
     </tbody>
 </table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 {% endblock %}

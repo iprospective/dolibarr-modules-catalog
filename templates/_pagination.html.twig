@@ -1,0 +1,30 @@
+{# Pagination of a list: summary, page links, number per page. Keeps the other query parameters. #}
+{% set route = app.request.attributes.get('_route') %}
+{% set routeParams = app.request.attributes.get('_route_params') %}
+{% set query = app.request.query.all|filter((v, k) => k != 'page') %}
+<nav class="pagination" aria-label="Pagination">
+    <span class="count">{{ pager.total }} {{ label|default('élément(s)') }}{% if pager.total > 0 %} — {{ pager.firstIndex }} à {{ pager.lastIndex }}{% endif %}</span>
+    {% if pager.pages > 1 %}
+    <span class="pages">
+        {% if pager.page > 1 %}<a href="{{ path(route, routeParams|merge(query)|merge({page: pager.page - 1})) }}" rel="prev" aria-label="Page précédente">‹</a>{% endif %}
+        {% for p in pager.window %}
+            {% if p is null %}<span class="gap">…</span>
+            {% elseif p == pager.page %}<strong aria-current="page">{{ p }}</strong>
+            {% else %}<a href="{{ path(route, routeParams|merge(query)|merge({page: p})) }}">{{ p }}</a>{% endif %}
+        {% endfor %}
+        {% if pager.page < pager.pages %}<a href="{{ path(route, routeParams|merge(query)|merge({page: pager.page + 1})) }}" rel="next" aria-label="Page suivante">›</a>{% endif %}
+    </span>
+    {% endif %}
+    <form method="get" class="per-page">
+        {% for k, v in query|filter((v, k) => k != 'per_page') %}
+            {% if v is iterable %}{% for item in v %}<input type="hidden" name="{{ k }}[]" value="{{ item }}">{% endfor %}
+            {% else %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}
+        {% endfor %}
+        <label>par page
+            <select name="per_page" onchange="this.form.submit()">
+                {% for n in constant('App\\Pagination\\Pagination::PER_PAGE_CHOICES') %}<option value="{{ n }}" {{ n == pager.perPage ? 'selected' }}>{{ n }}</option>{% endfor %}
+            </select>
+        </label>
+        <noscript><button type="submit">OK</button></noscript>
+    </form>
+</nav>

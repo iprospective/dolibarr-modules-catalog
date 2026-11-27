@@ -53,6 +53,18 @@ class Module
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $url = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Editor $editor = null;
+
+    /** Global category (Dolistore category, or the descriptor family when no store listing). */
+    #[ORM\Column(length: 128, nullable: true)]
+    private ?string $category = null;
+
+    /** Store price excluding tax, in euros; 0 = free; null = not sold on a store. */
+    #[ORM\Column(nullable: true)]
+    private ?float $priceEur = null;
+
     /** True for modules shipped with Dolibarr itself. */
     #[ORM\Column]
     private bool $core = false;
@@ -73,7 +85,7 @@ class Module
     private Collection $releases;
 
     /** @var Collection<int, ModuleDependency> */
-    #[ORM\OneToMany(targetEntity: ModuleDependency::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: ModuleDependency::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     private Collection $dependencies;
 
     /** @var Collection<int, ModuleSource> */
@@ -81,7 +93,7 @@ class Module
     private Collection $sources;
 
     /** @var Collection<int, Coverage> */
-    #[ORM\OneToMany(targetEntity: Coverage::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: Coverage::class, mappedBy: 'module', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     private Collection $coverages;
 
     public function __construct(string $moduleKey, string $className, string $name)
@@ -122,6 +134,31 @@ class Module
     public function setLicense(?string $license): static { $this->license = $license; return $this; }
     public function getUrl(): ?string { return $this->url; }
     public function setUrl(?string $url): static { $this->url = $url; return $this; }
+    public function getEditor(): ?Editor { return $this->editor; }
+    public function setEditor(?Editor $editor): static { $this->editor = $editor; return $this; }
+
+    public function getCategory(): ?string { return $this->category; }
+    public function setCategory(?string $category): static { $this->category = $category; return $this; }
+    public function getPriceEur(): ?float { return $this->priceEur; }
+    public function setPriceEur(?float $priceEur): static { $this->priceEur = $priceEur; return $this; }
+
+    public function findSource(\App\Enum\SourceType $type, ?string $reference = null): ?ModuleSource
+    {
+        foreach ($this->sources as $source) {
+            if ($source->getType() === $type && (null === $reference || $source->getReference() === $reference)) {
+                return $source;
+            }
+        }
+
+        return null;
+    }
+
+    /** Known only from a store or marketplace listing (no descriptor read yet). */
+    public function isStoreOnly(): bool
+    {
+        return '' === $this->className;
+    }
+
     public function isCore(): bool { return $this->core; }
     public function setCore(bool $core): static { $this->core = $core; return $this; }
     public function getModuleParts(): array { return $this->moduleParts; }

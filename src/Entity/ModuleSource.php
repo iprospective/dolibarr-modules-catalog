@@ -55,6 +55,28 @@ class ModuleSource
     public function getPayloadHash(): string { return $this->payloadHash; }
     public function getFetchedAt(): \DateTimeImmutable { return $this->fetchedAt; }
 
+    /** Human label of where the module was found: "Dolistore", "GitHub · owner/repo", "Dolibiz", "Dépôt local". */
+    public function getLabel(): string
+    {
+        return match ($this->type) {
+            SourceType::Dolistore => 'Dolistore',
+            SourceType::Github => 'GitHub · '.($this->payload['repository'] ?? preg_replace('#^https?://[^/]+/|\#.*$#', '', $this->reference)),
+            SourceType::Marketplace => ucfirst((string) ($this->payload['site'] ?? parse_url($this->reference, PHP_URL_HOST) ?? 'Place de marché')),
+            SourceType::Local => 'Dépôt local',
+            SourceType::Git => 'Dépôt git',
+        };
+    }
+
+    /** Public link to the listing / repository, null for a local checkout. */
+    public function getPublicUrl(): ?string
+    {
+        return match ($this->type) {
+            SourceType::Dolistore, SourceType::Marketplace => $this->reference,
+            SourceType::Github => $this->payload['html_url'] ?? strtok($this->reference, '#'),
+            default => null,
+        };
+    }
+
     /** @return bool true when the payload changed */
     public function record(array $payload): bool
     {

@@ -9,4 +9,6 @@ enum SourceType: string
     case Git = 'git';
     case Dolistore = 'dolistore';
     case Github = 'github';
+    /** Another marketplace (WooCommerce shop of an editor…); the site is in the payload. */
+    case Marketplace = 'marketplace';
 }

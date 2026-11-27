@@ -30,6 +30,9 @@ class ModuleRelease
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $phpMin = null;
 
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $releasedAt = null;
+
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $seenAt;
 
@@ -49,6 +52,8 @@ class ModuleRelease
     public function setDolibarrMax(?string $v): static { $this->dolibarrMax = $v; return $this; }
     public function getPhpMin(): ?string { return $this->phpMin; }
     public function setPhpMin(?string $v): static { $this->phpMin = $v; return $this; }
+    public function getReleasedAt(): ?\DateTimeImmutable { return $this->releasedAt; }
+    public function setReleasedAt(?\DateTimeImmutable $d): static { $this->releasedAt = $d; return $this; }
     public function getSeenAt(): \DateTimeImmutable { return $this->seenAt; }
     public function touch(): static { $this->seenAt = new \DateTimeImmutable(); return $this; }
 }

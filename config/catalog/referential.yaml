@@ -1,0 +1,336 @@
+# Référentiel de fonctionnalités — amorce (V1, RM3865).
+#
+# Rédigé par un LLM (Claude Opus 5.5, 2026-11-27) pour trois domaines pilotes :
+# stock/logistique, CRM, e-commerce/synchronisation. À CURER par un humain :
+# importance, libellés, découpage. Les `ref` sont STABLES (jamais renommées :
+# on ajoute, on déprécie) — c'est la clé que citent les features.yml des modules
+# (champ `catalog_ref`) et les classements.
+#
+# importance : 1 (marginal) → 5 (indispensable pour la plupart des utilisateurs du domaine)
+# includes   : la fonctionnalité englobe ces sous-fonctionnalités
+# depends_on : ne fonctionne pas sans ces fonctionnalités
+# alternative_to : deux manières de répondre au même besoin
+schema: 1
+domains:
+  stock: { fr: "Stock et logistique", en: "Stock and logistics" }
+  crm: { fr: "Relation client (CRM)", en: "Customer relationship (CRM)" }
+  ecommerce: { fr: "E-commerce et synchronisation", en: "E-commerce and synchronization" }
+
+features:
+  # ---------------------------------------------------------------- stock
+  - ref: stock.multi_warehouse
+    domain: stock
+    fr: "Stock multi-entrepôts"
+    en: "Multi-warehouse stock"
+    description: "Suivre les quantités par entrepôt et transférer entre entrepôts."
+    importance: 5
+  - ref: stock.locations
+    domain: stock
+    fr: "Emplacements dans l'entrepôt (allées, casiers)"
+    en: "Bin locations inside a warehouse"
+    description: "Ranger et retrouver un produit à un emplacement précis d'un entrepôt."
+    importance: 3
+    depends_on: [stock.multi_warehouse]
+  - ref: stock.lot_serial
+    domain: stock
+    fr: "Suivi par lot et numéro de série"
+    en: "Lot and serial number tracking"
+    description: "Tracer chaque lot ou numéro de série de l'entrée à la sortie."
+    importance: 4
+  - ref: stock.expiry_dates
+    domain: stock
+    fr: "Dates de péremption (DLUO/DLC) et alertes"
+    en: "Expiry dates (best-before / use-by) and alerts"
+    description: "Gérer les dates limites par lot, alerter avant péremption, sortir en FEFO."
+    importance: 3
+    depends_on: [stock.lot_serial]
+  - ref: stock.replenishment
+    domain: stock
+    fr: "Réapprovisionnement (seuils, stock d'alerte)"
+    en: "Replenishment (thresholds, reorder points)"
+    description: "Proposer les commandes fournisseurs à partir des seuils et du stock prévisionnel."
+    importance: 4
+  - ref: stock.forecast
+    domain: stock
+    fr: "Stock prévisionnel"
+    en: "Projected stock"
+    description: "Calculer le stock futur à partir des commandes clients et fournisseurs en cours."
+    importance: 3
+  - ref: stock.inventory
+    domain: stock
+    fr: "Inventaires (tournants, complets) et écarts"
+    en: "Stock counts (cycle, full) and variances"
+    description: "Saisir un inventaire, calculer et valider les écarts."
+    importance: 4
+  - ref: stock.barcode
+    domain: stock
+    fr: "Codes-barres et scan"
+    en: "Barcodes and scanning"
+    description: "Générer, imprimer et scanner des codes-barres produits / lots / emplacements."
+    importance: 4
+  - ref: stock.mobile_scanning
+    domain: stock
+    fr: "Saisie mobile des mouvements (douchette, smartphone)"
+    en: "Mobile stock movements (scanner, smartphone)"
+    description: "Réceptionner, préparer et inventorier depuis un terminal mobile."
+    importance: 3
+    depends_on: [stock.barcode]
+  - ref: stock.picking
+    domain: stock
+    fr: "Préparation de commandes (picking, listes de préparation)"
+    en: "Order picking (pick lists)"
+    description: "Organiser la préparation des expéditions : listes, ordre de passage, contrôle."
+    importance: 4
+  - ref: stock.reception
+    domain: stock
+    fr: "Réception fournisseurs avec contrôle"
+    en: "Supplier receptions with checks"
+    description: "Réceptionner partiellement, contrôler les quantités et la qualité, gérer les reliquats."
+    importance: 4
+  - ref: stock.shipping_carriers
+    domain: stock
+    fr: "Transporteurs : étiquettes et suivi de colis"
+    en: "Carriers: labels and parcel tracking"
+    description: "Générer les étiquettes transporteur et récupérer le suivi des colis."
+    importance: 4
+    depends_on: [stock.picking]
+  - ref: stock.kits_bom
+    domain: stock
+    fr: "Kits et nomenclatures"
+    en: "Kits and bills of materials"
+    description: "Vendre ou fabriquer un produit composé, décrémenter ses composants."
+    importance: 3
+  - ref: stock.valuation
+    domain: stock
+    fr: "Valorisation du stock (PMP, FIFO)"
+    en: "Stock valuation (weighted average, FIFO)"
+    description: "Valoriser le stock et les mouvements selon une méthode comptable."
+    importance: 3
+  - ref: stock.logistics
+    domain: stock
+    fr: "Logistique d'entrepôt complète"
+    en: "Full warehouse logistics"
+    description: "Ensemble cohérent réception → stockage → préparation → expédition."
+    importance: 4
+    includes: [stock.reception, stock.locations, stock.picking, stock.shipping_carriers, stock.inventory]
+
+  # ---------------------------------------------------------------- crm
+  - ref: crm.pipeline
+    domain: crm
+    fr: "Pipeline d'opportunités (kanban)"
+    en: "Opportunity pipeline (kanban)"
+    description: "Suivre les affaires par étape, montant et probabilité."
+    importance: 5
+  - ref: crm.leads_capture
+    domain: crm
+    fr: "Capture de prospects (formulaires web, imports)"
+    en: "Lead capture (web forms, imports)"
+    description: "Créer automatiquement les prospects depuis un formulaire, un fichier, une campagne."
+    importance: 4
+  - ref: crm.lead_scoring
+    domain: crm
+    fr: "Qualification et scoring des prospects"
+    en: "Lead qualification and scoring"
+    description: "Noter les prospects selon leurs données et leurs interactions."
+    importance: 2
+    depends_on: [crm.leads_capture]
+  - ref: crm.activities
+    domain: crm
+    fr: "Relances et activités planifiées"
+    en: "Follow-ups and scheduled activities"
+    description: "Planifier appels, rendez-vous et relances, avec rappels."
+    importance: 5
+  - ref: crm.email_sync
+    domain: crm
+    fr: "Synchronisation des e-mails (IMAP, Gmail, Outlook)"
+    en: "E-mail synchronization (IMAP, Gmail, Outlook)"
+    description: "Rattacher automatiquement les e-mails reçus et envoyés aux tiers et contacts."
+    importance: 4
+  - ref: crm.calendar_sync
+    domain: crm
+    fr: "Synchronisation d'agendas (CalDAV, Google, Outlook)"
+    en: "Calendar synchronization (CalDAV, Google, Outlook)"
+    description: "Synchroniser les événements de l'agenda avec un agenda externe."
+    importance: 3
+  - ref: crm.telephony
+    domain: crm
+    fr: "Téléphonie (click-to-call, remontée des appels)"
+    en: "Telephony (click-to-call, call logging)"
+    description: "Appeler depuis la fiche, identifier l'appelant, journaliser les appels."
+    importance: 3
+  - ref: crm.messaging
+    domain: crm
+    fr: "SMS et messageries (WhatsApp…)"
+    en: "SMS and messaging apps (WhatsApp…)"
+    description: "Envoyer et recevoir SMS et messages depuis la fiche tiers."
+    importance: 3
+  - ref: crm.mass_mailing
+    domain: crm
+    fr: "Campagnes d'e-mailing"
+    en: "E-mail campaigns"
+    description: "Envoyer des campagnes ciblées, suivre ouvertures, clics et désinscriptions."
+    importance: 4
+  - ref: crm.marketing_automation
+    domain: crm
+    fr: "Automatisation marketing (scénarios)"
+    en: "Marketing automation (workflows)"
+    description: "Enchaîner des actions selon le comportement du prospect."
+    importance: 2
+    depends_on: [crm.mass_mailing]
+  - ref: crm.segmentation
+    domain: crm
+    fr: "Segmentation et listes dynamiques"
+    en: "Segmentation and dynamic lists"
+    description: "Construire des listes de tiers ou contacts par critères, réutilisables."
+    importance: 3
+  - ref: crm.customer_portal
+    domain: crm
+    fr: "Portail client"
+    en: "Customer portal"
+    description: "Espace où le client consulte ses documents, tickets et commandes."
+    importance: 3
+  - ref: crm.after_sales
+    domain: crm
+    fr: "SAV et tickets"
+    en: "After-sales service and tickets"
+    description: "Suivre les demandes clients, retours et interventions jusqu'à résolution."
+    importance: 4
+  - ref: crm.surveys_reviews
+    domain: crm
+    fr: "Enquêtes de satisfaction et avis clients"
+    en: "Satisfaction surveys and customer reviews"
+    description: "Collecter la satisfaction et les avis après une vente ou une intervention."
+    importance: 2
+  - ref: crm.gdpr
+    domain: crm
+    fr: "Conformité RGPD (consentements, anonymisation)"
+    en: "GDPR compliance (consents, anonymization)"
+    description: "Tracer les consentements, exporter ou anonymiser les données d'une personne."
+    importance: 3
+  - ref: crm.duplicates
+    domain: crm
+    fr: "Détection et fusion des doublons"
+    en: "Duplicate detection and merge"
+    description: "Repérer les tiers ou contacts en double et les fusionner."
+    importance: 3
+  - ref: crm.enrichment
+    domain: crm
+    fr: "Enrichissement des fiches (SIRENE, VIES, géocodage)"
+    en: "Record enrichment (company registries, VAT, geocoding)"
+    description: "Compléter automatiquement les fiches depuis des bases officielles."
+    importance: 3
+  - ref: crm.sales_reporting
+    domain: crm
+    fr: "Tableaux de bord commerciaux"
+    en: "Sales dashboards"
+    description: "Suivre chiffre, pipeline, taux de transformation par commercial et période."
+    importance: 4
+  - ref: crm.multichannel_inbox
+    domain: crm
+    fr: "Boîte de réception unifiée"
+    en: "Unified inbox"
+    description: "Traiter e-mails, messages et appels d'un tiers au même endroit."
+    importance: 2
+    includes: [crm.email_sync, crm.messaging, crm.telephony]
+
+  # ---------------------------------------------------------------- ecommerce
+  - ref: ecommerce.catalog_sync
+    domain: ecommerce
+    fr: "Synchronisation du catalogue vers la boutique"
+    en: "Catalog synchronization to the shop"
+    description: "Publier produits, déclinaisons, prix et images vers une boutique en ligne."
+    importance: 5
+  - ref: ecommerce.stock_sync
+    domain: ecommerce
+    fr: "Synchronisation des stocks"
+    en: "Stock synchronization"
+    description: "Tenir les quantités disponibles à jour entre l'ERP et la boutique."
+    importance: 5
+    depends_on: [ecommerce.catalog_sync]
+  - ref: ecommerce.order_import
+    domain: ecommerce
+    fr: "Import des commandes de la boutique"
+    en: "Shop order import"
+    description: "Créer les commandes, clients et paiements dans l'ERP à partir de la boutique."
+    importance: 5
+  - ref: ecommerce.order_status_sync
+    domain: ecommerce
+    fr: "Retour des statuts et suivis vers la boutique"
+    en: "Status and tracking back to the shop"
+    description: "Renvoyer expédition, numéro de suivi et facture vers la commande en ligne."
+    importance: 4
+    depends_on: [ecommerce.order_import]
+  - ref: ecommerce.customer_sync
+    domain: ecommerce
+    fr: "Synchronisation des clients"
+    en: "Customer synchronization"
+    description: "Créer et mettre à jour les clients et adresses entre boutique et ERP."
+    importance: 4
+  - ref: ecommerce.prices_rules
+    domain: ecommerce
+    fr: "Tarifs et promotions par client ou groupe"
+    en: "Customer or group prices and promotions"
+    description: "Appliquer en ligne les prix négociés, remises et promotions de l'ERP."
+    importance: 3
+    depends_on: [ecommerce.catalog_sync]
+  - ref: ecommerce.marketplaces
+    domain: ecommerce
+    fr: "Places de marché (Amazon, Cdiscount…)"
+    en: "Marketplaces (Amazon, eBay…)"
+    description: "Publier les offres et rapatrier les commandes des places de marché."
+    importance: 3
+  - ref: ecommerce.prestashop
+    domain: ecommerce
+    fr: "Connecteur PrestaShop"
+    en: "PrestaShop connector"
+    description: "Synchronisation avec une boutique PrestaShop."
+    importance: 3
+    includes: [ecommerce.catalog_sync, ecommerce.stock_sync, ecommerce.order_import]
+  - ref: ecommerce.woocommerce
+    domain: ecommerce
+    fr: "Connecteur WooCommerce"
+    en: "WooCommerce connector"
+    description: "Synchronisation avec une boutique WooCommerce."
+    importance: 3
+    includes: [ecommerce.catalog_sync, ecommerce.stock_sync, ecommerce.order_import]
+    alternative_to: [ecommerce.prestashop]
+  - ref: ecommerce.shopify
+    domain: ecommerce
+    fr: "Connecteur Shopify"
+    en: "Shopify connector"
+    description: "Synchronisation avec une boutique Shopify."
+    importance: 2
+    includes: [ecommerce.catalog_sync, ecommerce.stock_sync, ecommerce.order_import]
+    alternative_to: [ecommerce.prestashop]
+  - ref: ecommerce.online_payment
+    domain: ecommerce
+    fr: "Paiement en ligne des documents (lien de paiement)"
+    en: "Online payment of documents (payment links)"
+    description: "Faire payer devis, commandes et factures en ligne (carte, prélèvement)."
+    importance: 4
+  - ref: ecommerce.b2b_portal
+    domain: ecommerce
+    fr: "Boutique B2B / prise de commande client"
+    en: "B2B shop / customer ordering"
+    description: "Laisser les clients professionnels commander directement dans l'ERP."
+    importance: 3
+  - ref: ecommerce.pos
+    domain: ecommerce
+    fr: "Caisse (point de vente)"
+    en: "Point of sale"
+    description: "Vendre en magasin avec un stock et des clients communs à la boutique."
+    importance: 3
+  - ref: ecommerce.product_feeds
+    domain: ecommerce
+    fr: "Flux produits (comparateurs, Google Shopping)"
+    en: "Product feeds (comparison sites, Google Shopping)"
+    description: "Générer des flux produits pour les comparateurs et régies."
+    importance: 2
+    depends_on: [ecommerce.catalog_sync]
+  - ref: ecommerce.full_sync
+    domain: ecommerce
+    fr: "Synchronisation bidirectionnelle complète boutique ↔ ERP"
+    en: "Full two-way shop ↔ ERP synchronization"
+    description: "Catalogue, stocks, clients, commandes et statuts tenus cohérents des deux côtés."
+    importance: 4
+    includes: [ecommerce.catalog_sync, ecommerce.stock_sync, ecommerce.customer_sync, ecommerce.order_import, ecommerce.order_status_sync]

@@ -222,6 +222,21 @@ final class GithubCollectorsTest extends DatabaseTestCase
         self::assertSame(CoreProposal::STATE_CLOSED, static::getContainer()->get(CoreProposalRepository::class)->findOneBy(['number' => 501])->getState());
     }
 
+    public function testAnOrganisationRefusingClassicTokensIsReadAnonymously(): void
+    {
+        $seen = [];
+        $client = new GithubClient(new MockHttpClient(static function (string $method, string $url, array $options) use (&$seen) {
+            $auth = (bool) preg_grep('/^authorization:/i', $options['headers'] ?? []);
+            $seen[] = $auth;
+
+            return $auth
+                ? new MockResponse('{"message":"`Dolibarr` forbids access via a personal access token (classic)."}', ['http_code' => 403])
+                : new MockResponse(json_encode([['full_name' => 'someone/fork']]));
+        }), 'ghp_'.'fake', static fn () => null);
+        self::assertSame([['full_name' => 'someone/fork']], iterator_to_array($client->forks('Dolibarr/dolibarr-community-modules'), false));
+        self::assertSame([true, false], $seen, 'one try with the token, then anonymously');
+    }
+
     public function testAShortPageInTheMiddleDoesNotStopTheSearch(): void
     {
         // observed on GitHub: 720 results, page 3 holds 99 items, pages 4 to 8 follow

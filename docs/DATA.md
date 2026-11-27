@@ -7,7 +7,8 @@ Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agen
 ├── db/                      pg_dump -Fc datés de la base (restauration complète)
 ├── snapshots/<date_heure>/  instantanés JSONL.gz par jeu de données + manifest.json
 ├── agents/<date>/<étape>/   lots exportés, résultats des agents, scripts annexes des agents
-└── collect/                 caches bruts des collecteurs + journaux des passages
+├── collect/                 caches bruts des collecteurs + journaux des passages
+└── security/<passage>/      secrets publiés dans les dépôts de modules (masqués, 0700) — voir SECURITY-SCAN.md
 ```
 
 ## Ce qu'on garde, et sous quelle forme

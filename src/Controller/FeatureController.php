@@ -27,7 +27,12 @@ final class FeatureController extends AbstractController
         };
 
         return $this->render('feature/index.html.twig', [
-            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery($query, $local, $request->query->getString('domain'))),
+            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery(
+                $query,
+                $local,
+                $request->query->getString('domain'),
+                in_array($kind, ['referential', 'manifest', 'extracted'], true) ? $kind : null,
+            )),
             'domains' => $this->features->domains(),
             'domain' => $request->query->getString('domain'),
             'q' => $query,
@@ -66,7 +71,14 @@ final class FeatureController extends AbstractController
             'stats' => $this->features->coverageStats($feature),
             'pager' => Pagination::fromRequest($request)->query($this->features->coveragesQuery($feature, $implemented)),
             'announced' => $this->features->coveragesQuery($feature, [\App\Enum\CoverageDegree::Announced, \App\Enum\CoverageDegree::Abandoned])->setMaxResults(50)->getQuery()->getResult(),
-            'proposals' => $feature->isLocal() ? [] : $proposals->matchingTitle($words),
+            'corePrs' => $prLinks = $this->features->coreLinks($feature, \App\Entity\CoreProposal::KIND_PR),
+            'coreIssues' => $issueLinks = $this->features->coreLinks($feature, \App\Entity\CoreProposal::KIND_ISSUE),
+            'cited' => $proposals->byNumbers(array_merge(...array_map(static fn ($l) => $l->getItem()->getRefs(), $prLinks), ...[[]])),
+            // text matches not already linked: leads to check
+            'proposals' => $feature->isLocal() ? [] : array_values(array_filter(
+                $proposals->matchingTitle($words),
+                static fn (array $r) => !in_array($r['proposal']->getNumber(), array_map(static fn ($l) => $l->getItem()->getNumber(), [...$prLinks, ...$issueLinks]), true),
+            )),
         ]);
     }
 }

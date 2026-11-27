@@ -100,7 +100,7 @@ final class CatalogPagesTest extends DatabaseTestCase
 
         $this->client->request('GET', '/core-proposals?features=0');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Proposé au cœur');
+        self::assertSelectorTextContains('h1', 'Cœur de Dolibarr');
 
         // pagination on every list: number per page, filters kept in the links
         $this->client->request('GET', '/modules?scope=all&per_page=10');

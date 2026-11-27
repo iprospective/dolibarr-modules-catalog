@@ -25,7 +25,7 @@ class FeatureRepository extends ServiceEntityRepository
         return $this->searchQuery($query, $local)->getQuery()->getResult();
     }
 
-    public function searchQuery(?string $query = null, ?bool $local = null, ?string $domain = null): \Doctrine\ORM\QueryBuilder
+    public function searchQuery(?string $query = null, ?bool $local = null, ?string $domain = null, ?string $origin = null): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.sourceModule', 'm')->addSelect('m')
@@ -33,6 +33,9 @@ class FeatureRepository extends ServiceEntityRepository
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(f.ref) LIKE :q OR LOWER(f.labelFr) LIKE :q OR LOWER(f.labelEn) LIKE :q')
                ->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
+        }
+        if (null !== $origin && '' !== $origin) {
+            $qb->andWhere('f.origin = :origin')->setParameter('origin', $origin);
         }
         if (null !== $domain && '' !== $domain) {
             $qb->andWhere('f.domain = :domain')->setParameter('domain', $domain);
@@ -64,6 +67,17 @@ class FeatureRepository extends ServiceEntityRepository
         }
 
         return $qb;
+    }
+
+    /** @return \App\Entity\FeatureCoreLink[] core PRs / issues linked to the feature, most wanted first */
+    public function coreLinks(Feature $feature, string $kind): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()->select('l', 'p')
+            ->from(\App\Entity\FeatureCoreLink::class, 'l')->join('l.item', 'p')
+            ->where('l.feature = :f')->andWhere('p.kind = :kind')
+            ->setParameter('f', $feature)->setParameter('kind', $kind)
+            ->orderBy('p.thumbsUp', 'DESC')->addOrderBy('p.createdAt', 'DESC')
+            ->setMaxResults(200)->getQuery()->getResult();
     }
 
     /** @return \App\Entity\FeatureLink[] links pointing TO this feature (who includes it, who depends on it…) */

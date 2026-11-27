@@ -7,8 +7,10 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A pull request proposed to Dolibarr's core that was not merged (still open,
- * or closed without merge): the trace of what was proposed and abandoned.
+ * An item of Dolibarr's core tracker: a pull request that was not merged
+ * (still open, or closed without merge) — the trace of what was proposed and
+ * abandoned — or an issue (often a feature request, whose description lists
+ * the wanted features). PR and issue numbers share one sequence on GitHub.
  */
 #[ORM\Entity(repositoryClass: CoreProposalRepository::class)]
 #[ORM\Index(columns: ['feature_like'])]
@@ -17,6 +19,31 @@ class CoreProposal
 {
     public const STATE_OPEN = 'open';
     public const STATE_CLOSED_UNMERGED = 'closed_unmerged';
+    public const STATE_CLOSED = 'closed';
+    public const KIND_PR = 'pr';
+    public const KIND_ISSUE = 'issue';
+
+    #[ORM\Column(length: 8, options: ['default' => 'pr'])]
+    private string $kind = self::KIND_PR;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $body = null;
+
+    /** @var list<int> numbers of other tracker items cited in the title or body (#1234, /issues/1234) */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $refs = [];
+
+    /** 👍 reactions: a measure of the demand for an issue */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $thumbsUp = 0;
+
+    /** When a classification last mapped this item onto features (null = never). */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $classifiedAt = null;
+
+    /** @var list<string> features listed in the description but absent from the referential (candidates, RM3868) */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $extractedFeatures = [];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -76,6 +103,28 @@ class CoreProposal
         }
 
         return (bool) preg_match('/^\W*(new|nouveau|feat(ure)?|add)\b/i', $title);
+    }
+
+    public function getClassifiedAt(): ?\DateTimeImmutable { return $this->classifiedAt; }
+    public function markClassified(): static { $this->classifiedAt = new \DateTimeImmutable(); return $this; }
+    public function getKind(): string { return $this->kind; }
+    public function setKind(string $k): static { $this->kind = $k; return $this; }
+    public function isIssue(): bool { return self::KIND_ISSUE === $this->kind; }
+    public function getBody(): ?string { return $this->body; }
+    public function setBody(?string $b): static { $this->body = null === $b ? null : mb_substr($b, 0, 6000); return $this; }
+    public function getRefs(): array { return $this->refs; }
+    public function setRefs(array $r): static { $this->refs = array_values(array_unique(array_map('intval', $r))); return $this; }
+    public function getThumbsUp(): int { return $this->thumbsUp; }
+    public function setThumbsUp(int $n): static { $this->thumbsUp = $n; return $this; }
+    public function getExtractedFeatures(): array { return $this->extractedFeatures; }
+    public function setExtractedFeatures(array $f): static { $this->extractedFeatures = array_values(array_unique(array_filter($f, 'is_string'))); return $this; }
+
+    /** Numbers of tracker items cited in a title / body, except the item itself. */
+    public static function extractRefs(string $text, int $self = 0): array
+    {
+        preg_match_all('~(?:(?<![\w/])#|github\.com/Dolibarr/dolibarr/(?:issues|pull)/)(\d{3,6})\b~i', $text, $m);
+
+        return array_values(array_diff(array_unique(array_map('intval', $m[1])), [$self]));
     }
 
     public function getId(): ?int { return $this->id; }

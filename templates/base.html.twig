@@ -56,7 +56,7 @@
         <a href="{{ path('feature_index') }}" class="{{ route starts with 'feature_' and route != 'feature_graph' ? 'active' }}">Fonctionnalités</a>
         <a href="{{ path('module_graph') }}" class="{{ route == 'module_graph' ? 'active' }}">Dépendances modules</a>
         <a href="{{ path('feature_graph') }}" class="{{ route == 'feature_graph' ? 'active' }}">Dépendances fonctionnalités</a>
-        <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Proposé au cœur</a>
+        <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
     </nav>
     <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
     {% endif %}

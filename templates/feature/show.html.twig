@@ -25,7 +25,7 @@
     <dt>En anglais</dt><dd>{{ feature.labelEn ?? '—' }}</dd>
     <dt>Domaine</dt><dd>{% if feature.domain %}<a href="{{ path('feature_index', {domain: feature.domain}) }}">{{ feature.domain }}</a>{% else %}—{% endif %}</dd>
     <dt>Importance</dt><dd>{% if feature.importance %}{% for i in 1..5 %}{{ i <= feature.importance ? '●' : '○' }}{% endfor %} <span class="muted">{{ feature.importance }}/5</span>{% else %}non évaluée{% endif %}</dd>
-    <dt>Origine</dt><dd>{% if feature.local %}propre au module <a href="{{ path('module_show', {key: feature.sourceModule.moduleKey}) }}">{{ feature.sourceModule.name }}</a> (son features.yml) — pas encore rattachée au référentiel{% else %}référentiel du catalogue{% endif %}</dd>
+    <dt>Origine</dt><dd>{% if feature.local %}propre au module <a href="{{ path('module_show', {key: feature.sourceModule.moduleKey}) }}">{{ feature.sourceModule.name }}</a> ({{ feature.extracted ? 'extraite de sa description par un agent' : 'déclarée dans son features.yml' }}) — pas encore regroupée avec les fonctionnalités équivalentes{% else %}référentiel du catalogue{% endif %}</dd>
     <dt>Couverture</dt><dd>
         {% if stats.modules == 0 %}<span class="tag warn">aucun module connu ne l'implémente — c'est un écart</span>
         {% else %}{{ stats.modules }} module(s) de {{ stats.editors }} éditeur(s){% if stats.free %}, dont {{ stats.free }} gratuit(s){% endif %}{% if stats.minPrice %}, à partir de {{ stats.minPrice|number_format(2, ',', ' ') }} € HT{% endif %}{% endif %}
@@ -68,15 +68,50 @@
 </table>
 
 {% if not feature.local %}
-<h2>Proposée au cœur de Dolibarr ?</h2>
-<p class="muted">Pull requests non mergées dont le titre partage des mots avec cette fonctionnalité — rapprochement textuel, à vérifier.</p>
+<h2>Proposée au cœur de Dolibarr (PR non mergées)</h2>
 <table>
-    <thead><tr><th>#</th><th>Titre</th><th>État</th><th>Créée</th></tr></thead>
+    <thead><tr><th>PR</th><th>Titre</th><th>Tickets cités</th><th>État</th><th>Créée</th><th>Établi par</th></tr></thead>
     <tbody>
-    {% for row in proposals %}{% set p = row.proposal %}
-        <tr><td><a href="{{ p.url }}" rel="noopener nofollow">{{ p.number }}</a></td><td>{{ p.title }}{% if p.featureLike %} <span class="tag">nouveauté</span>{% endif %}</td><td>{{ p.state == 'open' ? 'ouverte' : 'fermée sans merge' }}</td><td>{{ p.createdAt|date('Y-m-d') }}</td></tr>
-    {% else %}<tr><td colspan="4" class="muted">Aucune PR non mergée rapprochée.</td></tr>{% endfor %}
+    {% for l in corePrs %}{% set p = l.item %}
+        <tr>
+            <td>{% include 'core_proposal/_item.html.twig' with {p: p} %}</td>
+            <td>{{ p.title }}</td>
+            <td>{% for n in p.refs %}{% if cited[n] is defined %}<a href="{{ path('core_proposal_show', {number: n}) }}" title="{{ cited[n].title }}">#{{ n }}</a>{% else %}#{{ n }}{% endif %} {% else %}—{% endfor %}</td>
+            <td>{{ p.state == 'open' ? 'ouverte' : 'fermée sans merge' }}</td>
+            <td>{{ p.createdAt|date('Y-m-d') }}</td>
+            <td>{% if l.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn">auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td>
+        </tr>
+    {% else %}<tr><td colspan="6" class="muted">Aucune PR reliée.</td></tr>{% endfor %}
     </tbody>
 </table>
+
+<h2>Demandée dans les tickets du cœur</h2>
+<table>
+    <thead><tr><th>Ticket</th><th>Titre</th><th class="num">👍</th><th>État</th><th>Créé</th><th>Établi par</th></tr></thead>
+    <tbody>
+    {% for l in coreIssues %}{% set p = l.item %}
+        <tr>
+            <td>{% include 'core_proposal/_item.html.twig' with {p: p} %}</td>
+            <td>{{ p.title }}</td>
+            <td class="num">{{ p.thumbsUp }}</td>
+            <td>{{ p.state == 'open' ? 'ouvert' : 'fermé' }}</td>
+            <td>{{ p.createdAt|date('Y-m-d') }}</td>
+            <td>{% if l.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn">auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td>
+        </tr>
+    {% else %}<tr><td colspan="6" class="muted">Aucun ticket relié.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+{% if proposals %}
+<h2>Peut-être liées (rapprochement par le titre, à vérifier)</h2>
+<table>
+    <thead><tr><th>#</th><th>Titre</th><th>État</th><th>Créé</th></tr></thead>
+    <tbody>
+    {% for row in proposals %}{% set p = row.proposal %}
+        <tr><td>{% include 'core_proposal/_item.html.twig' with {p: p} %}</td><td>{{ p.title }}{% if p.featureLike %} <span class="tag">nouveauté</span>{% endif %}</td><td>{{ p.state == 'open' ? 'ouvert' : 'fermé' }}</td><td>{{ p.createdAt|date('Y-m-d') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
 {% endif %}
 {% endblock %}

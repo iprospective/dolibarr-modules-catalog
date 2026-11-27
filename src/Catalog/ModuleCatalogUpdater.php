@@ -115,6 +115,7 @@ final class ModuleCatalogUpdater
             if (null === $item['catalog_ref']) {
                 // module-local feature: the manifest is authoritative for its texts
                 $feature->setSourceModule($module)
+                    ->setOrigin(Feature::ORIGIN_MANIFEST)
                     ->setLabelFr($item['label_fr'])
                     ->setLabelEn($item['label_en'])
                     ->setDescription($item['summary']);

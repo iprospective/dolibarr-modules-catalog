@@ -14,9 +14,15 @@ class CoreProposalRepository extends ServiceEntityRepository
         parent::__construct($registry, CoreProposal::class);
     }
 
-    public function searchQuery(?string $query, ?string $state, bool $featuresOnly): \Doctrine\ORM\QueryBuilder
+    public function searchQuery(?string $query, ?string $state, bool $featuresOnly, ?string $kind = null, bool $linkedOnly = false): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('p')->orderBy('p.createdAt', 'DESC')->addOrderBy('p.number', 'DESC');
+        if (null !== $kind && '' !== $kind) {
+            $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
+        }
+        if ($linkedOnly) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\FeatureCoreLink l WHERE l.item = p)');
+        }
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(p.title) LIKE :q')->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
         }
@@ -66,9 +72,57 @@ class CoreProposalRepository extends ServiceEntityRepository
         return array_slice($out, 0, $limit);
     }
 
-    public function countBy(?string $state, bool $featuresOnly): int
+    /** @return array<int, CoreProposal> items of the given numbers, indexed by number */
+    public function byNumbers(array $numbers, string $repository = 'Dolibarr/dolibarr'): array
+    {
+        if ([] === $numbers) {
+            return [];
+        }
+        $out = [];
+        foreach ($this->findBy(['repository' => $repository, 'number' => array_values(array_unique($numbers))]) as $p) {
+            $out[$p->getNumber()] = $p;
+        }
+
+        return $out;
+    }
+
+    /** @return CoreProposal[] items whose title or body cite this one */
+    public function citing(CoreProposal $item): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $ids = $conn->fetchFirstColumn('SELECT id FROM core_proposal WHERE repository = ? AND refs::jsonb @> ?::jsonb', [$item->getRepository(), json_encode([$item->getNumber()])]);
+
+        return [] === $ids ? [] : $this->findBy(['id' => $ids], ['number' => 'DESC']);
+    }
+
+    /**
+     * Feature links of a set of items, indexed by item id.
+     *
+     * @return array<int, list<\App\Entity\FeatureCoreLink>>
+     */
+    public function featureLinks(array $items): array
+    {
+        if ([] === $items) {
+            return [];
+        }
+        $out = [];
+        $links = $this->getEntityManager()->createQueryBuilder()->select('l', 'f')
+            ->from(\App\Entity\FeatureCoreLink::class, 'l')->join('l.feature', 'f')
+            ->where('l.item IN (:items)')->setParameter('items', $items)
+            ->orderBy('l.confidence', 'DESC')->getQuery()->getResult();
+        foreach ($links as $l) {
+            $out[$l->getItem()->getId()][] = $l;
+        }
+
+        return $out;
+    }
+
+    public function countBy(?string $state, bool $featuresOnly, ?string $kind = null): int
     {
         $qb = $this->createQueryBuilder('p')->select('COUNT(p.id)');
+        if (null !== $kind) {
+            $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
+        }
         if (null !== $state && '' !== $state) {
             $qb->andWhere('p.state = :state')->setParameter('state', $state);
         }

@@ -8,8 +8,10 @@
     <input type="search" name="q" value="{{ q }}" placeholder="Référence ou libellé…" aria-label="Recherche">
     <select name="kind" aria-label="Type">
         <option value="all" {{ kind == 'all' ? 'selected' }}>Toutes</option>
-        <option value="catalog" {{ kind == 'catalog' ? 'selected' }}>Référentiel</option>
-        <option value="local" {{ kind == 'local' ? 'selected' }}>Propres à un module (non rattachées)</option>
+        <option value="catalog" {{ kind == 'catalog' ? 'selected' }}>Référentiel (curé)</option>
+        <option value="local" {{ kind == 'local' ? 'selected' }}>Propres à un module (non regroupées)</option>
+        <option value="extracted" {{ kind == 'extracted' ? 'selected' }}>… extraites des descriptions</option>
+        <option value="manifest" {{ kind == 'manifest' ? 'selected' }}>… déclarées par le module (features.yml)</option>
     </select>
     <select name="domain" aria-label="Domaine">
         <option value="">Tous les domaines</option>
@@ -27,7 +29,7 @@
             <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span></td>
             <td>{{ f.domain ?? '—' }}</td>
             <td>{{ f.importance ? f.importance ~ '/5' : '—' }}</td>
-            <td>{% if f.local %}<span class="tag warn">module {{ f.sourceModule.name }}</span>{% else %}<span class="tag">référentiel</span>{% endif %}</td>
+            <td>{% if f.local %}<span class="tag warn" title="{{ f.extracted ? 'extraite de la description du module' : 'déclarée par le module (features.yml)' }}">{{ f.extracted ? 'extraite' : 'déclarée' }}</span> <a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}<span class="tag">référentiel</span>{% endif %}</td>
             <td class="num">{% if f.coverages|length == 0 and not f.local %}<span class="tag warn" title="aucun module connu">0</span>{% else %}{{ f.coverages|length }}{% endif %}</td>
         </tr>
     {% else %}<tr><td colspan="5" class="muted">Aucune fonctionnalité.</td></tr>{% endfor %}

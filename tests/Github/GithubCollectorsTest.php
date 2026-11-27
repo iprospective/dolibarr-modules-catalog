@@ -131,8 +131,8 @@ final class GithubCollectorsTest extends DatabaseTestCase
         }));
 
         $display = $this->exec('app:collect:core-prs', ['--since' => '2020-01-01', '--until' => '2024-12-31']);
-        self::assertMatchesRegularExpression('/Total non mergées\s+4/', $display);
-        self::assertMatchesRegularExpression('/dont nouvelles fonctionnalités\s+3/', $display);
+        self::assertMatchesRegularExpression('/Total \(pr\)\s+4/', $display);
+        self::assertMatchesRegularExpression('/dont nouvelles fonctionnalités \/ demandes\s+3/', $display);
 
         $searches = array_filter($this->queries, static fn ($q) => str_contains($q, 'is:unmerged'));
         self::assertContains('repo:Dolibarr/dolibarr is:pr is:closed is:unmerged created:2020-01-01..2022-07-02', $searches, 'period split in two halves');
@@ -179,5 +179,46 @@ final class GithubCollectorsTest extends DatabaseTestCase
         self::assertCount(1, $sleeps);
         self::assertGreaterThan(25, $sleeps[0]);
         self::assertLessThanOrEqual(31, $sleeps[0]);
+    }
+
+    public function testRefsAreExtractedFromTitleAndBody(): void
+    {
+        self::assertSame([42773, 1200], CoreProposal::extractRefs('NEW #42773 Duplicates (see https://github.com/Dolibarr/dolibarr/issues/1200, and #42775 itself)', 42775));
+        self::assertSame([], CoreProposal::extractRefs('Version 18.0.2 is #1 in color #fff and issue#12'), 'short numbers and anchors ignored');
+        self::assertSame([3456], CoreProposal::extractRefs('Fix https://github.com/Dolibarr/dolibarr/pull/3456'));
+    }
+
+    public function testIssuesAreCollectedWithBodyRefsAndReactions(): void
+    {
+        self::bootKernel();
+        $this->resetSchema();
+        static::getContainer()->set(GithubClient::class, $this->githubClient(function (string $url, array $q) {
+            $issue = str_contains($q['q'], 'is:issue');
+            self::assertTrue($issue, 'issues are searched with is:issue');
+            if ('1' === ($q['per_page'] ?? '')) {
+                return new MockResponse(json_encode(['total_count' => 1, 'items' => []]));
+            }
+            $open = str_contains($q['q'], 'is:open');
+
+            return new MockResponse(json_encode(['total_count' => 1, 'items' => [[
+                'number' => $open ? 500 : 501, 'title' => 'Feature request: lot expiry alerts', 'user' => ['login' => 'u'],
+                'labels' => [['name' => 'Feature request']], 'comments' => 1, 'created_at' => '2024-01-01T00:00:00Z',
+                'closed_at' => $open ? null : '2024-02-01T00:00:00Z', 'html_url' => 'https://github.example/i/500',
+                'body' => "We need:\n- expiry dates on lots\n- alerts\nSee #499", 'reactions' => ['+1' => 7],
+            ]]]));
+        }));
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:collect:core-prs'));
+        $tester->execute(['--kind' => 'issue', '--since' => '2024-01-01', '--until' => '2024-12-31']);
+        $tester->assertCommandIsSuccessful();
+        self::assertMatchesRegularExpression('/Total \(issue\)\s+2/', $tester->getDisplay());
+
+        $item = static::getContainer()->get(CoreProposalRepository::class)->findOneBy(['number' => 500]);
+        self::assertTrue($item->isIssue());
+        self::assertSame(CoreProposal::STATE_OPEN, $item->getState());
+        self::assertSame([499], $item->getRefs());
+        self::assertSame(7, $item->getThumbsUp());
+        self::assertStringContainsString('expiry dates on lots', $item->getBody());
+        self::assertTrue($item->isFeatureLike(), 'Feature request label');
+        self::assertSame(CoreProposal::STATE_CLOSED, static::getContainer()->get(CoreProposalRepository::class)->findOneBy(['number' => 501])->getState());
     }
 }

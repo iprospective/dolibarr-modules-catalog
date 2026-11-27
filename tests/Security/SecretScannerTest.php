@@ -107,6 +107,10 @@ final class SecretScannerTest extends TestCase
         file_put_contents($repo.'/class/pay.class.php', "<?php\n// payments\n\$key = '".self::stripeLive()."';\n");
         $git(['add', '-A']);
         $git(['commit', '-q', '-m', 'remove conf, add payments']);
+        // the same key copied into a second file: one more URL for the same secret
+        file_put_contents($repo.'/class/keys.php', "<?php\nreturn ['stripe' => '".self::stripeLive()."'];\n");
+        $git(['add', '-A']);
+        $git(['commit', '-q', '-m', 'keys']);
 
         $findings = (new GitSecretScanner())->scan('file://'.$repo);
         $byRule = array_column($findings, null, 'rule');
@@ -136,16 +140,25 @@ final class SecretScannerTest extends TestCase
             self::assertStringNotContainsString(self::dbPass(), $content, $file);
         }
         self::assertStringContainsString('Mot de passe de base Dolibarr', file_get_contents($dir.'/report.md'));
-        // one line per secret: masked value and full URL of the line in the commit, with the dates
-        $lines = array_values(array_filter(explode("\n", file_get_contents($dir.'/report.md')), static fn ($l) => str_starts_with($l, '- `')));
-        self::assertCount(2, $lines);
-        $conf = array_values(array_filter($lines, static fn ($l) => str_contains($l, 'conf.php#L3')))[0];
-        self::assertMatchesRegularExpression('#`Zq9!…Lx` \(14 car\.\) — file://\S+/blob/[0-9a-f]{40}/conf\.php\#L3 — ajouté le \d{4}-\d\d-\d\d — retiré le \d{4}-\d\d-\d\d \(commit [0-9a-f]{10}\)#u', $conf);
-        self::assertStringContainsString('**encore en ligne**', implode("\n", $lines));
+        // several lines per secret, one per URL: the header (masked value, state), each place it was
+        // added (URL of the line in the commit, date), and the commit that removed it
+        $report = file_get_contents($dir.'/report.md');
+        self::assertSame(2, preg_match_all('/^- `/m', $report));
+        self::assertMatchesRegularExpression('#^- `high` Mot de passe de base Dolibarr \(conf\.php\) — `Zq9!…Lx` \(14 car\.\) — retiré de la version actuelle#mu', $report);
+        self::assertMatchesRegularExpression('#^  - file://\S+/blob/[0-9a-f]{40}/conf\.php\#L3 — ajouté le \d{4}-\d\d-\d\d$#m', $report);
+        self::assertMatchesRegularExpression('#^  - retiré le \d{4}-\d\d-\d\d — file://\S+/commit/[0-9a-f]{40}$#m', $report);
+        self::assertMatchesRegularExpression('#^- `high` Clé secrète Stripe \(live\) — `sk_l…Qx` \(34 car\.\) — \*\*encore en ligne\*\*$#mu', $report);
+        self::assertMatchesRegularExpression('#^  - file://\S+/blob/[0-9a-f]{40}/class/pay\.class\.php\#L3 — ajouté le#m', $report);
+        self::assertMatchesRegularExpression('#^  - file://\S+/blob/[0-9a-f]{40}/class/keys\.php\#L2 — ajouté le#m', $report);
+
+        // the report can be rebuilt from the findings, without reading the repositories again
+        unlink($dir.'/report.md');
+        $tester->execute(['output' => $this->tmp.'/out', '--run' => 'test', '--report-only' => true]);
+        self::assertSame($report, file_get_contents($dir.'/report.md'));
 
         // a baseline (values shipped by Dolibarr itself) removes them from another run
         $tester->execute(['output' => $this->tmp.'/out', '--run' => 'base', '--url' => ['file://'.$repo], '--make-baseline' => $this->tmp.'/baseline.txt']);
-        self::assertCount(2, file($this->tmp.'/baseline.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+        self::assertCount(2, file($this->tmp.'/baseline.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES)); // one per secret, not per place
         self::assertStringNotContainsString(self::dbPass(), file_get_contents($this->tmp.'/baseline.txt'));
         $tester->execute(['output' => $this->tmp.'/out', '--run' => 'filtered', '--url' => ['file://'.$repo], '--baseline' => $this->tmp.'/baseline.txt']);
         self::assertFileDoesNotExist($this->tmp.'/out/filtered/findings.jsonl');

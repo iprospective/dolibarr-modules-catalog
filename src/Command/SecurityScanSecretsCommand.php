@@ -46,6 +46,7 @@ final class SecurityScanSecretsCommand extends Command
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Nombre maximal de dépôts')
             ->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Délai maximal par dépôt (secondes)', '600')
             ->addOption('baseline', null, InputOption::VALUE_REQUIRED, 'Fichier d\'empreintes à écarter : valeurs livrées par Dolibarr lui-même (clé de démo, exemples…), présentes dans toutes ses copies')
+            ->addOption('report-only', null, InputOption::VALUE_NONE, 'Ne rien lire : refaire report.md et editors.csv depuis findings.jsonl du passage (--run)')
             ->addOption('make-baseline', null, InputOption::VALUE_REQUIRED, 'Écrire dans ce fichier les empreintes trouvées (passer --url sur le dépôt officiel Dolibarr)');
     }
 
@@ -63,6 +64,12 @@ final class SecurityScanSecretsCommand extends Command
         chmod($dir, 0700);
         umask(0077);
 
+        if ($input->getOption('report-only')) {
+            [$secrets, $editors] = $this->report($dir);
+            $io->success(sprintf('Rapport refait : %s/report.md (%d secret(s), %d éditeur(s)).', $dir, $secrets, $editors));
+
+            return Command::SUCCESS;
+        }
         $repos = $this->repositories($input->getOption('url'));
         if (null !== $only = $input->getOption('only')) {
             $repos = array_filter($repos, static fn (string $url) => str_contains($url, $only), ARRAY_FILTER_USE_KEY);
@@ -197,7 +204,7 @@ final class SecurityScanSecretsCommand extends Command
             // one line per secret: the full URL of the line in the commit that added it, the masked value, the dates
             usort($rows, static fn ($a, $b) => [$b['inHead'], 'high' === $b['confidence'], $b['date']] <=> [$a['inHead'], 'high' === $a['confidence'], $a['date']]);
             foreach ($rows as $r) {
-                $md[] = '- '.self::line($r);
+                array_push($md, ...self::block($r));
             }
             $md[] = '';
             $dates = array_map(static fn ($r) => substr((string) $r['date'], 0, 10), $rows);
@@ -209,15 +216,32 @@ final class SecurityScanSecretsCommand extends Command
         return [array_sum(array_map('count', $byEditor)), count($byEditor)];
     }
 
-    /** "`high` Mot de passe … `Dino…3#` (13 car.) — https://… — ajouté le 2022-03-01 (auteur 2022-02-28) — **encore en ligne**" */
-    public static function line(array $r): string
+    /**
+     * Several lines per secret, one per URL:
+     *   - `high` Mot de passe … — `Dino…3#` (13 car.) — **encore en ligne**
+     *     - https://github.com/o/r/blob/<commit>/conf/conf.php#L20 — ajouté le 2022-03-01 (auteur 2022-02-28)
+     *     - retiré le 2023-01-05 — https://github.com/o/r/commit/<commit>
+     *
+     * @return list<string>
+     */
+    public static function block(array $r): array
     {
         $day = static fn (?string $iso) => null === $iso || '' === $iso ? '?' : substr($iso, 0, 10);
-        $added = 'ajouté le '.$day($r['date']).(isset($r['authorDate']) && '' !== $r['authorDate'] && $day($r['authorDate']) !== $day($r['date']) ? ' (auteur '.$day($r['authorDate']).')' : '');
-        $state = $r['inHead'] ? '**encore en ligne**'
-            : (null !== ($r['removedDate'] ?? null) ? 'retiré le '.$day($r['removedDate']).' (commit '.substr((string) $r['removedCommit'], 0, 10).'), toujours lisible dans l\'historique' : 'absent de la version actuelle, toujours lisible dans l\'historique');
+        $state = $r['inHead'] ? '**encore en ligne**' : 'retiré de la version actuelle, toujours lisible dans l\'historique';
+        $lines = [sprintf('- `%s` %s — `%s` (%d car.) — %s', $r['confidence'], $r['label'], $r['masked'], $r['length'], $state)];
+        $locations = $r['locations'] ?? [['path' => $r['path'], 'line' => $r['line'], 'commit' => $r['commit'], 'date' => $r['date'], 'authorDate' => $r['authorDate'] ?? null]];
+        foreach ($locations as $l) {
+            $author = isset($l['authorDate']) && '' !== $l['authorDate'] && $day($l['authorDate']) !== $day($l['date']) ? ' (auteur '.$day($l['authorDate']).')' : '';
+            $lines[] = sprintf('  - %s/blob/%s/%s#L%d — ajouté le %s%s', $r['web'], $l['commit'], $l['path'], $l['line'], $day($l['date']), $author);
+        }
+        if (($r['occurrences'] ?? 1) > count($locations)) {
+            $lines[] = sprintf('  - … et %d autre(s) ajout(s)', $r['occurrences'] - count($locations));
+        }
+        if (!$r['inHead'] && null !== ($r['removedCommit'] ?? null)) {
+            $lines[] = sprintf('  - retiré le %s — %s/commit/%s', $day($r['removedDate']), $r['web'], $r['removedCommit']);
+        }
 
-        return sprintf('`%s` %s `%s` (%d car.) — %s — %s — %s', $r['confidence'], $r['label'], $r['masked'], $r['length'], $r['link'], $added, $state);
+        return $lines;
     }
 
     private static function webUrl(string $cloneUrl): string

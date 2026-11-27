@@ -27,7 +27,7 @@ Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agen
 | Dolistore (`app:collect:dolistore`) | 14:02 → 14:36 (reprise après plantage) | 2 157 fiches |
 | PR non mergées du cœur (`app:collect:core-prs`) | après-midi | 5 821 |
 | Tickets du cœur (`app:collect:core-prs --kind=issue`) | après-midi | 11 035 |
-| PR mergées du cœur (`app:collect:core-prs --merged`) | en cours au moment de l'écriture | 26 166 attendues |
+| PR mergées du cœur (`app:collect:core-prs --merged`) | après-midi → 15:45 | 26 168 (6 069 nouveautés ou demandes, toutes PR confondues) |
 | Intervenants (`app:collect:contributors`) | soir | 641 dépôts, 4 272 personnes |
 
 Agents (Sonnet 5.5) : classement des modules (6 lots), fiches éditeurs (6), liens PR/tickets ↔ fonctionnalités (22), extraction des fonctionnalités des modules (18), regroupement en classes (14).
@@ -68,7 +68,7 @@ bin/console app:features:block-export <dir>  ; bin/console app:features:group-im
 
 bin/console app:compute:similarity
 bin/console app:snapshot:export /zfs/workspaces/dolibarr/data/doli-modules-catalog/snapshots
-pg_dump -Fc -d <base> -f /zfs/workspaces/dolibarr/data/doli-modules-catalog/db/doli_modules_catalog_$(date +%F_%H%M).dump
+pg_dump -Fc -d <base> -f /zfs/workspaces/dolibarr/data/doli-modules-catalog/db/doli_modules_catalog_$(date -u +%F_%H%M).dump
 ```
 
 Règle : **après chaque passage (collecte ou agents), un instantané + un dump**, et copier le dossier de travail des agents dans `agents/<date>/<étape>/` avant de le quitter.

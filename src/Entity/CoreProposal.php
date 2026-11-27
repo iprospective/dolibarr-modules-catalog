@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: CoreProposalRepository::class)]
 #[ORM\Index(columns: ['feature_like'])]
+#[ORM\Index(columns: ['author_login', 'kind', 'state'])]
 #[ORM\UniqueConstraint(columns: ['repository', 'number'])]
 class CoreProposal
 {

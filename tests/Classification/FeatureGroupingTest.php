@@ -63,6 +63,7 @@ final class FeatureGroupingTest extends DatabaseTestCase
                 'relations' => [
                     ['from' => 0, 'to' => 1, 'type' => 'alternative_to', 'confidence' => 0.8],
                     ['from' => 0, 'to' => 1, 'type' => 'overlaps', 'confidence' => 0.2],
+                    ['from' => 1, 'to' => 0, 'type' => 'overlaps', 'confidence' => 0.9],
                 ],
             ]]));
             $import = new CommandTester($app->find('app:features:group-import'));
@@ -72,7 +73,7 @@ final class FeatureGroupingTest extends DatabaseTestCase
             self::assertMatchesRegularExpression('/nouvelles fonctionnalités regroupées\s+1/', $display);
             self::assertMatchesRegularExpression('/Formulations rattachées à une classe\s+2/', $display);
             self::assertMatchesRegularExpression('#en double\s+0 / 1#', $display, 'a ref listed twice is kept in its first class only');
-            self::assertMatchesRegularExpression('/Relations ajoutées entre classes\s+1/', $display);
+            self::assertMatchesRegularExpression('/Relations ajoutées entre classes\s+2/', $display);
 
             $em->clear();
             $dark = $features->findOneByRef('g.dark_theme');
@@ -108,6 +109,7 @@ final class FeatureGroupingTest extends DatabaseTestCase
         self::assertSelectorTextContains('body', 'Formulations regroupées dans cette classe');
         self::assertSelectorTextContains('body', 'Mode sombre de l\'interface');
         self::assertSelectorTextContains('body', 'Darkb'); // module implementing the class through its member
+        self::assertSelectorTextContains('body', 'Recoupe'); // regression: the overlaps relation crashed the page
         $client->request('GET', '/features/x.darkb.dark');
         self::assertSelectorTextContains('body', 'Formulation regroupée dans la classe');
         self::assertSelectorTextContains('body', 'Fonctionnalités proches (similarité textuelle)');

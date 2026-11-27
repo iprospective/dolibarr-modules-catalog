@@ -48,9 +48,9 @@
 {% endif %}
 
 <h2>Contexte — liens avec les autres fonctionnalités</h2>
-{% set out = {includes: [], depends_on: [], alternative_to: []} %}
+{% set out = {includes: [], depends_on: [], alternative_to: [], overlaps: []} %}
 {% for l in feature.links %}{% set out = out|merge({(l.type.value): out[l.type.value]|merge([l.target])}) %}{% endfor %}
-{% set inc = {includes: [], depends_on: [], alternative_to: []} %}
+{% set inc = {includes: [], depends_on: [], alternative_to: [], overlaps: []} %}
 {% for l in incoming %}{% set inc = inc|merge({(l.type.value): inc[l.type.value]|merge([l.source])}) %}{% endfor %}
 <table>
     <tbody>
@@ -59,6 +59,7 @@
         <tr><th>Dépend de</th><td>{% for f in out.depends_on %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
         <tr><th>Nécessaire à</th><td>{% for f in inc.depends_on %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
         <tr><th>Alternatives</th><td>{% for f in out.alternative_to|merge(inc.alternative_to) %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+        <tr><th>Recoupe</th><td>{% for f in out.overlaps|merge(inc.overlaps) %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
         <tr><th>Même domaine</th><td>{% for f in siblings %}{{ _self.flink(f) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
     </tbody>
 </table>

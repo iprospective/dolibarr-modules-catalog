@@ -69,8 +69,15 @@ final class SearchAndPeopleTest extends DatabaseTestCase
         self::assertSelectorTextContains('body', 'Kanban projets'); // most demanded without module
 
         // "who worked on": two features, any / all
-        $client->request('GET', '/who?q=sombre');
-        self::assertSelectorTextContains('body', '+ ajouter');
+        $crawler = $client->request('GET', '/who?q=sombre');
+        self::assertSelectorTextContains('dialog#suggestions', '+ ajouter', 'suggestions are shown in a modal');
+        $add = $crawler->filter('dialog#suggestions a.add')->first()->attr('href');
+        self::assertStringNotContainsString('q=', $add, 'adding a feature clears the search (the modal goes away)');
+        self::assertStringEndsWith('#resultats', $add, 'and jumps to the results');
+        $client->request('GET', $add);
+        self::assertSelectorNotExists('dialog#suggestions');
+        self::assertSelectorExists('#resultats');
+        self::assertInputValueSame('q', '');
         $client->request('GET', '/who?features[]=g.dark_theme&features[]=g.sms&mode=any');
         self::assertResponseIsSuccessful();
         $body = $client->getCrawler()->filter('body')->text();

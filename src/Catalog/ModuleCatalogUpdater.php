@@ -55,10 +55,20 @@ final class ModuleCatalogUpdater
             return ['module' => $module, 'created' => false, 'skipped' => true];
         }
         $created = null === $module;
+        $fork = !empty($extraPayload['fork']);
         if ($created) {
             $module = new Module($key, $data->className, $data->name);
             $this->em->persist($module);
             $this->pendingModules[$key] = $module;
+            $module->setForkOnly($fork);
+        } elseif ($fork) {
+            // a fork of a known module: one more source, the module itself (publisher, version,
+            // description…) stays as its original describes it
+            $this->recordSource($module, $sourceType, $reference, $data->toArray() + $extraPayload);
+
+            return ['module' => $module, 'created' => false, 'skipped' => false];
+        } elseif ($module->isForkOnly()) {
+            $module->setForkOnly(false); // the original repository is now read: it describes the module
         }
 
         $module->setClassName($data->className)
@@ -84,20 +94,23 @@ final class ModuleCatalogUpdater
 
         $this->replaceDependencies($module, $data);
 
-        $source = null;
-        foreach ($module->getSources() as $existing) {
-            if ($existing->getType() === $sourceType && $existing->getReference() === $reference) {
-                $source = $existing;
-                break;
-            }
-        }
-        if (null === $source) {
-            $source = new ModuleSource($module, $sourceType, $reference);
-            $module->addSource($source);
-        }
-        $source->record($data->toArray() + $extraPayload);
+        $this->recordSource($module, $sourceType, $reference, $data->toArray() + $extraPayload);
 
         return ['module' => $module, 'created' => $created, 'skipped' => false];
+    }
+
+    private function recordSource(Module $module, SourceType $sourceType, string $reference, array $payload): void
+    {
+        foreach ($module->getSources() as $existing) {
+            if ($existing->getType() === $sourceType && $existing->getReference() === $reference) {
+                $existing->record($payload);
+
+                return;
+            }
+        }
+        $source = new ModuleSource($module, $sourceType, $reference);
+        $module->addSource($source);
+        $source->record($payload);
     }
 
     /**

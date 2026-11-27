@@ -85,7 +85,7 @@ final class GithubCollectorsTest extends DatabaseTestCase
         });
 
         $display = $this->exec('app:collect:github', ['--query' => ['topic:dolibarr-module']]);
-        self::assertStringContainsString('2 dépôt(s) retenu(s) ; écartés : 1 fork(s), 1 trop gros, 1 copie(s) de Dolibarr.', $display);
+        self::assertStringContainsString('2 dépôt(s) retenu(s) ; écartés : 1 fork(s), 1 trop gros, 1 copie(s) de Dolibarr', $display);
         self::assertMatchesRegularExpression('/Modules créés\s+1/', $display);
         self::assertMatchesRegularExpression('/Copies de modules du cœur ignorées\s+1/', $display);
         self::assertMatchesRegularExpression('/Fonctionnalités importées \(features.yml\)\s+3/', $display);
@@ -220,5 +220,98 @@ final class GithubCollectorsTest extends DatabaseTestCase
         self::assertStringContainsString('expiry dates on lots', $item->getBody());
         self::assertTrue($item->isFeatureLike(), 'Feature request label');
         self::assertSame(CoreProposal::STATE_CLOSED, static::getContainer()->get(CoreProposalRepository::class)->findOneBy(['number' => 501])->getState());
+    }
+
+    public function testSearchIsSplitByDateBeyondTheThousandResultsLimit(): void
+    {
+        // 2 600 repositories over 2020: one query would return only the first 1000
+        $all = [];
+        for ($i = 0; $i < 2600; ++$i) {
+            $all[] = ['full_name' => 'o/r'.$i, 'created' => (new \DateTimeImmutable('2020-01-01'))->modify('+'.($i % 366).' days')->format('Y-m-d')];
+        }
+        $client = $this->githubClient(static function (string $url, array $q) use ($all) {
+            preg_match('/created:(\S+)\.\.(\S+)/', $q['q'], $m);
+            $in = array_values(array_filter($all, static fn ($r) => $r['created'] >= $m[1] && $r['created'] <= $m[2]));
+            $page = (int) ($q['page'] ?? 1);
+            $per = (int) $q['per_page'];
+            $visible = array_slice($in, 0, 1000); // the API never goes beyond 1000
+
+            return new MockResponse(json_encode(['total_count' => count($in), 'items' => array_slice($visible, ($page - 1) * $per, $per)]));
+        });
+        $truncated = [];
+        $names = [];
+        foreach ($client->searchComplete('repositories', 'dolibarr in:name', new \DateTimeImmutable('2020-01-01'), new \DateTimeImmutable('2020-12-31'), $truncated) as $repo) {
+            $names[$repo['full_name']] = true;
+        }
+        self::assertCount(2600, $names, 'every repository, not the first 1000');
+        self::assertSame([], $truncated);
+    }
+
+    public function testForksWithOwnCommitsAreTaggedSourcesAndNeverRewriteTheModule(): void
+    {
+        self::bootKernel();
+        $this->resetSchema();
+        $acme = (string) file_get_contents(self::FIXTURES.'/acmestock/core/modules/modAcmeStock.class.php');
+        $base = static fn (string $full, array $extra = []) => $extra + [
+            'full_name' => $full, 'name' => explode('/', $full)[1], 'html_url' => 'https://github.example/'.$full,
+            'clone_url' => 'https://github.example/'.$full.'.git', 'fork' => false, 'archived' => false, 'size' => 100,
+            'stargazers_count' => 0, 'created_at' => '2024-01-01T00:00:00Z', 'pushed_at' => '2025-06-01T00:00:00Z',
+            'license' => null, 'owner' => ['login' => explode('/', $full)[0]], 'description' => null, 'topics' => [],
+        ];
+        $forks = [
+            $base('coop/acmestock', ['fork' => true]),                                                 // own commits
+            $base('copier/acmestock', ['fork' => true, 'pushed_at' => '2024-01-01T00:10:00Z']),         // a mere copy
+            $base('other/acmestock-plus', ['fork' => true]),                                           // class renamed
+        ];
+        static::getContainer()->set(GithubClient::class, $this->githubClient(static function (string $url) use ($base, $forks) {
+            if (str_contains($url, '/repos/acme/acmestock/forks')) {
+                return new MockResponse(json_encode($forks));
+            }
+            if (str_contains($url, '/users/acme/repos')) {
+                return new MockResponse(json_encode([$base('acme/acmestock'), $base('acme/einvoicing')]));  // no "dolibarr" in its name
+            }
+
+            return new MockResponse(json_encode(['total_count' => 1, 'items' => [$base('acme/acmestock')]]));
+        }));
+        static::getContainer()->set(RepositoryFetcher::class, new class($acme) implements RepositoryFetcher {
+            public array $fetched = [];
+
+            public function __construct(private string $acme) {}
+
+            public function fetchDescriptors(string $cloneUrl): array
+            {
+                $this->fetched[] = $cloneUrl;
+                $item = static fn (string $code) => [['path' => 'core/modules/x.class.php', 'descriptor' => $code, 'manifest' => null]];
+
+                return match (true) {
+                    str_ends_with($cloneUrl, 'acme/acmestock.git') => $item($this->acme),
+                    str_ends_with($cloneUrl, 'acme/einvoicing.git') => $item('<?php class modEInvoicing extends DolibarrModules { function __construct($db) { $this->numero = 450000; $this->editor_name = "Acme"; $this->version = "1.0"; } }'),
+                    // the fork changed the description and the publisher: it must not overwrite the original
+                    str_ends_with($cloneUrl, 'coop/acmestock.git') => $item(str_replace('class modAcmeStock', 'class modAcmeStock', preg_replace('/\$this->editor_name\s*=\s*[^;]+;/', '$this->editor_name = "Coop";', $this->acme))),
+                    str_ends_with($cloneUrl, 'other/acmestock-plus.git') => $item('<?php class modAcmeStockPlus extends DolibarrModules { function __construct($db) { $this->editor_name = "Acme"; $this->version = "2.0"; } }'),
+                    default => throw new \RuntimeException('should not be fetched: '.$cloneUrl),
+                };
+            }
+        });
+
+        $display = $this->exec('app:collect:github', ['--query' => ['topic:dolibarr-module'], '--owners' => true, '--forks' => true]);
+        self::assertStringContainsString('1 dépôt(s) de plus chez ces comptes', $display);
+        self::assertStringContainsString('2 fork(s) avec des commits propres', $display);
+
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $modules = static::getContainer()->get(ModuleRepository::class);
+        self::assertNotNull($modules->findOneByKey('einvoicing'), 'found through the account of a publisher');
+
+        $stock = $modules->findOneByKey('acmestock');
+        self::assertNotSame('Coop', $stock->getEditorName(), 'a fork never rewrites the module');
+        self::assertFalse($stock->isForkOnly());
+        $forkSources = array_values(array_filter($stock->getSources()->toArray(), static fn ($s) => $s->isFork()));
+        self::assertCount(1, $forkSources);
+        self::assertSame('acme/acmestock', $forkSources[0]->getForkParent());
+        self::assertStringContainsString('(fork)', $forkSources[0]->getLabel());
+
+        $plus = $modules->findOneByKey('acmestockplus');
+        self::assertTrue($plus->isForkOnly(), 'known only through a fork: listed, not counted for the editor');
     }
 }

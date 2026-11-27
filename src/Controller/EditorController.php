@@ -49,6 +49,7 @@ final class EditorController extends AbstractController
             'editor' => $editor,
             'stats' => $this->editors->stats($editor),
             'contributors' => $this->people->forEditor($editor),
+            'forks' => $this->editors->forks($editor),
             'pager' => Pagination::fromRequest($request)->query($qb, true),
         ]);
     }

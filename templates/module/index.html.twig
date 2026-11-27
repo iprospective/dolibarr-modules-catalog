@@ -35,7 +35,7 @@
     <tr class="filter-row">
         {{ t.text(state, 'name', 'nom…') }}
         {{ t.text(state, 'numero', 'n° ou a-b') }}
-        {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places', local: 'Dépôts locaux'}) }}
+        {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places', local: 'Dépôts locaux', fork: 'avec des forks', fork_only: 'connus par un fork seulement'}) }}
         {{ t.text(state, 'editor', 'éditeur…') }}
         {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}
         {{ t.select(state, 'category', cats) }}
@@ -50,7 +50,7 @@
     {% for m in pager.items %}
         {% set rel = m.latestRelease %}
         <tr>
-            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span></td>
+            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span>{% if m.forkOnly %} <span class="tag warn" title="Connu seulement par un fork GitHub : pas compté parmi les modules de l'éditeur">fork</span>{% endif %}</td>
             <td class="num">{{ m.numero ?? '—' }}</td>
             <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
             <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>

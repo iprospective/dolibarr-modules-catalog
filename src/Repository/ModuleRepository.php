@@ -32,7 +32,13 @@ class ModuleRepository extends ServiceEntityRepository
     public function searchQuery(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null, ?string $source = null): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('m')->orderBy('m.name', 'ASC')->addOrderBy('m.id', 'ASC');
-        if (null !== $source && null !== ($type = \App\Enum\SourceType::tryFrom($source))) {
+        if ('fork_only' === $source) {
+            $qb->andWhere('m.forkOnly = true');
+        } elseif ('fork' === $source) {
+            // payload is a json column: read it in SQL (no LIKE / comparison on json in PostgreSQL)
+            $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn("SELECT DISTINCT module_id FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE");
+            $qb->andWhere('m.id IN (:forkIds)')->setParameter('forkIds', [] === $ids ? [0] : array_map('intval', $ids));
+        } elseif (null !== $source && null !== ($type = \App\Enum\SourceType::tryFrom($source))) {
             $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\ModuleSource src WHERE src.module = m AND src.type = :srcType)')->setParameter('srcType', $type);
         }
         if (null !== $query && '' !== trim($query)) {

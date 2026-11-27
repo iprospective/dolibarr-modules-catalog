@@ -92,6 +92,12 @@ class ModuleSource
     /** @return bool true when the payload changed */
     public function record(array $payload): bool
     {
+        // a payload is stored as json: never let one badly encoded string of a third-party page break a whole collection
+        array_walk_recursive($payload, static function (&$v): void {
+            if (is_string($v) && !mb_check_encoding($v, 'UTF-8')) {
+                $v = mb_convert_encoding($v, 'UTF-8', 'Windows-1252');
+            }
+        });
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
         $changed = $hash !== $this->payloadHash;
         $this->payload = $payload;

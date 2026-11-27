@@ -238,53 +238,68 @@ final class CollectGithubCommand extends Command
                 }
                 continue;
             }
-            ++$stats[[] === $found ? 'repos_without' : 'repos_with_modules'];
-            $meta = [
-                'repository' => $name,
-                'html_url' => $repo['html_url'] ?? null,
-                'owner' => $repo['owner']['login'] ?? null,
-                'stars' => $repo['stargazers_count'] ?? 0,
-                'pushed_at' => $repo['pushed_at'] ?? null,
-                'archived' => (bool) ($repo['archived'] ?? false),
-                'license' => $repo['license']['spdx_id'] ?? null,
-                'topics' => $repo['topics'] ?? [],
-                'repo_description' => $repo['description'] ?? null,
-            ];
-            if (!empty($repo['fork'])) {
-                $meta['fork'] = true;
-                $meta['fork_parent'] = $repo['fork_parent'] ?? ($repo['parent']['full_name'] ?? null);
+            try {
+                $this->readRepository($name, $repo, $found, $stats);
+            } catch (\Throwable $e) {
+                // one repository must never stop the collection; a database error closes the
+                // entity manager, and then nothing more can be written: stop there
+                if (!$this->em->isOpen()) {
+                    throw $e;
+                }
+                ++$stats['errors'];
+                $io->warning(sprintf('%s : %s', $name, $e->getMessage()));
             }
-            foreach ($found as $item) {
-                $data = $this->parser->parseCode($item['descriptor']);
-                if (null === $data) {
-                    continue;
-                }
-                $result = $this->updater->upsertDescriptor($data, SourceType::Github, $repo['html_url'].'#'.$item['path'], false, $meta);
-                if ($result['skipped']) {
-                    ++$stats['core_ignored'];
-                    continue;
-                }
-                if (!empty($meta['fork'])) {
-                    ++$stats['forks'];
-                }
-                ++$stats[$result['created'] ? 'created' : 'updated'];
-                $module = $result['module'];
-                if (!empty($meta['fork']) && !$result['created']) {
-                    continue; // a fork never rewrites the module described by its original
-                }
-                $module->setUrl($module->getUrl() ?? $repo['html_url']);
-                if (null === $module->getLicense() && null !== $meta['license'] && 'NOASSERTION' !== $meta['license']) {
-                    $module->setLicense($meta['license']);
-                }
-                if (null === $module->getDescription() || !str_contains((string) $module->getDescription(), ' ')) {
-                    $module->setDescription($meta['repo_description'] ?? $module->getDescription());
-                }
-                if (null !== $item['manifest'] && null !== ($manifest = $this->manifestParser->parseString($item['manifest']))) {
-                    $stats['features'] += $this->updater->importManifest($module, $manifest, $repo['html_url'].'#'.$item['path']);
-                }
-            }
-            $this->updater->flush();
         }
         $io->progressFinish();
+    }
+
+    private function readRepository(string $name, array $repo, array $found, array &$stats): void
+    {
+        ++$stats[[] === $found ? 'repos_without' : 'repos_with_modules'];
+        $meta = [
+            'repository' => $name,
+            'html_url' => $repo['html_url'] ?? null,
+            'owner' => $repo['owner']['login'] ?? null,
+            'stars' => $repo['stargazers_count'] ?? 0,
+            'pushed_at' => $repo['pushed_at'] ?? null,
+            'archived' => (bool) ($repo['archived'] ?? false),
+            'license' => $repo['license']['spdx_id'] ?? null,
+            'topics' => $repo['topics'] ?? [],
+            'repo_description' => $repo['description'] ?? null,
+        ];
+        if (!empty($repo['fork'])) {
+            $meta['fork'] = true;
+            $meta['fork_parent'] = $repo['fork_parent'] ?? ($repo['parent']['full_name'] ?? null);
+        }
+        foreach ($found as $item) {
+            $data = $this->parser->parseCode($item['descriptor']);
+            if (null === $data) {
+                continue;
+            }
+            $result = $this->updater->upsertDescriptor($data, SourceType::Github, $repo['html_url'].'#'.$item['path'], false, $meta);
+            if ($result['skipped']) {
+                ++$stats['core_ignored'];
+                continue;
+            }
+            if (!empty($meta['fork'])) {
+                ++$stats['forks'];
+            }
+            ++$stats[$result['created'] ? 'created' : 'updated'];
+            $module = $result['module'];
+            if (!empty($meta['fork']) && !$result['created']) {
+                continue; // a fork never rewrites the module described by its original
+            }
+            $module->setUrl($module->getUrl() ?? $repo['html_url']);
+            if (null === $module->getLicense() && null !== $meta['license'] && 'NOASSERTION' !== $meta['license']) {
+                $module->setLicense($meta['license']);
+            }
+            if (null === $module->getDescription() || !str_contains((string) $module->getDescription(), ' ')) {
+                $module->setDescription($meta['repo_description'] ?? $module->getDescription());
+            }
+            if (null !== $item['manifest'] && null !== ($manifest = $this->manifestParser->parseString($item['manifest']))) {
+                $stats['features'] += $this->updater->importManifest($module, $manifest, $repo['html_url'].'#'.$item['path']);
+            }
+        }
+        $this->updater->flush();
     }
 }

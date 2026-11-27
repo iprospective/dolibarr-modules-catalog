@@ -35,7 +35,7 @@ final class CatalogPagesTest extends DatabaseTestCase
 
     public function testAnonymousIsRedirectedToLogin(): void
     {
-        foreach (['/modules', '/features', '/modules/graph', '/modules/acmestock', '/editors', '/core-proposals'] as $url) {
+        foreach (['/', '/modules', '/features', '/modules/graph', '/modules/acmestock', '/editors', '/core-proposals', '/who', '/people'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseRedirects('/login', null, $url);
         }
@@ -47,6 +47,9 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'correct horse battery']);
         self::assertResponseRedirects();
         $this->client->followRedirect();
+        self::assertSelectorTextContains('h1', 'Catalogue des modules Dolibarr'); // home page with figures
+        self::assertSelectorTextContains('.kpis', 'modules externes');
+        $this->client->request('GET', '/modules');
         self::assertSelectorTextContains('h1', 'Modules');
         self::assertSelectorTextContains('table', 'AcmeStock');
         self::assertSelectorTextNotContains('table', 'Product', 'core modules hidden by default');

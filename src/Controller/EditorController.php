@@ -15,6 +15,7 @@ final class EditorController extends AbstractController
     public function __construct(
         private readonly EditorRepository $editors,
         private readonly ModuleRepository $modules,
+        private readonly \App\Repository\PersonRepository $people,
     ) {
     }
 
@@ -41,6 +42,7 @@ final class EditorController extends AbstractController
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
             'stats' => $this->editors->stats($editor),
+            'contributors' => $this->people->forEditor($editor),
             'pager' => Pagination::fromRequest($request)->query($qb, true),
         ]);
     }

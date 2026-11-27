@@ -17,12 +17,6 @@ final class ModuleController extends AbstractController
     {
     }
 
-    #[Route('/', name: 'home')]
-    public function home(): Response
-    {
-        return $this->redirectToRoute('module_index');
-    }
-
     #[Route('/modules', name: 'module_index')]
     public function index(Request $request): Response
     {

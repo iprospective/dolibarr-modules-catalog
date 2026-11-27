@@ -56,12 +56,13 @@ class FeatureRepository extends ServiceEntityRepository
      */
     public function listQuery(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
     {
-        $implemented = '(SELECT COUNT(DISTINCT c2.module) FROM App\Entity\Coverage c2 JOIN c2.feature f2 WHERE (f2 = f OR f2.canonical = f) AND c2.degree IN (\'complete\', \'partial\'))';
-        $core = '(SELECT COUNT(l2.id) FROM App\Entity\FeatureCoreLink l2 JOIN l2.feature lf WHERE lf = f OR lf.canonical = f)';
+        // DQL aliases must be unique in a query: each use of a sub-select gets its own suffix
+        $implemented = static fn (string $s) => "(SELECT COUNT(DISTINCT c$s.module) FROM App\\Entity\\Coverage c$s JOIN c$s.feature f$s WHERE (f$s = f OR f$s.canonical = f) AND c$s.degree IN ('complete', 'partial'))";
+        $core = static fn (string $s) => "(SELECT COUNT(l$s.id) FROM App\\Entity\\FeatureCoreLink l$s JOIN l$s.feature lf$s WHERE lf$s = f OR lf$s.canonical = f)";
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.sourceModule', 'm')->addSelect('m')
             ->leftJoin('f.canonical', 'can')->addSelect('can')
-            ->addSelect($implemented.' AS nmods', $core.' AS ncore');
+            ->addSelect($implemented('s').' AS nmods', $core('s').' AS ncore');
         if (null !== $v = $state->like('label')) {
             $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel OR LOWER(f.ref) LIKE :flabel')->setParameter('flabel', $v);
         }
@@ -85,13 +86,13 @@ class FeatureRepository extends ServiceEntityRepository
             default => null,
         };
         match ($state->filter('implemented')) {
-            'yes' => $qb->andWhere($implemented.' > 0'),
-            'no' => $qb->andWhere($implemented.' = 0'),
+            'yes' => $qb->andWhere($implemented('w').' > 0'),
+            'no' => $qb->andWhere($implemented('w').' = 0'),
             default => null,
         };
         match ($state->filter('core')) {
-            'yes' => $qb->andWhere($core.' > 0'),
-            'no' => $qb->andWhere($core.' = 0'),
+            'yes' => $qb->andWhere($core('w').' > 0'),
+            'no' => $qb->andWhere($core('w').' = 0'),
             default => null,
         };
 

@@ -28,6 +28,19 @@
     <dt>Catégories</dt><dd>{% for c in stats.categories %}<a class="tag" href="{{ path('module_index', {editor: editor.slug, category: c.label, scope: 'all'}) }}">{{ c.label }} ({{ c.n }})</a> {% else %}—{% endfor %}</dd>
 </dl>
 
+<h2>Intervenants ({{ contributors|length }})</h2>
+<p class="muted">Personnes ayant commité sur les modules de cet éditeur (historique git des dépôts). Parfois l'éditeur lui-même.</p>
+<table>
+    <thead><tr><th>Personne</th><th>GitHub</th><th class="num">Commits</th><th class="num">Modules</th><th>Dernier commit</th></tr></thead>
+    <tbody>
+    {% for c in contributors %}
+        <tr><td><a href="{{ path('person_show', {id: c.person.id}) }}">{{ c.person.name }}</a></td>
+            <td>{% if c.person.githubUrl %}<a href="{{ c.person.githubUrl }}" rel="noopener nofollow">@{{ c.person.login }}</a>{% else %}—{% endif %}</td>
+            <td class="num">{{ c.commits }}</td><td class="num">{{ c.modules }}</td><td>{{ c.lastAt ? c.lastAt|date('Y-m-d') : '—' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">Aucun historique git connu pour ses modules.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
 <h2>Fonctionnalités couvertes</h2>
 <table>
     <thead><tr><th>Fonctionnalité</th><th class="num">Modules</th></tr></thead>

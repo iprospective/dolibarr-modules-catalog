@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Qui a travaillé sur… ? — {{ parent() }}{% endblock %}
+
+{% macro badges(selected, covered) %}{% for i in covered|keys|sort %}<span class="tag" title="{{ selected[i].labelFr }}">{{ i + 1 }}</span>{% endfor %}{% endmacro %}
+
+{% block body %}
+<h1>Qui a travaillé sur… ?</h1>
+<p class="muted">Choisissez des fonctionnalités : la page liste les modules, PR et tickets du cœur qui les couvrent, et les éditeurs et intervenants à contacter. Une fonctionnalité choisie vaut pour toute sa classe d'équivalence.</p>
+
+<h2>Fonctionnalités choisies</h2>
+{% if selected %}
+<ol>
+{% for f in selected %}
+    <li><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a> <span class="muted">{{ f.ref }}</span>
+        <a href="{{ path('who_worked_on', {features: refs|filter(r => r != f.ref), mode: mode, q: q}) }}" aria-label="retirer">✕ retirer</a></li>
+{% endfor %}
+</ol>
+<form method="get" class="filters">
+    {% for r in refs %}<input type="hidden" name="features[]" value="{{ r }}">{% endfor %}
+    <label><input type="radio" name="mode" value="any" {{ mode == 'any' ? 'checked' }} onchange="this.form.submit()"> au moins une</label>
+    <label><input type="radio" name="mode" value="all" {{ mode == 'all' ? 'checked' }} onchange="this.form.submit()"> toutes</label>
+    <a href="{{ path('who_worked_on', {features: refs, mode: mode, format: 'csv'}) }}">Exporter les contacts (CSV)</a>
+    <a href="{{ path('who_worked_on') }}">tout effacer</a>
+</form>
+{% else %}<p class="muted">Aucune pour l'instant : cherchez-en une ci-dessous.</p>{% endif %}
+
+<form method="get" class="filters">
+    {% for r in refs %}<input type="hidden" name="features[]" value="{{ r }}">{% endfor %}
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Chercher une fonctionnalité à ajouter…" style="min-width:24rem" autofocus>
+    <button type="submit">Chercher</button>
+</form>
+{% if suggestions %}
+<table>
+    <thead><tr><th>Fonctionnalité</th><th>Origine</th><th></th></tr></thead>
+    <tbody>
+    {% for f in suggestions %}
+        <tr><td>{{ f.labelFr }}{% if f.labelEn and f.labelEn != f.labelFr %} <span class="muted">· {{ f.labelEn }}</span>{% endif %}</td>
+            <td>{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée'}[f.origin] ?? f.origin }}{% if f.sourceModule %} · {{ f.sourceModule.name }}{% endif %}</td>
+            <td>{% if f.ref in refs %}<span class="muted">choisie</span>{% else %}<a href="{{ path('who_worked_on', {features: refs|merge([f.ref]), mode: mode, q: q}) }}">+ ajouter</a>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% elseif q %}<p class="muted">Aucune fonctionnalité ne correspond à « {{ q }} ».</p>{% endif %}
+
+{% if selected %}
+<h2>Éditeurs ({{ editors|length }})</h2>
+<table>
+    <thead><tr><th>Éditeur</th><th>Contact</th><th>Fonctionnalités couvertes</th><th>Modules</th></tr></thead>
+    <tbody>
+    {% for r in editors %}
+        <tr>
+            <td>{% if r.editor %}<a href="{{ path('editor_show', {slug: r.editor.slug}) }}">{{ r.editor.name }}</a>{% else %}{{ r.name ?: '—' }}{% endif %}</td>
+            <td>{% if r.editor and r.editor.website %}<a href="{{ r.editor.website }}" rel="noopener nofollow">site</a>{% endif %}{% if r.editor %}{% for o in r.editor.githubOwners %} <a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% endfor %}{% endif %}</td>
+            <td>{{ _self.badges(selected, r.covered) }}</td>
+            <td>{% for m in r.modules|slice(0, 6) %}<a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% if r.modules|length > 6 %} … (+{{ r.modules|length - 6 }}){% endif %}</td>
+        </tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucun éditeur.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Intervenants ({{ peopleCount }})</h2>
+<p class="muted">Committers des modules concernés et auteurs des PR / tickets du cœur liés. Données publiques (nom affiché, profil GitHub).</p>
+<table>
+    <thead><tr><th>Personne</th><th>Fonctionnalités</th><th>Modules (commits)</th><th>PR / tickets du cœur</th></tr></thead>
+    <tbody>
+    {% for r in people %}
+        <tr>
+            <td><a href="{{ path('person_show', {id: r.person.id}) }}">{{ r.person.label }}</a>{% if r.person.githubUrl %} <a class="tag src src-github" href="{{ r.person.githubUrl }}" rel="noopener nofollow">GitHub</a>{% endif %}</td>
+            <td>{{ _self.badges(selected, r.covered) }}</td>
+            <td>{% for m in r.modules|slice(0, 4) %}{{ m.name }}{% if not loop.last %} · {% endif %}{% endfor %}{% if r.commits %} <span class="muted">({{ r.commits }})</span>{% endif %}</td>
+            <td>{% for p in r.items|slice(0, 5) %}<a href="{{ path('core_proposal_show', {number: p.number}) }}">#{{ p.number }}</a> {% endfor %}</td>
+        </tr>
+    {% else %}<tr><td colspan="4" class="muted">Aucun intervenant connu.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>Modules ({{ moduleCount }})</h2>
+<table>
+    <thead><tr><th>Module</th><th>Éditeur</th><th>Sources</th><th>Couvre</th><th class="num">Prix HT</th></tr></thead>
+    <tbody>
+    {% for r in modules %}{% set m = r.module %}
+        <tr>
+            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a></td>
+            <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% else %}{{ m.editorName ? m.editorName|striptags : '—' }}{% endif %}</td>
+            <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
+            <td>{{ _self.badges(selected, r.covered) }}</td>
+            <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
+        </tr>
+    {% else %}<tr><td colspan="5" class="muted">Aucun module.</td></tr>{% endfor %}
+    </tbody>
+</table>
+
+<h2>PR et tickets du cœur ({{ itemCount }})</h2>
+<table>
+    <thead><tr><th>#</th><th>Titre</th><th>Nature</th><th>Auteur</th><th>Couvre</th><th class="num">👍</th><th>Créé</th></tr></thead>
+    <tbody>
+    {% for r in items %}{% set p = r.item %}
+        <tr>
+            <td><a href="{{ path('core_proposal_show', {number: p.number}) }}">{{ p.number }}</a></td>
+            <td>{{ p.title }}</td>
+            <td>{{ p.kind == 'issue' ? 'ticket ' ~ (p.state == 'open' ? 'ouvert' : 'fermé') : (p.state == 'merged' ? 'PR mergée' : (p.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}</td>
+            <td>{% if p.authorLogin %}<a href="https://github.com/{{ p.authorLogin }}" rel="noopener nofollow">{{ p.authorLogin }}</a>{% else %}—{% endif %}</td>
+            <td>{{ _self.badges(selected, r.covered) }}</td>
+            <td class="num">{{ p.thumbsUp ?: '' }}</td>
+            <td>{{ p.createdAt|date('Y-m-d') }}</td>
+        </tr>
+    {% else %}<tr><td colspan="7" class="muted">Aucune PR ni ticket relié.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}

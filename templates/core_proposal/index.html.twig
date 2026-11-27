@@ -18,11 +18,11 @@
     </select>
     <button type="submit">Filtrer</button>
 </form>
-<p class="count">{{ total }} PR{% if proposals|length < total %} — {{ proposals|length }} plus récentes affichées{% endif %}</p>
+{% include '_pagination.html.twig' with {pager: pager, label: 'PR'} %}
 <table>
     <thead><tr><th>#</th><th>Titre</th><th>Auteur</th><th>État</th><th>Créée</th><th>Fermée</th></tr></thead>
     <tbody>
-    {% for p in proposals %}
+    {% for p in pager.items %}
         <tr>
             <td><a href="{{ p.url }}" rel="noopener nofollow">{{ p.number }}</a></td>
             <td>{{ p.title }}{% for l in p.labels %} <span class="tag">{{ l }}</span>{% endfor %}</td>
@@ -34,4 +34,5 @@
     {% else %}<tr><td colspan="6" class="muted">Aucune PR. Lancer <code>bin/console app:collect:core-prs</code>.</td></tr>{% endfor %}
     </tbody>
 </table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'PR'} %}
 {% endblock %}

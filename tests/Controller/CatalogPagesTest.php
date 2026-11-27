@@ -93,8 +93,54 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Proposé au cœur');
 
+        // pagination on every list: number per page, filters kept in the links
+        $this->client->request('GET', '/modules?scope=all&per_page=10');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('select[name="per_page"] option[value="1000"]');
+        self::assertSelectorExists('select[name="per_page"] option[value="10"][selected]');
+        self::assertSelectorExists('form.per-page input[name="scope"][value="all"]', 'filters survive a change of page size');
+        foreach (['/editors', '/features', '/modules/graph', '/core-proposals', '/features/acmestock.lot_tracking'] as $url) {
+            $this->client->request('GET', $url.(str_contains($url, '?') ? '&' : '?').'per_page=25');
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorExists('nav.pagination select[name="per_page"] option[value="25"][selected]', $url);
+        }
+        $this->client->request('GET', '/features?kind=all&per_page=10&page=1');
+        self::assertSelectorTextContains('.count', '3 fonctionnalité(s) — 1 à 3'); // the 3 features of the acmestock manifest
+        $this->client->request('GET', '/modules?scope=all&per_page=10&page=999');
+        self::assertResponseIsSuccessful('page beyond the end is clamped, not an error');
+
         $this->client->request('GET', '/modules/doesnotexist');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testPageLinksKeepFiltersAndSizeAcrossPages(): void
+    {
+        $em = static::getContainer()->get('doctrine')->getManager();
+        for ($i = 1; $i <= 24; ++$i) {
+            $m = new \App\Entity\Module(sprintf('dolistore-%d', 1000 + $i), '', sprintf('Crm Module %02d', $i));
+            $m->setCategory('CRM');
+            $em->persist($m);
+        }
+        $em->flush();
+
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'correct horse battery']);
+
+        $crawler = $this->client->request('GET', '/modules?category=CRM&per_page=10');
+        self::assertSelectorTextContains('.count', '25 module(s) — 1 à 10');
+        $next = $crawler->filter('nav.pagination a[rel="next"]')->first()->attr('href');
+        self::assertStringContainsString('category=CRM', $next);
+        self::assertStringContainsString('per_page=10', $next);
+        self::assertStringContainsString('page=2', $next);
+
+        $crawler = $this->client->request('GET', $next);
+        self::assertSelectorTextContains('.count', '25 module(s) — 11 à 20');
+        self::assertSame('2', $crawler->filter('nav.pagination strong[aria-current="page"]')->first()->text());
+        self::assertSame(10, $crawler->filter('table tbody tr')->count());
+
+        $this->client->request('GET', '/modules?category=CRM&per_page=10&page=3');
+        self::assertSame(5, $this->client->getCrawler()->filter('table tbody tr')->count());
+        self::assertSelectorNotExists('nav.pagination a[rel="next"]');
     }
 
     public function testWrongPasswordIsRejected(): void

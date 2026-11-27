@@ -14,10 +14,9 @@ class CoreProposalRepository extends ServiceEntityRepository
         parent::__construct($registry, CoreProposal::class);
     }
 
-    /** @return CoreProposal[] */
-    public function search(?string $query, ?string $state, bool $featuresOnly, int $limit = 500): array
+    public function searchQuery(?string $query, ?string $state, bool $featuresOnly): \Doctrine\ORM\QueryBuilder
     {
-        $qb = $this->createQueryBuilder('p')->orderBy('p.createdAt', 'DESC')->setMaxResults($limit);
+        $qb = $this->createQueryBuilder('p')->orderBy('p.createdAt', 'DESC')->addOrderBy('p.number', 'DESC');
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(p.title) LIKE :q')->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
         }
@@ -28,7 +27,7 @@ class CoreProposalRepository extends ServiceEntityRepository
             $qb->andWhere('p.featureLike = true');
         }
 
-        return $qb->getQuery()->getResult();
+        return $qb;
     }
 
     public function countBy(?string $state, bool $featuresOnly): int

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Pagination\Pagination;
 use App\Repository\CoreProposalRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,8 +19,7 @@ final class CoreProposalController extends AbstractController
         $featuresOnly = '0' !== $request->query->getString('features', '1');
 
         return $this->render('core_proposal/index.html.twig', [
-            'proposals' => $proposals->search($query, $state, $featuresOnly),
-            'total' => $proposals->countBy($state, $featuresOnly),
+            'pager' => Pagination::fromRequest($request)->query($proposals->searchQuery($query, $state, $featuresOnly)),
             'q' => $query,
             'state' => $state,
             'featuresOnly' => $featuresOnly,

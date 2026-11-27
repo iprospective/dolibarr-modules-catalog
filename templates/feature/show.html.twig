@@ -25,17 +25,19 @@
 </table>
 
 <h2>Qui l'implémente</h2>
+{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 <table>
     <thead><tr><th>Module</th><th>Degré</th><th>Source</th><th>Depuis</th></tr></thead>
     <tbody>
-    {% for c in feature.coverages %}
+    {% for c in pager.items %}
         <tr>
             <td><a href="{{ path('module_show', {key: c.module.moduleKey}) }}">{{ c.module.name }}</a></td>
             <td>{{ c.degree.label }}</td>
-            <td>{{ c.origin.value }}{% if c.validated %} · validée{% endif %}</td>
+            <td>{{ c.origin.value }}{% if c.origin.value == 'llm' %} ({{ (c.confidence * 100)|round }} %){% endif %}{% if c.validated %} · validée{% endif %}</td>
             <td>{{ c.since ?? '—' }}</td>
         </tr>
     {% else %}<tr><td colspan="4" class="muted">Aucun module connu : c'est un écart.</td></tr>{% endfor %}
     </tbody>
 </table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 {% endblock %}

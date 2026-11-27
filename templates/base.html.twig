@@ -30,7 +30,14 @@
         dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; background:#fff; border:1px solid var(--line); padding:1rem; margin:0; }
         dl.facts dt { color:var(--muted); }
         dl.facts dd { margin:0; }
-        .count { color:var(--muted); font-size:.9em; margin-bottom:.6rem; }
+        .count { color:var(--muted); font-size:.9em; }
+        nav.pagination { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1.2rem; margin:.7rem 0; }
+        nav.pagination .pages { display:flex; gap:.25rem; align-items:center; }
+        nav.pagination .pages a, nav.pagination .pages strong { min-width:2em; text-align:center; padding:.1rem .45rem; border:1px solid var(--line); border-radius:4px; background:#fff; text-decoration:none; }
+        nav.pagination .pages strong { background:var(--accent); border-color:var(--accent); color:#fff; }
+        nav.pagination .gap { color:var(--muted); }
+        nav.pagination form.per-page { margin-left:auto; color:var(--muted); font-size:.9em; }
+        nav.pagination select { padding:.15rem .3rem; }
     </style>
 </head>
 <body>

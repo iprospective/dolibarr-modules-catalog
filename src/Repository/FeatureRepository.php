@@ -22,6 +22,11 @@ class FeatureRepository extends ServiceEntityRepository
     /** @return Feature[] */
     public function search(?string $query = null, ?bool $local = null): array
     {
+        return $this->searchQuery($query, $local)->getQuery()->getResult();
+    }
+
+    public function searchQuery(?string $query = null, ?bool $local = null): \Doctrine\ORM\QueryBuilder
+    {
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.sourceModule', 'm')->addSelect('m')
             ->orderBy('f.ref', 'ASC');
@@ -35,6 +40,17 @@ class FeatureRepository extends ServiceEntityRepository
             $qb->andWhere('f.sourceModule IS NULL');
         }
 
-        return $qb->getQuery()->getResult();
+        return $qb;
+    }
+
+    /** Coverages of a feature, best degree first, for the feature page. */
+    public function coveragesQuery(Feature $feature): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('c', 'm')
+            ->from(\App\Entity\Coverage::class, 'c')
+            ->join('c.module', 'm')
+            ->where('c.feature = :f')->setParameter('f', $feature)
+            ->orderBy('c.validated', 'DESC')->addOrderBy('c.confidence', 'DESC')->addOrderBy('m.name', 'ASC');
     }
 }

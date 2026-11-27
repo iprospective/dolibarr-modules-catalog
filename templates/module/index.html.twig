@@ -22,14 +22,11 @@
     </select>
     <button type="submit">Filtrer</button>
 </form>
-{% set params = {q: q, family: family, category: category, editor: editor, scope: scope} %}
-<p class="count">{{ total }} module(s){% if pages > 1 %} — page {{ page }} / {{ pages }}
-    {% if page > 1 %}· <a href="{{ path('module_index', params|merge({page: page - 1})) }}">‹ précédente</a>{% endif %}
-    {% if page < pages %}· <a href="{{ path('module_index', params|merge({page: page + 1})) }}">suivante ›</a>{% endif %}{% endif %}</p>
+{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 <table>
     <thead><tr><th>Module</th><th>Éditeur</th><th>Catégorie</th><th>Prix HT</th><th>Version</th><th>Dolibarr min.</th><th class="num">Dépend.</th><th class="num">Fonct.</th></tr></thead>
     <tbody>
-    {% for m in modules %}
+    {% for m in pager.items %}
         {% set rel = m.latestRelease %}
         <tr>
             <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span></td>
@@ -46,4 +43,5 @@
     {% endfor %}
     </tbody>
 </table>
+{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 {% endblock %}

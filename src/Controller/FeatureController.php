@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Pagination\Pagination;
 use App\Repository\FeatureRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,17 +27,20 @@ final class FeatureController extends AbstractController
         };
 
         return $this->render('feature/index.html.twig', [
-            'features' => $this->features->search($query, $local),
+            'pager' => Pagination::fromRequest($request)->query($this->features->searchQuery($query, $local)),
             'q' => $query,
             'kind' => $kind,
         ]);
     }
 
     #[Route('/features/{ref}', name: 'feature_show', requirements: ['ref' => '[A-Za-z0-9_.\-]+'])]
-    public function show(string $ref): Response
+    public function show(string $ref, Request $request): Response
     {
         $feature = $this->features->findOneByRef($ref) ?? throw $this->createNotFoundException();
 
-        return $this->render('feature/show.html.twig', ['feature' => $feature]);
+        return $this->render('feature/show.html.twig', [
+            'feature' => $feature,
+            'pager' => Pagination::fromRequest($request)->query($this->features->coveragesQuery($feature)),
+        ]);
     }
 }

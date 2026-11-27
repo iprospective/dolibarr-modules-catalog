@@ -26,7 +26,12 @@ class ModuleRepository extends ServiceEntityRepository
      */
     public function search(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null): array
     {
-        $qb = $this->createQueryBuilder('m')->orderBy('m.name', 'ASC');
+        return $this->searchQuery($query, $family, $core, $category, $editor)->getQuery()->getResult();
+    }
+
+    public function searchQuery(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null): \Doctrine\ORM\QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('m')->orderBy('m.name', 'ASC')->addOrderBy('m.id', 'ASC');
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(m.name) LIKE :q OR LOWER(m.moduleKey) LIKE :q OR LOWER(m.description) LIKE :q OR LOWER(m.editorName) LIKE :q')
                ->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
@@ -44,28 +49,7 @@ class ModuleRepository extends ServiceEntityRepository
             $qb->andWhere('m.editorName = :editor')->setParameter('editor', $editor);
         }
 
-        return $qb->getQuery()->getResult();
-    }
-
-    /**
-     * Same filters as search(), one page at a time (releases fetched with the page).
-     *
-     * @return array{items: Module[], total: int, page: int, pages: int}
-     */
-    public function searchPage(int $page, int $perPage, ?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null): array
-    {
-        $ids = array_map(static fn (Module $m) => $m->getId(), $this->search($query, $family, $core, $category, $editor));
-        $total = count($ids);
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = max(1, min($page, $pages));
-        $slice = array_slice($ids, ($page - 1) * $perPage, $perPage);
-        $items = [] === $slice ? [] : $this->createQueryBuilder('m')
-            ->leftJoin('m.releases', 'r')->addSelect('r')
-            ->where('m.id IN (:ids)')->setParameter('ids', $slice)
-            ->orderBy('m.name', 'ASC')
-            ->getQuery()->getResult();
-
-        return ['items' => $items, 'total' => $total, 'page' => $page, 'pages' => $pages];
+        return $qb;
     }
 
     /** @return array<string, int> category => number of modules */
@@ -80,18 +64,26 @@ class ModuleRepository extends ServiceEntityRepository
         return array_column($rows, 'n', 'category');
     }
 
+    public function countEditors(): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(DISTINCT m.editorName)')
+            ->where('m.editorName IS NOT NULL')->andWhere('m.core = false')
+            ->getQuery()->getSingleScalarResult();
+    }
+
     /**
      * Editors ranked by number of modules.
      *
      * @return list<array{editor: string, n: int, categories: int}>
      */
-    public function editors(int $limit = 300): array
+    public function editors(int $offset = 0, int $limit = 300): array
     {
         return $this->createQueryBuilder('m')
             ->select('m.editorName AS editor, COUNT(m.id) AS n, COUNT(DISTINCT m.category) AS categories')
             ->where('m.editorName IS NOT NULL')->andWhere('m.core = false')
             ->groupBy('m.editorName')->orderBy('n', 'DESC')->addOrderBy('m.editorName', 'ASC')
-            ->setMaxResults($limit)
+            ->setFirstResult($offset)->setMaxResults($limit)
             ->getQuery()->getArrayResult();
     }
 
@@ -151,7 +143,8 @@ class ModuleRepository extends ServiceEntityRepository
             ->from(ModuleDependency::class, 'd')
             ->join('d.module', 'm')
             ->where('d.type = :type')
-            ->setParameter('type', DependencyType::Depends);
+            ->setParameter('type', DependencyType::Depends)
+            ->orderBy('m.name', 'ASC')->addOrderBy('d.targetKey', 'ASC');
         if (!$includeCore) {
             $qb->andWhere('m.core = false');
         }

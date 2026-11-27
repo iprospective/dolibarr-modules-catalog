@@ -38,15 +38,19 @@ final class FeatureController extends AbstractController
     #[Route('/features/classes', name: 'feature_classes', priority: 10)]
     public function classes(Request $request): Response
     {
-        $query = $request->query->getString('q');
-        $min = max(2, $request->query->getInt('min', 2));
-        $domain = $request->query->getString('domain');
+        $state = TableState::fromRequest($request, [
+            'label' => 'f.labelFr',
+            'origin' => 'f.origin',
+            'domain' => 'f.domain',
+            'members' => 'members',
+            'modules' => 'modules',
+        ], 'members', 'desc');
         $pager = Pagination::fromRequest($request)->callback(
-            $this->features->countClasses($query, $min, $domain),
-            fn (int $offset, int $limit) => $this->features->classes($offset, $limit, $query, $min, $domain),
+            $this->features->countClasses($state),
+            fn (int $offset, int $limit) => $this->features->classes($offset, $limit, $state),
         );
 
-        return $this->render('feature/classes.html.twig', ['pager' => $pager, 'q' => $query, 'min' => $min, 'domain' => $domain, 'domains' => $this->features->domains()]);
+        return $this->render('feature/classes.html.twig', ['pager' => $pager, 'state' => $state, 'domains' => $this->features->domains()]);
     }
 
     #[Route('/features/graph', name: 'feature_graph', priority: 10)]

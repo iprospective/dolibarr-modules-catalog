@@ -14,26 +14,60 @@ class CoreProposalRepository extends ServiceEntityRepository
         parent::__construct($registry, CoreProposal::class);
     }
 
-    public function searchQuery(?string $query, ?string $state, bool $featuresOnly, ?string $kind = null, bool $linkedOnly = false): \Doctrine\ORM\QueryBuilder
+    /** Natures offered by the list filter: value => label. */
+    public const NATURES = [
+        'pr_unmerged' => 'PR non mergées',
+        'pr_open' => 'PR ouvertes',
+        'pr_closed_unmerged' => 'PR fermées sans merge',
+        'pr_merged' => 'PR mergées',
+        'pr' => 'toutes les PR',
+        'issue_open' => 'tickets ouverts',
+        'issue_closed' => 'tickets fermés',
+        'issue' => 'tous les tickets',
+    ];
+
+    /**
+     * PR and issues of the core, filtered column by column (f[...]): title, nature (see NATURES),
+     * type (feature|fix), linked (yes|no: tied to a feature), author, thumbs (≥ N), year.
+     */
+    public function listQuery(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
     {
-        $qb = $this->createQueryBuilder('p')->orderBy('p.createdAt', 'DESC')->addOrderBy('p.number', 'DESC');
-        if (null !== $kind && '' !== $kind) {
-            $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
+        $qb = $this->createQueryBuilder('p');
+        if (null !== $v = $state->like('title')) {
+            $qb->andWhere('LOWER(p.title) LIKE :ftitle')->setParameter('ftitle', $v);
         }
-        if ($linkedOnly) {
-            $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\FeatureCoreLink l WHERE l.item = p)');
+        $nature = $state->filter('nature');
+        if (null !== $nature && isset(self::NATURES[$nature])) {
+            [$kind, $st] = array_pad(explode('_', $nature, 2), 2, null);
+            $qb->andWhere('p.kind = :fkind')->setParameter('fkind', $kind);
+            match ($st) {
+                null => null,
+                'unmerged' => $qb->andWhere("p.state IN ('open', 'closed_unmerged')"),
+                default => $qb->andWhere('p.state = :fstate')->setParameter('fstate', $st),
+            };
         }
-        if (null !== $query && '' !== trim($query)) {
-            $qb->andWhere('LOWER(p.title) LIKE :q')->setParameter('q', '%'.mb_strtolower(trim($query)).'%');
+        match ($state->filter('type')) {
+            'feature' => $qb->andWhere('p.featureLike = true'),
+            'fix' => $qb->andWhere('p.featureLike = false'),
+            default => null,
+        };
+        match ($state->filter('linked')) {
+            'yes' => $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\FeatureCoreLink l WHERE l.item = p)'),
+            'no' => $qb->andWhere('NOT EXISTS (SELECT 1 FROM App\Entity\FeatureCoreLink l WHERE l.item = p)'),
+            default => null,
+        };
+        if (null !== $v = $state->like('author')) {
+            $qb->andWhere('LOWER(p.authorLogin) LIKE :fauthor')->setParameter('fauthor', $v);
         }
-        if (null !== $state && '' !== $state) {
-            $qb->andWhere('p.state = :state')->setParameter('state', $state);
+        if (null !== $v = $state->filter('thumbs')) {
+            $qb->andWhere('p.thumbsUp >= :fthumbs')->setParameter('fthumbs', max(1, (int) $v));
         }
-        if ($featuresOnly) {
-            $qb->andWhere('p.featureLike = true');
+        if (null !== ($v = $state->filter('year')) && preg_match('/^\d{4}$/', $v)) {
+            $qb->andWhere('p.createdAt >= :fy1 AND p.createdAt < :fy2')
+                ->setParameter('fy1', new \DateTimeImmutable($v.'-01-01'))->setParameter('fy2', new \DateTimeImmutable(((int) $v + 1).'-01-01'));
         }
 
-        return $qb;
+        return $state->applySort($qb, 'p.number');
     }
 
     /**

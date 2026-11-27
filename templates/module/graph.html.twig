@@ -3,6 +3,7 @@
 {% block title %}Dépendances — {{ parent() }}{% endblock %}
 
 {% block body %}
+<p class="muted"><a href="{{ path('module_index') }}">Modules</a> ›</p>
 <h1>Dépendances entre modules</h1>
 <form class="filters" method="get">
     <label><input type="checkbox" name="core" value="1" {{ includeCore ? 'checked' }} onchange="this.form.submit()"> inclure les modules du cœur</label>

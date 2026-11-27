@@ -168,13 +168,12 @@ class ModuleRepository extends ServiceEntityRepository
      *
      * @return Module[]
      */
-    public function findStoreMatchCandidates(): array
+    public function findStoreMatchCandidates(\App\Enum\SourceType $type = \App\Enum\SourceType::Dolistore): array
     {
         return $this->createQueryBuilder('m')
-            ->where('m.moduleKey NOT LIKE :ds')
+            ->where("m.className <> ''")
             ->andWhere('NOT EXISTS (SELECT 1 FROM App\Entity\ModuleSource s WHERE s.module = m AND s.type = :type)')
-            ->setParameter('ds', 'dolistore-%')
-            ->setParameter('type', \App\Enum\SourceType::Dolistore)
+            ->setParameter('type', $type)
             ->getQuery()->getResult();
     }
 

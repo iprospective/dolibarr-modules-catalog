@@ -13,7 +13,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Merges store-only modules (dolistore-<id>) into the module catalogued from a
+ * Merges store-only modules (dolistore-<id>, dolibiz-<id>…) into the module catalogued from a
  * descriptor (local or GitHub) when their normalized names match one and only
  * one such module. Ambiguous groups are listed for a human, never merged.
  */
@@ -38,7 +38,7 @@ final class CatalogDedupeCommand extends Command
         /** @var array<string, array{store: Module[], described: Module[]}> $groups */
         $groups = [];
         foreach ($this->modules->findBy(['core' => false]) as $module) {
-            $storeOnly = str_starts_with($module->getModuleKey(), 'dolistore-');
+            $storeOnly = $module->isStoreOnly();
             $names = array_unique(array_filter([
                 ModuleCatalogUpdater::normalizeName($module->getName()),
                 $storeOnly ? null : $module->getModuleKey(),
@@ -63,7 +63,8 @@ final class CatalogDedupeCommand extends Command
             }
             $into = reset($described);
             $from = reset($store);
-            if (null !== $into->findSource(\App\Enum\SourceType::Dolistore)) {
+            $fromTypes = array_map(static fn ($s) => $s->getType(), $from->getSources()->toArray());
+            if ([] !== array_filter($fromTypes, static fn ($t) => null !== $into->findSource($t))) {
                 $ambiguous[] = [$name, $into->getModuleKey().' (déjà rattaché à une fiche)', $from->getModuleKey()];
                 continue;
             }

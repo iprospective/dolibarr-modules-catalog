@@ -154,18 +154,18 @@ final class ModuleCatalogUpdater
      * Upserts a Dolistore product. It is attached to an already catalogued module
      * when exactly one module (not yet linked to another store product) has the
      * same normalized name or key; otherwise it becomes a store-only module
-     * keyed "dolistore-<id>".
+     * keyed "<prefix>-<id>" (e.g. dolistore-123, dolibiz-57888).
      *
      * @param array<string, mixed> $product  output of DolistoreParser::parseProduct()
      * @param string[]             $categories store categories the product is listed in, most specific first
      *
      * @return array{module: Module, created: bool, matched: bool}
      */
-    public function upsertStoreProduct(array $product, array $categories, string $url): array
+    public function upsertStoreProduct(array $product, array $categories, string $url, SourceType $sourceType = SourceType::Dolistore, string $keyPrefix = 'dolistore'): array
     {
-        $key = 'dolistore-'.$product['id'];
+        $key = $keyPrefix.'-'.$product['id'];
         $module = null;
-        foreach ($this->modules->findBySourceReference(SourceType::Dolistore, $url) as $candidate) {
+        foreach ($this->modules->findBySourceReference($sourceType, $url) as $candidate) {
             $module = $candidate;
         }
         $matched = false;
@@ -173,7 +173,7 @@ final class ModuleCatalogUpdater
             $module = $this->pendingModules[$key] ?? $this->modules->findOneByKey($key);
         }
         if (null === $module) {
-            $module = $this->matchByName($product['name']);
+            $module = $this->matchByName($product['name'], $sourceType);
             $matched = null !== $module;
         }
         $created = null === $module;
@@ -182,7 +182,7 @@ final class ModuleCatalogUpdater
             $this->em->persist($module);
             $this->pendingModules[$key] = $module;
         }
-        $storeOnly = str_starts_with($module->getModuleKey(), 'dolistore-');
+        $storeOnly = $module->isStoreOnly();
 
         if ($storeOnly) {
             $module->setName($product['name'])
@@ -208,9 +208,9 @@ final class ModuleCatalogUpdater
                 ->touch();
         }
 
-        $source = $module->findSource(SourceType::Dolistore, $url);
+        $source = $module->findSource($sourceType, $url);
         if (null === $source) {
-            $source = new ModuleSource($module, SourceType::Dolistore, $url);
+            $source = new ModuleSource($module, $sourceType, $url);
             $module->addSource($source);
         }
         $source->record($product + ['categories' => $categories]);
@@ -272,14 +272,14 @@ final class ModuleCatalogUpdater
         return (string) preg_replace('/[^a-z0-9]+/', '', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: $name);
     }
 
-    private function matchByName(string $name): ?Module
+    private function matchByName(string $name, SourceType $sourceType = SourceType::Dolistore): ?Module
     {
         $normalized = self::normalizeName($name);
         if (strlen($normalized) < 4) {
             return null;
         }
         $candidates = array_filter(
-            $this->modules->findStoreMatchCandidates(),
+            $this->modules->findStoreMatchCandidates($sourceType),
             fn (Module $m) => !$m->isCore() && (self::normalizeName($m->getName()) === $normalized || $m->getModuleKey() === $normalized),
         );
 

@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Classification\CoverageWriter;
 use App\Classification\ModuleClassifier;
 use App\Entity\Coverage;
 use App\Entity\Module;
@@ -26,13 +27,13 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'app:classify:modules', description: 'Rattache les modules aux fonctionnalités du référentiel (LLM, facturé à l\'appel).')]
 final class ClassifyModulesCommand extends Command
 {
-    private const MIN_TEXT_LENGTH = 60;
 
     public function __construct(
         private readonly ModuleRepository $modules,
         private readonly FeatureRepository $features,
         private readonly ModuleClassifier $classifier,
         private readonly EntityManagerInterface $em,
+        private readonly CoverageWriter $writer,
     ) {
         parent::__construct();
     }
@@ -72,11 +73,11 @@ final class ClassifyModulesCommand extends Command
             ? array_filter(array_map(fn (string $k) => $this->modules->findOneByKey($k), $keys))
             : $this->modules->search(null, null, false, $input->getOption('category'));
         foreach ($pool as $module) {
-            $text = self::moduleText($module);
-            if (mb_strlen($text) < self::MIN_TEXT_LENGTH) {
+            $text = CoverageWriter::moduleText($module);
+            if (mb_strlen($text) < CoverageWriter::MIN_TEXT_LENGTH) {
                 continue;
             }
-            if (!$input->getOption('reclassify') && $this->hasLlmCoverage($module)) {
+            if (!$input->getOption('reclassify') && CoverageWriter::hasLlmCoverage($module)) {
                 continue;
             }
             $candidates[] = [$module, $text];
@@ -120,7 +121,7 @@ final class ClassifyModulesCommand extends Command
                 continue;
             }
             ++$stats['classified'];
-            $stats['coverages'] += $this->apply($module, $result['features'], $featureByRef, $minConfidence);
+            $stats['coverages'] += $this->writer->apply($module, $result['features'], $featureByRef, $minConfidence);
             $this->em->flush();
         }
         $io->progressFinish();
@@ -135,75 +136,5 @@ final class ClassifyModulesCommand extends Command
         $io->success('Classement terminé — couvertures marquées « llm », à valider par un humain.');
 
         return Command::SUCCESS;
-    }
-
-    /** Text sent to the model: public data only (name, category, store / repository descriptions). */
-    public static function moduleText(Module $module): string
-    {
-        $parts = ['Name: '.$module->getName()];
-        if (null !== $module->getCategory()) {
-            $parts[] = 'Store category: '.$module->getCategory();
-        }
-        // a descriptor description is often a translation key ("MyModuleDescription"): useless to the model
-        $isText = static fn (mixed $v) => is_string($v) && str_contains(trim($v), ' ');
-        if ($isText($module->getDescription())) {
-            $parts[] = 'Summary: '.$module->getDescription();
-        }
-        foreach ($module->getSources() as $source) {
-            $payload = $source->getPayload();
-            if ($isText($payload['description'] ?? null) && $payload['description'] !== $module->getDescription()) {
-                $parts[] = 'Description: '.mb_substr($payload['description'], 0, 4000);
-                break;
-            }
-        }
-
-        return implode("\n", $parts);
-    }
-
-    private function hasLlmCoverage(Module $module): bool
-    {
-        foreach ($module->getCoverages() as $coverage) {
-            if (CoverageOrigin::Llm === $coverage->getOrigin()) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** @return int coverages written */
-    private function apply(Module $module, array $features, array $featureByRef, float $minConfidence): int
-    {
-        $existing = [];
-        foreach ($module->getCoverages() as $coverage) {
-            $existing[$coverage->getFeature()->getRef()] = $coverage;
-        }
-        $written = 0;
-        $kept = [];
-        foreach ($features as $item) {
-            if ($item['confidence'] < $minConfidence) {
-                continue;
-            }
-            $kept[$item['ref']] = true;
-            $coverage = $existing[$item['ref']] ?? null;
-            if (null !== $coverage && CoverageOrigin::Llm !== $coverage->getOrigin()) {
-                continue; // features.yml or a human already said it
-            }
-            if (null === $coverage) {
-                $coverage = new Coverage($module, $featureByRef[$item['ref']], CoverageDegree::from($item['degree']), CoverageOrigin::Llm);
-                $module->addCoverage($coverage);
-                $this->em->persist($coverage);
-            }
-            $coverage->setDegree(CoverageDegree::from($item['degree']))->setConfidence($item['confidence'])->setEvidence('llm');
-            ++$written;
-        }
-        // a previous LLM guess the model no longer makes is dropped
-        foreach ($existing as $ref => $coverage) {
-            if (CoverageOrigin::Llm === $coverage->getOrigin() && !$coverage->isValidated() && !isset($kept[$ref])) {
-                $module->getCoverages()->removeElement($coverage);
-            }
-        }
-
-        return $written;
     }
 }

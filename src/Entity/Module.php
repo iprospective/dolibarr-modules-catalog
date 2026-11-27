@@ -146,6 +146,12 @@ class Module
         return null;
     }
 
+    /** Known only from a store or marketplace listing (no descriptor read yet). */
+    public function isStoreOnly(): bool
+    {
+        return '' === $this->className;
+    }
+
     public function isCore(): bool { return $this->core; }
     public function setCore(bool $core): static { $this->core = $core; return $this; }
     public function getModuleParts(): array { return $this->moduleParts; }

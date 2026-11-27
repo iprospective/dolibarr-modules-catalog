@@ -109,6 +109,16 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/modules?scope=all&per_page=10&page=999');
         self::assertResponseIsSuccessful('page beyond the end is clamped, not an error');
 
+        // sources: badges in the list, filter, table on the module page
+        $this->client->request('GET', '/modules?scope=all&source=local');
+        self::assertSelectorTextContains('.count', '3 module(s)'); // acmebase, acmestock + the core fixture module
+        self::assertSelectorTextContains('table', 'Dépôt local');
+        $this->client->request('GET', '/modules?scope=all&source=dolistore');
+        self::assertSelectorTextContains('.count', '0 module(s)');
+        $this->client->request('GET', '/modules/acmestock');
+        self::assertSelectorTextContains('h2 + table', 'Dépôt local');
+        self::assertSelectorTextContains('body', 'Sources — où ce module a été trouvé');
+
         $this->client->request('GET', '/modules/doesnotexist');
         self::assertResponseStatusCodeSame(404);
     }

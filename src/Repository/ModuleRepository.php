@@ -29,9 +29,12 @@ class ModuleRepository extends ServiceEntityRepository
         return $this->searchQuery($query, $family, $core, $category, $editor)->getQuery()->getResult();
     }
 
-    public function searchQuery(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null): \Doctrine\ORM\QueryBuilder
+    public function searchQuery(?string $query = null, ?string $family = null, ?bool $core = null, ?string $category = null, ?string $editor = null, ?string $source = null): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('m')->orderBy('m.name', 'ASC')->addOrderBy('m.id', 'ASC');
+        if (null !== $source && null !== ($type = \App\Enum\SourceType::tryFrom($source))) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\ModuleSource src WHERE src.module = m AND src.type = :srcType)')->setParameter('srcType', $type);
+        }
         if (null !== $query && '' !== trim($query)) {
             $qb->andWhere('LOWER(m.name) LIKE :q OR LOWER(m.moduleKey) LIKE :q OR LOWER(m.description) LIKE :q OR LOWER(m.editorName) LIKE :q')
                ->setParameter('q', '%'.mb_strtolower(trim($query)).'%');

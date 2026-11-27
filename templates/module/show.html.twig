@@ -10,6 +10,7 @@
 {% block body %}
 <p class="muted"><a href="{{ path('module_index') }}">Modules</a> ›</p>
 <h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}</h1>
+<p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
 
 <dl class="facts">
     <dt>Classe</dt><dd>{{ module.className }}</dd>
@@ -80,13 +81,19 @@
     </tbody>
 </table>
 
-<h2>Sources</h2>
+<h2>Sources — où ce module a été trouvé</h2>
 <table>
-    <thead><tr><th>Type</th><th>Référence</th><th>Collecté le</th></tr></thead>
+    <thead><tr><th>Source</th><th>Lien</th><th>Collecté le</th></tr></thead>
     <tbody>
-    {% for s in module.sources %}
-        <tr><td>{{ s.type.value }}</td><td>{% if is_granted('ROLE_ADMIN') or s.type.value != 'local' %}{{ s.reference }}{% else %}<span class="muted">(local)</span>{% endif %}</td><td>{{ s.fetchedAt|date('Y-m-d H:i') }}</td></tr>
-    {% endfor %}
+    {% for s in module.sources|sort((a, b) => a.label <=> b.label) %}
+        {% if s.type.value != 'local' or is_granted('ROLE_ADMIN') %}
+        <tr>
+            <td><span class="tag src src-{{ s.type.value }}">{{ s.label }}</span></td>
+            <td>{% if s.publicUrl %}<a href="{{ s.publicUrl }}" rel="noopener nofollow">{{ s.publicUrl }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ s.reference }}</span>{% else %}—{% endif %}</td>
+            <td>{{ s.fetchedAt|date('Y-m-d H:i') }}</td>
+        </tr>
+        {% endif %}
+    {% else %}<tr><td colspan="3" class="muted">Aucune source.</td></tr>{% endfor %}
     </tbody>
 </table>
 {% endblock %}

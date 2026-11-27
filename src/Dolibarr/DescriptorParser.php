@@ -82,7 +82,7 @@ final class DescriptorParser
         return new DescriptorData(
             className: $className,
             name: $name,
-            numero: is_int($props['numero'] ?? null) ? $props['numero'] : (is_numeric($props['numero'] ?? null) ? (int) $props['numero'] : null),
+            numero: $this->numero($props['numero'] ?? null),
             family: $this->stringOrNull($props['family'] ?? null),
             description: $this->stringOrNull($props['description'] ?? null),
             editorName: $this->stringOrNull($props['editor_name'] ?? null),
@@ -97,6 +97,17 @@ final class DescriptorParser
             rightsCount: $this->countRights($rights),
             urlLastVersion: $this->stringOrNull($props['url_last_version'] ?? null),
         );
+    }
+
+    /** Dolibarr module ids are positive 32-bit integers; anything else is noise. */
+    private function numero(mixed $value): ?int
+    {
+        if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
+            return null;
+        }
+        $n = (int) $value;
+
+        return $n > 0 && $n <= 2147483647 ? $n : null;
     }
 
     private function isThis(Expr $expr): bool

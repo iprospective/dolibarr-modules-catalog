@@ -36,8 +36,10 @@ final class ModuleController extends AbstractController
             default => false,
         };
 
-        $qb = $this->modules->searchQuery($query, $family, $core, $category, $editor)
-            ->leftJoin('m.releases', 'r')->addSelect('r');
+        $source = $request->query->getString('source');
+        $qb = $this->modules->searchQuery($query, $family, $core, $category, $editor, $source)
+            ->leftJoin('m.releases', 'r')->addSelect('r')
+            ->leftJoin('m.sources', 's')->addSelect('s');
         $pager = Pagination::fromRequest($request)->query($qb, true);
 
         return $this->render('module/index.html.twig', [
@@ -46,6 +48,7 @@ final class ModuleController extends AbstractController
             'categories' => $this->modules->categories(),
             'category' => $category,
             'editor' => $editor,
+            'source' => $source,
             'q' => $query,
             'family' => $family,
             'scope' => $scope,

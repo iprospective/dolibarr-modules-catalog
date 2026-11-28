@@ -4,7 +4,6 @@
 
 {% block body %}
 <h1>Configuration de l'outil</h1>
-<p class="links"><a href="{{ path('admin_users') }}">← Comptes</a></p>
 <form method="post" class="settings">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
     <fieldset>

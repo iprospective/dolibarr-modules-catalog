@@ -78,11 +78,31 @@ class QualityScorer
         return $score;
     }
 
+    /**
+     * The weight of each criterion (administration › Configuration › Qualité), brought back to 100 in
+     * total; the default weights are CRITERIA.
+     *
+     * @return array<string, float>
+     */
+    public static function weights(): array
+    {
+        $w = [];
+        foreach (self::CRITERIA as $key => [, $default]) {
+            $w[$key] = max(0.0, (float) \App\Account\AppSettings::value('weight_'.$key));
+        }
+        $sum = array_sum($w);
+
+        return $sum > 0 ? array_map(static fn ($v) => $v * 100 / $sum, $w) : array_map(static fn ($c) => (float) $c[1], self::CRITERIA);
+    }
+
+    /** $points on the default scale of the criterion (CRITERIA), brought to its configured weight. */
     private function item(string $key, float $points, string $why, bool $known = true): array
     {
-        [$label, $max] = self::CRITERIA[$key];
+        [$label, $default] = self::CRITERIA[$key];
+        $max = self::weights()[$key];
+        $points = max(0, min($default, $points)) * ($default > 0 ? $max / $default : 0);
 
-        return ['key' => $key, 'label' => $label, 'points' => round(max(0, min($max, $points)), 1), 'max' => $max, 'why' => $why, 'known' => $known];
+        return ['key' => $key, 'label' => $label, 'points' => round($points, 1), 'max' => (int) round($max), 'why' => $why, 'known' => $known];
     }
 
     /**

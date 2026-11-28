@@ -12,16 +12,100 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class AppSettings
 {
-    /** name => [label, type (bool|int|group|text), default, help] */
+    /**
+     * name => [label, type, default, help, options]
+     * type: bool | int | float | text | group | choice; options: [min, max] for int and float, the
+     * allowed values for choice. Defaults = the behaviour before the setting existed.
+     */
     public const DEFINITIONS = [
+        // Comptes
         'registration_open' => ['Inscription ouverte', 'bool', false, 'Affiche « Créer un compte » sur la page de connexion. Fermée : seuls les comptes créés par un administrateur existent.'],
-        'email_verification' => ['Vérifier l\'adresse e-mail', 'bool', true, 'Le compte n\'est pris en compte qu\'après un clic sur le lien envoyé par e-mail.'],
-        'verification_hours' => ['Validité du lien (heures)', 'int', 48, 'Au-delà, il faut se réinscrire.'],
-        'admin_approval' => ['Activation par un administrateur', 'bool', true, 'Le compte reste en attente jusqu\'à son activation dans Administration › Comptes.'],
-        'default_group' => ['Groupe des nouveaux comptes', 'group', 'ROLE_USER', 'Le groupe limité « Inscrits » par défaut ; un administrateur peut ensuite changer le groupe de chacun.'],
-        'notify_admins' => ['Prévenir les administrateurs', 'bool', true, 'Un e-mail à chaque administrateur quand un compte attend son activation.'],
         'allowed_domains' => ['Domaines d\'e-mail acceptés', 'text', '', 'Séparés par des virgules (ex. : iprospective.fr, dolibarr.org). Vide : tous.'],
+        'default_group' => ['Groupe des nouveaux comptes', 'group', 'ROLE_USER', 'Le groupe limité « Inscrits » par défaut ; un administrateur peut ensuite changer le groupe de chacun.'],
+        'email_verification' => ['Vérifier l\'adresse e-mail', 'bool', true, 'Le compte n\'est pris en compte qu\'après un clic sur le lien envoyé par e-mail.'],
+        'verification_hours' => ['Validité du lien (heures)', 'int', 48, 'Au-delà, il faut se réinscrire.', [1, 720]],
+        'admin_approval' => ['Activation par un administrateur', 'bool', true, 'Le compte reste en attente jusqu\'à son activation dans Administration › Comptes.'],
+        'notify_admins' => ['Prévenir les administrateurs', 'bool', true, 'Un e-mail à chaque administrateur quand un compte attend son activation.'],
+        // Qualité : poids des critères (points sur 100)
+        'weight_entretien' => ['Entretien', 'int', 25, 'Dernier signe de vie : sortie, activité du dépôt, mise à jour en boutique.', [0, 100]],
+        'weight_compatibilite' => ['Compatibilité Dolibarr', 'int', 20, 'Écart entre la dernière version de Dolibarr déclarée compatible et la version actuelle.', [0, 100]],
+        'weight_popularite' => ['Popularité', 'int', 15, 'Étoiles, copies et forks, chiffres privés transmis par l\'éditeur.', [0, 100]],
+        'weight_avis' => ['Avis des membres', 'int', 25, 'Notes et avis déposés dans l\'outil.', [0, 100]],
+        'weight_editeur' => ['Éditeur', 'int', 10, 'Avis sur l\'éditeur, partenaire privilégié.', [0, 100]],
+        'weight_transparence' => ['Transparence', 'int', 5, 'Licence libre, code public.', [0, 100]],
+        // Qualité : note des éditeurs et intervenants
+        'rank_decay' => ['Décroissance par rang', 'float', 0.25, 'Le n-ième meilleur module pèse 1 / (1 + décroissance × n) : plus elle est forte, plus les meilleurs modules font la note.', [0, 5]],
+        'obsolete_weight' => ['Poids d\'un module obsolète', 'float', 0.5, 'Abandonné, remplacé, intégré au cœur ou retiré : jugé sans entretien ni compatibilité, avec ce poids relatif.', [0, 1]],
+        'volume_max' => ['Points pour le nombre de modules (max.)', 'int', 15, 'Sur 100 : à qualité égale, l\'éditeur de 10 modules passe devant celui d\'un seul. 0 : le nombre ne compte pas.', [0, 50]],
+        'volume_full' => ['Modules pour avoir tous ces points', 'int', 30, 'Progression logarithmique jusqu\'à ce nombre.', [2, 1000]],
+        'editor_reviews_share' => ['Part des avis sur l\'éditeur (%)', 'int', 30, 'Quand l\'éditeur a reçu des avis, leur part dans sa note.', [0, 100]],
+        'prior_weight' => ['Prudence (a priori)', 'float', 2.0, 'Poids d\'un a priori neutre (50) : un acteur avec peu de modules reste près de 50.', [0, 50]],
+        // Cycle de vie et activité
+        'module_active_months' => ['Module actif : activité de moins de (mois)', 'int', 12, 'Au-delà, « stable » s\'il reste compatible, sinon « en sommeil ».', [1, 120]],
+        'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois)', 'int', 36, 'Sauf s\'il reste compatible avec la version actuelle de Dolibarr (stable).', [2, 240]],
+        'actor_active_months' => ['Éditeur ou intervenant actif : moins de (mois)', 'int', 12, 'Au-delà : « ralentit ».', [1, 120]],
+        'actor_stopped_months' => ['Éditeur ou intervenant arrêté : sans activité depuis (mois)', 'int', 36, '', [2, 240]],
+        // Affichage
+        'per_page_default' => ['Lignes par page (par défaut)', 'choice', 50, 'Chaque visiteur peut en choisir un autre sous chaque liste.', [10, 25, 50, 100, 200, 500, 1000]],
+        'sources_visible' => ['Sources affichées avant défilement', 'int', 6, 'Au-delà, la liste des sources d\'un module défile.', [1, 100]],
+        'dolibear' => ['Dolibear animé sur le dashboard', 'bool', true, 'L\'ours à baguette magique (jamais affiché si le navigateur demande moins d\'animations).'],
+        'page_cache' => ['Cache des pages du menu', 'bool', true, 'Pages recalculées seulement quand leurs données changent. À couper pour un diagnostic.'],
+        // Collectes
+        'docs_workers' => ['Dépôts lus en parallèle', 'int', 6, 'app:collect:docs (sauf --workers).', [1, 32]],
+        'docs_recheck_hours' => ['Ne revérifier un dépôt qu\'après (heures)', 'int', 0, '0 : chaque collecte vérifie le commit de chaque dépôt (rapide, rien n\'est téléchargé s\'il n\'a pas changé).', [0, 2160]],
+        'dolistore_listing_hours' => ['Listes Dolistore en cache (heures)', 'int', 24, 'app:collect:dolistore (sauf --listing-max-age).', [1, 720]],
+        'dolistore_product_days' => ['Fiches Dolistore en cache (jours)', 'int', 7, 'app:collect:dolistore (sauf --product-max-age).', [1, 365]],
     ];
+
+    /** tab => [label, [section label => [setting names], …], note] */
+    public const TABS = [
+        'comptes' => ['Comptes', [
+            'Inscription' => ['registration_open', 'allowed_domains', 'default_group'],
+            'Vérification et activation' => ['email_verification', 'verification_hours', 'admin_approval', 'notify_admins'],
+        ], null],
+        'qualite' => ['Qualité', [
+            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence'],
+            'Note des éditeurs et intervenants' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight'],
+        ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
+        'cycle' => ['Cycle de vie', [
+            'Modules' => ['module_active_months', 'module_abandoned_months'],
+            'Éditeurs et intervenants' => ['actor_active_months', 'actor_stopped_months'],
+        ], 'Appliqué au prochain calcul (app:quality:compute). Les statuts décidés par un administrateur ne changent pas.'],
+        'affichage' => ['Affichage', [
+            'Listes' => ['per_page_default', 'sources_visible'],
+            'Dashboard et cache' => ['dolibear', 'page_cache'],
+        ], null],
+        'collectes' => ['Collectes', [
+            'README et changelog' => ['docs_workers', 'docs_recheck_hours'],
+            'Dolistore' => ['dolistore_listing_hours', 'dolistore_product_days'],
+        ], 'Valeurs par défaut des commandes ; une option donnée en ligne de commande l\'emporte.'],
+    ];
+
+    /** The settings read by static code (scores, thresholds): loaded once per request or command. */
+    private static ?array $loaded = null;
+
+    /** A setting from static code: its saved value once loaded (SettingsLoader), else its default. */
+    public static function value(string $name): mixed
+    {
+        return self::$loaded[$name] ?? self::DEFINITIONS[$name][2];
+    }
+
+    public function load(): void
+    {
+        self::$loaded = $this->all();
+    }
+
+    /** @return list<string> the settings of a tab */
+    public static function tabSettings(string $tab): array
+    {
+        return array_merge(...array_values(self::TABS[$tab][1] ?? [[]]));
+    }
+
+    /** Tests: back to the defaults. */
+    public static function unload(): void
+    {
+        self::$loaded = null;
+    }
 
     /** @var array<string, mixed>|null */
     private ?array $cache = null;
@@ -51,15 +135,26 @@ final class AppSettings
         return $out;
     }
 
-    /** Saves the values of a form (a missing checkbox = false); returns the names changed. */
-    public function save(array $input, ?User $by): array
+    /**
+     * Saves the values of a form (a missing checkbox = false); returns the names changed.
+     *
+     * @param list<string>|null $only the settings of the form (one tab), null = all
+     */
+    public function save(array $input, ?User $by, ?array $only = null): array
     {
         $changed = [];
-        foreach (self::DEFINITIONS as $name => [, $type, $default]) {
+        foreach (self::DEFINITIONS as $name => $def) {
+            [, $type, $default] = $def;
+            $options = $def[4] ?? null;
+            if (null !== $only && !\in_array($name, $only, true)) {
+                continue; // another tab
+            }
             $raw = $input[$name] ?? null;
             $value = match ($type) {
                 'bool' => (bool) $raw,
-                'int' => max(1, (int) ($raw ?? $default)),
+                'int' => (int) max($options[0] ?? 1, min($options[1] ?? PHP_INT_MAX, (int) ($raw ?? $default))),
+                'float' => (float) max($options[0] ?? 0, min($options[1] ?? PHP_FLOAT_MAX, (float) str_replace(',', '.', (string) ($raw ?? $default)))),
+                'choice' => \in_array((int) $raw, $options, true) ? (int) $raw : $default,
                 'group' => \array_key_exists((string) $raw, User::GROUPS) && 'ROLE_ADMIN' !== $raw ? (string) $raw : $default,
                 default => trim((string) $raw),
             };
@@ -75,6 +170,9 @@ final class AppSettings
         }
         $this->em->flush();
         $this->cache = null;
+        if (null !== self::$loaded) {
+            $this->load();
+        }
 
         return $changed;
     }

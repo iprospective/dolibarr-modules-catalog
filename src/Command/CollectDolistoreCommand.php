@@ -36,16 +36,16 @@ final class CollectDolistoreCommand extends Command
         $this
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Nombre maximal de fiches produit à traiter')
             ->addOption('ids', null, InputOption::VALUE_REQUIRED, 'Ne traiter que ces ids produit (séparés par des virgules)')
-            ->addOption('listing-max-age', null, InputOption::VALUE_REQUIRED, 'Âge maximal (heures) des listes en cache', '24')
-            ->addOption('product-max-age', null, InputOption::VALUE_REQUIRED, 'Âge maximal (jours) des fiches en cache', '7')
+            ->addOption('listing-max-age', null, InputOption::VALUE_REQUIRED, 'Âge maximal (heures) des listes en cache (défaut : configuration)')
+            ->addOption('product-max-age', null, InputOption::VALUE_REQUIRED, 'Âge maximal (jours) des fiches en cache (défaut : configuration)')
             ->addOption('listing-only', null, InputOption::VALUE_NONE, 'Découvrir les produits sans lire leurs fiches');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $listingMaxAge = (int) $input->getOption('listing-max-age') * 3600;
-        $productMaxAge = (int) $input->getOption('product-max-age') * 86400;
+        $listingMaxAge = (int) ($input->getOption('listing-max-age') ?? \App\Account\AppSettings::value('dolistore_listing_hours')) * 3600;
+        $productMaxAge = (int) ($input->getOption('product-max-age') ?? \App\Account\AppSettings::value('dolistore_product_days')) * 86400;
         $io->note(sprintf('Délai entre deux requêtes : %.1f s (robots.txt).', $this->client->crawlDelay()));
 
         // 1. categories

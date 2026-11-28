@@ -98,7 +98,8 @@
         a { color:var(--accent); }
         table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
         th, td { text-align:left; padding:.6rem .85rem; border-bottom:1px solid var(--line); vertical-align:top; }
-        tbody tr:not(.filter-row):hover > td { background:#f2f6fb; }
+        tbody tr:not(.filter-row):nth-child(even of :not(.filter-row)) > td { background:#f3f5f8; }
+        tbody tr:not(.filter-row):hover > td { background:#eaf1f9; }
         th { font-weight:600; font-size:.85em; color:var(--muted); background:#fafbfd; }
         td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
         form.filters { display:flex; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; }

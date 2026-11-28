@@ -63,12 +63,13 @@ final class LifecycleResolver
         }
         $months = Activity::months($life['last'], $now);
         $since = 'dernière activité : '.$life['last']->format('Y-m-d');
-        if ($months < 12) {
+        if ($months < (int) \App\Account\AppSettings::value('module_active_months')) {
             return [Activity::ACTIVE, $since];
         }
         $best = $this->scorer->bestSupported($module);
         $gap = null !== $best ? $this->scorer->currentMajor() - $best : null;
-        if ($months < 36) {
+        $abandon = (int) \App\Account\AppSettings::value('module_abandoned_months');
+        if ($months < $abandon) {
             return null !== $gap && $gap <= 2
                 ? [Activity::STABLE, $since.', compatible avec Dolibarr '.$best]
                 : [Activity::DORMANT, $since.(null !== $best ? ', déclaré jusqu\'à Dolibarr '.$best : ', compatibilité non déclarée')];
@@ -76,7 +77,7 @@ final class LifecycleResolver
 
         return null !== $gap && $gap <= 1
             ? [Activity::STABLE, $since.', toujours compatible avec Dolibarr '.$best]
-            : [Activity::ABANDONED, $since.' (plus de 3 ans)'];
+            : [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois)'];
     }
 
     /**

@@ -17,6 +17,8 @@ final class EditorController extends AbstractController
         private readonly EditorRepository $editors,
         private readonly ModuleRepository $modules,
         private readonly \App\Repository\PersonRepository $people,
+        private readonly \App\Repository\ReviewRepository $reviews,
+        private readonly \Doctrine\ORM\EntityManagerInterface $em,
     ) {
     }
 
@@ -51,6 +53,12 @@ final class EditorController extends AbstractController
             'contributors' => $this->people->forEditor($editor),
             'forks' => $this->editors->forks($editor),
             'pager' => Pagination::fromRequest($request)->query($qb, true),
+            'reviews' => $this->reviews->forTarget($editor),
+            'review_summary' => $this->reviews->summary($editor),
+            'my_review' => $this->getUser() instanceof \App\Entity\User ? $this->reviews->findOneFor($this->getUser(), $editor) : null,
+            'can_review' => ReviewController::canReview($this->getUser() instanceof \App\Entity\User ? $this->getUser() : null),
+            'tokens' => $this->isGranted('ROLE_ADMIN') ? $this->em->getRepository(\App\Entity\EditorApiToken::class)->findBy(['editor' => $editor], ['createdAt' => 'DESC']) : [],
+            'new_token' => $request->getSession()->getFlashBag()->get('api_token')[0] ?? null,
         ]);
     }
 }

@@ -86,6 +86,17 @@ class Module
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $testFlag = null;
 
+    /** Quality score 0-100 (App\Quality\QualityScorer, app:quality:compute); null = not computed. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $qualityScore = null;
+
+    /** Average rating of the reviews (1-5) and their number, kept for the lists. */
+    #[ORM\Column(nullable: true)]
+    private ?float $ratingAvg = null;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $ratingCount = 0;
+
     /** Evaluated `module_parts` of the descriptor (hooks, triggers, css…). */
     #[ORM\Column(type: Types::JSON)]
     private array $moduleParts = [];
@@ -198,6 +209,11 @@ class Module
     public function setCore(bool $core): static { $this->core = $core; return $this; }
     public function isForkOnly(): bool { return $this->forkOnly; }
     public function setForkOnly(bool $v): static { $this->forkOnly = $v; return $this; }
+    public function getQualityScore(): ?int { return $this->qualityScore; }
+    public function setQualityScore(?int $s): static { $this->qualityScore = $s; return $this; }
+    public function getRatingAvg(): ?float { return $this->ratingAvg; }
+    public function getRatingCount(): int { return $this->ratingCount; }
+    public function setRating(?float $avg, int $count): static { $this->ratingAvg = $avg; $this->ratingCount = $count; return $this; }
     public function getTestFlag(): ?string { return $this->testFlag; }
     public function setTestFlag(?string $flag): static { $this->testFlag = $flag; return $this; }
     /** A test or template module (detected, or decided by an administrator). */

@@ -5,7 +5,7 @@
 
 {% block body %}
 <h1>Modules</h1>
-<p class="links"><a class="button" href="{{ path('module_graph') }}">Dépendances entre modules →</a></p>
+<p class="links"><a class="button" href="{{ path('module_graph') }}">Dépendances entre modules →</a> <a href="{{ path('module_index', {sort: 'quality', dir: 'desc'}) }}">Les meilleurs scores</a> · <a href="{{ path('quality_help') }}">Comment le score est calculé</a></p>
 <form class="filters" method="get">
     <input type="search" name="q" value="{{ q }}" placeholder="Recherche globale : nom, éditeur, description…" aria-label="Recherche" style="min-width:22rem">
     {% if editor %}<input type="hidden" name="editor" value="{{ editor }}"><span class="tag">éditeur : {{ editor }} <a href="{{ path('module_index', {scope: scope}) }}" aria-label="retirer">×</a></span>{% endif %}
@@ -33,6 +33,8 @@
         <th>Dolibarr</th>
         {{ t.th(state, 'deps', 'Dépend.', 'num') }}
         {{ t.th(state, 'features', 'Fonct.', 'num') }}
+        {{ t.th(state, 'quality', 'Qualité', 'num') }}
+        {{ t.th(state, 'rating', 'Avis', 'num') }}
     </tr>
     <tr class="filter-row">
         {{ t.text(state, 'name', 'nom…') }}
@@ -47,6 +49,8 @@
         {{ t.text(state, 'dolibarr', 'ex. 20') }}
         <td></td>
         {{ t.select(state, 'features', {yes: 'avec', no: 'sans'}) }}
+        {{ t.select(state, 'quality', {'75': '≥ 75', '50': '≥ 50', '25': '≥ 25'}) }}
+        {{ t.select(state, 'rating', {yes: 'avec avis', '4': '≥ 4/5'}) }}
     </tr>
     </thead>
     <tbody>
@@ -64,9 +68,11 @@
             <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}</td>
             <td class="num">{{ m.dependencies|length }}</td>
             <td class="num">{{ m.coverages|length }}</td>
+            <td class="num">{% if m.qualityScore is not null %}<a class="score score-{{ m.qualityScore >= 75 ? 'a' : (m.qualityScore >= 50 ? 'b' : (m.qualityScore >= 25 ? 'c' : 'd')) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite" title="Score de qualité : voir le détail">{{ m.qualityScore }}</a>{% else %}—{% endif %}</td>
+            <td class="num nowrap">{% if m.ratingCount %}<span class="stars">★</span> {{ m.ratingAvg|number_format(1, ',') }} <span class="muted">({{ m.ratingCount }})</span>{% else %}—{% endif %}</td>
         </tr>
     {% else %}
-        <tr><td colspan="11" class="muted">Aucun module.</td></tr>
+        <tr><td colspan="13" class="muted">Aucun module.</td></tr>
     {% endfor %}
     </tbody>
 </table>

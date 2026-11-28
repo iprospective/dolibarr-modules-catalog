@@ -20,6 +20,8 @@
 {% endif %}
 <p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
 
+{% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
+
 <dl class="facts">
     <dt>Classe</dt><dd>{{ module.className }}</dd>
     <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}</dd>
@@ -89,10 +91,12 @@
     </tbody>
 </table>
 
+{% include 'review/_section.html.twig' with {target_kind: 'module', action: path('review_module', {key: module.moduleKey}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::MODULE_CRITERIA'), can_review: can_review} %}
+
 <h2>Sources — où ce module a été trouvé</h2>
 <p class="muted">Chaque source garde ce qu'elle déclare ; la fiche les fusionne : la version la plus récente fait foi, une source plus ancienne ne fait que compléter ce qui manque.</p>
 {% set best = module.latestRelease ? module.latestRelease.version : null %}
-<table>
+<table id="sources">
     <thead><tr><th>Source</th><th>Version</th><th>Dolibarr</th><th>Éditeur déclaré</th><th class="num">★</th><th>Activité</th><th>Lien</th><th>Collecté le</th></tr></thead>
     <tbody>
     {% for s in module.sources|sort((a, b) => a.label <=> b.label) %}

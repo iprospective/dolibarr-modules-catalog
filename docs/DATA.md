@@ -34,6 +34,8 @@ Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agen
 Agents (Sonnet 5.5) : classement des modules (6 lots), fiches éditeurs (6), liens PR/tickets ↔ fonctionnalités (22), extraction des fonctionnalités des modules (18), regroupement en classes (14).
 Domaines des fonctionnalités (RM3914, `agents/2026-11-27/domains/`) : 19 lots de 600 (classes et fonctionnalités hors classe), consigne `docs/agents/06-feature-domains.md` ; le lot 14 a été refait (le premier agent avait classé par mots-clés : résultat gardé à part, `rejected-014-keywords.json`) ; 10 855 domaines posés, 2 038 membres de classes rangés avec leur classe, 9 choix trop peu sûrs écartés. Relu sur ~130 exemples : juste dans 90 à 95 % des cas, à confirmer par un humain.
 
+README et changelog (RM3947, 2026-11-29) : `app:collect:docs --workers=8` a lu 1 509 dépôts (magasin brut `RAW_DIR`, 26 Mo, 3 055 fichiers) ; 1 352 modules ont un README ou un changelog. Extraction des fonctionnalités des 1 106 modules jamais extraits (995 grâce à leur README) : 8 sous-agents Sonnet 5.5, lots de 145, consigne `docs/agents/04-extract-features.md` complétée (README, changelog), `agents/2026-11-29/readme-features/` ; 2 734 fonctionnalités importées, modules sans aucune fonctionnalité : 1 165 → 332. À regrouper en classes (pas encore fait).
+
 ## Restaurer
 
 ```bash
@@ -65,6 +67,7 @@ bin/console app:collect:contributors                              # historique g
 bin/console app:classify:export <dir>        ; bin/console app:classify:import <dir>/result-*.json --source …
 bin/console app:editors:export <dir>         ; bin/console app:editors:import <dir>/result-*.json
 bin/console app:classify:core-export <dir>   ; bin/console app:classify:core-import <dir>/result-*.json --source … ; bin/console app:features:from-core
+bin/console app:collect:docs --workers=8   # README et changelog (dépôts dont le commit a changé)
 bin/console app:features:extract-export <dir>; bin/console app:features:extract-import <dir>/result-*.json --source …
 bin/console app:features:block-export <dir>  ; bin/console app:features:group-import <dir>/result-*.json
 

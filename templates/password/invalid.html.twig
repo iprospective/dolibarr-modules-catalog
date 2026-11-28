@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Lien invalide — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Lien invalide ou expiré</h1>
+<p>Ce lien n'est plus valable : il a expiré, ou il a déjà servi. <a href="{{ path('password_forgotten') }}">Demander un nouveau lien</a></p>
+{% endblock %}

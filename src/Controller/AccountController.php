@@ -19,6 +19,11 @@ final class AccountController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
         if ($request->isMethod('POST')) {
+            if ($user->isShared()) {
+                $this->addFlash('error', 'Compte commun : ses réglages ne se changent pas.');
+
+                return $this->redirectToRoute('account_settings');
+            }
             if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {
                 $this->addFlash('error', 'Formulaire expiré, recommence.');
 

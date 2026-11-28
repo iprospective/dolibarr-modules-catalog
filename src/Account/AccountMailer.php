@@ -46,6 +46,34 @@ final class AccountMailer
         ]);
     }
 
+    /**
+     * Link to choose a new password: valid one hour, and only once — it carries a fingerprint of
+     * the current password hash, which changes with the new password.
+     */
+    public function passwordUrl(User $user): string
+    {
+        $url = $this->urls->generate('password_new', ['u' => $user->getId(), 'h' => self::passwordHash($user)], UrlGeneratorInterface::ABSOLUTE_URL);
+
+        return $this->signer->sign($url, new \DateInterval('PT1H'));
+    }
+
+    public static function passwordHash(User $user): string
+    {
+        return substr(hash('sha256', $user->getEmail().'|'.$user->getPassword()), 0, 24);
+    }
+
+    public function sendPasswordLink(User $user): void
+    {
+        $this->send($user, 'Changer ton mot de passe — Catalogue des modules Dolibarr', 'email/password.html.twig', ['url' => $this->passwordUrl($user)]);
+    }
+
+    public function sendPasswordChanged(User $user): void
+    {
+        $this->send($user, 'Ton mot de passe a été changé — Catalogue des modules Dolibarr', 'email/password_changed.html.twig', [
+            'url' => $this->urls->generate('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL),
+        ]);
+    }
+
     public function sendActivated(User $user): void
     {
         $this->send($user, 'Ton compte est activé — Catalogue des modules Dolibarr', 'email/activated.html.twig', [

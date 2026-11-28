@@ -4,7 +4,11 @@
 
 {% block body %}
 <h1>Mon compte</h1>
+{% if app.user.shared %}
+<p class="flash flash-warning">Compte commun : ses réglages et son mot de passe ne se changent pas depuis le site ; le tableau de bord montre tous les panneaux.</p>
+{% endif %}
 <form method="post" class="settings">
+    <fieldset {{ app.user.shared ? 'disabled' }} class="plain">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
     <fieldset>
         <legend>Identité</legend>
@@ -20,6 +24,21 @@
         {% endfor %}
         <p class="muted">Les chiffres clés et le bouton « Qui a travaillé sur… ? » restent toujours affichés.</p>
     </fieldset>
-    <button type="submit">Enregistrer</button>
+    {% if not app.user.shared %}<button type="submit">Enregistrer</button>{% endif %}
+    </fieldset>
+</form>
+<form method="post" action="{{ path('password_request_self') }}" class="settings">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <fieldset>
+        <legend>Mot de passe</legend>
+        {% if app.user.canResetPasswordByEmail %}
+            <p>Pour le changer, un lien t'est envoyé par e-mail à {{ app.user.email }} (valable une heure).</p>
+            <button type="submit">M'envoyer le lien</button>
+        {% elseif app.user.shared %}
+            <p class="muted">Compte commun : le mot de passe ne se change pas depuis le site.</p>
+        {% else %}
+            <p class="muted">Administrateur : le mot de passe se change en ligne de commande sur le serveur (<code>bin/console app:user:create {{ app.user.email }} --ask-password</code>).</p>
+        {% endif %}
+    </fieldset>
 </form>
 {% endblock %}

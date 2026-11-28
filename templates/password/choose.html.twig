@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau mot de passe — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Nouveau mot de passe</h1>
+<p class="muted">Compte {{ account.email }}. Les sessions ouvertes avec l'ancien mot de passe seront fermées.</p>
+{% for e in errors %}<p class="flash flash-error" role="alert">{{ e }}</p>{% endfor %}
+<form method="post" class="auth">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <label>Nouveau mot de passe <small class="muted">({{ min }} caractères au moins)</small> <input type="password" name="password" autocomplete="new-password" minlength="{{ min }}" required autofocus></label>
+    <label>Encore une fois <input type="password" name="password_repeat" autocomplete="new-password" minlength="{{ min }}" required></label>
+    <button type="submit">Changer le mot de passe</button>
+</form>
+{% endblock %}

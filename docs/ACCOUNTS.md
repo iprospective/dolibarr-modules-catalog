@@ -11,6 +11,19 @@
 Un administrateur ne peut ni se désactiver ni se retirer lui-même du groupe des administrateurs.
 Un changement de groupe, de statut ou de mot de passe déconnecte les sessions ouvertes du compte.
 
+## Compte commun et mot de passe
+
+- **Compte commun** (accès partagé, ex. `dolibarr@iprospective.fr` du DevCamp) : celui qui est
+  connecté ne change ni les réglages (nom, panneaux, Gravatar : valeurs par défaut) ni le mot de
+  passe. `bin/console app:user:create <email> --shared` (ou `--not-shared`), ou Administration ›
+  Comptes. Jamais administrateur.
+- **Changer son mot de passe** : toujours par un lien envoyé par e-mail (Mon compte › « M'envoyer
+  le lien », ou « Mot de passe oublié ? » sur la page de connexion), valable une heure et une seule
+  fois (il porte une empreinte du mot de passe actuel) ; même réponse quelle que soit l'adresse ;
+  3 demandes par heure ; un e-mail confirme le changement, les sessions ouvertes sont fermées.
+- **Administrateurs** : jamais par e-mail, seulement en ligne de commande sur le serveur :
+  `bin/console app:user:create <email> --ask-password`.
+
 ## Inscription en libre-service
 
 Fermée par défaut : Administration › Configuration › « Inscription ouverte ».

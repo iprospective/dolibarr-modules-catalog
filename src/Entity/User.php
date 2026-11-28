@@ -59,6 +59,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $registeredAt = null;
 
+    /**
+     * A shared account (e.g. the DevCamp access, dolibarr@iprospective.fr): whoever is logged in
+     * with it changes neither its settings nor its password (set with bin/console app:user:create --shared).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $shared = false;
+
     /** Personal settings (account page): dashboard panels, Gravatar… — see App\Account\Preferences. */
     #[ORM\Column(type: Types::JSON, options: ['default' => '{}'])]
     private array $preferences = [];
@@ -75,6 +82,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     public function getDisplayName(): string { return $this->displayName; }
     public function setDisplayName(string $n): static { $this->displayName = $n; return $this; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function isShared(): bool { return $this->shared; }
+    public function setShared(bool $v): static { $this->shared = $v; return $this; }
+
+    /** Can change its password with a link sent by e-mail (not a shared account; administrators: CLI only). */
+    public function canResetPasswordByEmail(): bool
+    {
+        return !$this->shared && !$this->isAdmin() && self::STATUS_ACTIVE === $this->status;
+    }
+
     public function getStatus(): string { return $this->status; }
     public function setStatus(string $s): static { $this->status = $s; return $this; }
     public function isActive(): bool { return self::STATUS_ACTIVE === $this->status; }

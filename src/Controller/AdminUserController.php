@@ -76,7 +76,21 @@ final class AdminUserController extends AbstractController
                 $em->flush();
                 $this->addFlash('success', sprintf('%s est désactivé.', $account->getDisplayName()));
                 break;
+            case 'shared':
+            case 'not_shared':
+                if ($account->isAdmin()) {
+                    $this->addFlash('error', 'Un administrateur ne peut pas être un compte commun.');
+                    break;
+                }
+                $account->setShared('shared' === $request->request->getString('action'));
+                $em->flush();
+                $this->addFlash('success', sprintf('%s : %s.', $account->getDisplayName(), $account->isShared() ? 'compte commun' : 'compte personnel'));
+                break;
             case 'group':
+                if ('ROLE_ADMIN' === $group && $account->isShared()) {
+                    $this->addFlash('error', 'Un compte commun ne peut pas être administrateur.');
+                    break;
+                }
                 if ($self && 'ROLE_ADMIN' !== $group) {
                     $this->addFlash('error', 'Tu ne peux pas te retirer toi-même du groupe des administrateurs.');
                     break;

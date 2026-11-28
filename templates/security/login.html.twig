@@ -18,4 +18,5 @@
     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
     <button type="submit">Se connecter</button>
 </form>
+<p><a href="{{ path('password_forgotten') }}">Mot de passe oublié ?</a></p>
 {% endblock %}

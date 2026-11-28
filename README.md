@@ -1,34 +1,62 @@
-# Doli Modules Catalog
+# Catalogue des modules Dolibarr
 
-Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup de créer un module, d'en proposer un, de faire évoluer un module existant ou de proposer la fonctionnalité au cœur ? On y voit ce qui existe, qui l'a fait, ce qui a été proposé au cœur (et abandonné), ce qui est demandé et ce qui manque.
+Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup de créer un module, d'en proposer un, de faire évoluer un module existant ou de proposer la fonctionnalité au cœur ? On y voit ce qui existe, qui l'a fait, ce qui vaut quelque chose, ce qui a été proposé au cœur (et abandonné), ce qui est demandé et ce qui manque.
 
-Licence : **GPL-3.0-or-later** (comme Dolibarr) — voir [`LICENSE`](LICENSE).
+- En ligne : <https://dolibarr-modules.iprospective.fr/> — public, jamais indexé par les moteurs de recherche.
+- Code : <https://github.com/iprospective/dolibarr-modules-catalog> (miroir du GitLab iProspective).
+- Licence : **GPL-3.0-or-later** (comme Dolibarr) — voir [`LICENSE`](LICENSE). Dolibarr® est une marque de l'association Dolibarr.
+- Historique : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Ce que fait l'outil
 
-- **Modules** : inventaire de tous les modules trouvés — descripteurs locaux (analyse statique, aucun code de module exécuté), Dolistore, GitHub, boutiques d'éditeurs (WooCommerce) ; sources de chaque module, versions, compatibilité Dolibarr/PHP, prix, dépendances, modules similaires. Tri et filtres par colonne.
-- **Éditeurs** : regroupement des graphies d'un même éditeur, site, pays, comptes GitHub, présentation, spécialités, chiffres, intervenants.
-- **Fonctionnalités** : un référentiel curé, les fonctionnalités déclarées par les modules (`docs/features.yml`), celles extraites des descriptions, celles demandées dans les tickets et PR du cœur ; regroupées en **classes d'équivalence** (jugées, jamais déduites d'une chaîne de ressemblances), avec leurs relations (inclut, dépend de, alternative à, recoupe) et un degré de similarité textuelle affiché à part. Filtre « non implémentées ».
-- **Cœur de Dolibarr** : PR non mergées et mergées, tickets (description, citations, 👍), reliés aux fonctionnalités.
-- **Intervenants** : committers des dépôts de modules et auteurs du cœur, rattachés aux éditeurs (données publiques uniquement, aucun e-mail).
+- **Modules** : tous les modules trouvés — Dolistore, GitHub (recherche, comptes d'éditeurs, forks à commits propres), autres forges (GitLab, Framagit, Codeberg, Gitea, Gogs, SourceForge, Packagist, forges d'éditeurs), boutiques WooCommerce, descripteurs locaux. Analyse statique des descripteurs : aucun code de module n'est jamais exécuté. Pour chaque module : ses sources (ce que chacune déclare), versions, compatibilité Dolibarr / PHP, prix, numéro (et conflits avec les plages réservées), dépendances, modules similaires, README et changelog du dépôt.
+- **Qualité** : score sur 100 expliqué critère par critère (entretien, compatibilité, popularité, avis des membres, éditeur, transparence ; valeur neutre quand c'est inconnu) ; cycle de vie (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; avis et notes des membres.
+- **Éditeurs et intervenants** : regroupement des graphies d'un même éditeur, partenaires privilégiés Dolibarr, comptes et forges, note fondée sur leurs meilleurs modules, activité ; intervenants = committers des dépôts de modules et auteurs du cœur (données publiques uniquement : aucun e-mail ni téléphone).
+- **Fonctionnalités** : référentiel curé, fonctionnalités déclarées (`docs/features.yml`), extraites des descriptions et des README, demandées dans les tickets et PR du cœur ; regroupées en **classes d'équivalence** (jugées, jamais déduites d'une chaîne de ressemblances) avec leurs relations ; rangées par domaine. Filtre « non implémentées ».
+- **Cœur de Dolibarr** : PR (mergées ou non) et tickets, reliés aux fonctionnalités.
 - **« Qui a travaillé sur… ? »** : on choisit des fonctionnalités, l'outil liste modules, PR, tickets, éditeurs et intervenants à contacter (export CSV).
-- **Page d'accueil** : indicateurs, fonctionnalités les plus demandées sans module, capacités les plus répandues.
+- **Communauté** : partenaires, plages de numéros de modules réservées (wiki), forges explorées, sources de l'outil.
+- **Listes** : un modèle unique — tri, filtres, pagination, colonnes à ajouter, plusieurs listes par page rechargées en AJAX.
+- **Comptes** : consultation libre ; inscription avec confirmation par e-mail et activation par un administrateur (captcha « Dolibear », sans service tiers) pour déposer des avis.
 
 ## Pile
 
-Symfony 8, PHP ≥ 8.4, PostgreSQL 16, Twig, Doctrine ORM.
+Symfony 8, PHP ≥ 8.4, PostgreSQL (16 en dev, 14 en production ; extension `pg_trgm`), Doctrine ORM, Twig, league/commonmark (affichage des README). Aucune dépendance front : CSS et JavaScript dans `templates/base.html.twig`.
 
 ## Démarrage
 
 ```bash
 composer install
-# .env.local : DATABASE_URL="postgresql://<user>@localhost/<db>?host=/var/run/postgresql&serverVersion=16&charset=utf8"
+# .env.local :
+#   DATABASE_URL="postgresql://<user>@localhost/<db>?host=/var/run/postgresql&serverVersion=16&charset=utf8"
+#   GITHUB_TOKEN=…        (facultatif : collecte GitHub ; jamais commité)
+#   RAW_DIR=var/raw       (magasin brut des fichiers lus dans les dépôts ; hors des versions en production)
 bin/console doctrine:migrations:migrate -n
 bin/console app:user:create <email> --admin --ask-password
 bin/console app:features:import
 ```
 
-Collectes, étapes à agents, instantanés et restauration : [`docs/DATA.md`](docs/DATA.md). Consignes données aux agents : [`docs/agents/`](docs/agents/). Historique : [`CHANGELOG.md`](CHANGELOG.md).
+## Données
+
+Collectes (dans l'ordre habituel), toutes relançables et incrémentales autant que possible :
+
+```bash
+bin/console app:collect:dolistore        # fiches Dolistore (cache disque, âge maximal)
+bin/console app:collect:github           # recherche GitHub, comptes d'éditeurs, forks
+bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (config/catalog/forges.yaml)
+bin/console app:collect:woocommerce      # boutiques d'éditeurs
+bin/console app:collect:docs --workers=8 # README et changelog : seuls les dépôts dont le commit a changé
+bin/console app:collect:community        # partenaires, plages de numéros (wiki)
+bin/console app:collect:core-prs         # PR (et --kind=issue : tickets) du cœur
+bin/console app:collect:contributors     # intervenants : committers des modules, auteurs du cœur
+bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et intervenants
+```
+
+Le magasin brut (`RAW_DIR`) garde les fichiers lus avec leur commit : `app:collect:docs --offline` retraite sans réseau. Les étapes confiées à des agents (classement, extraction et regroupement des fonctionnalités, domaines), les instantanés et la restauration sont décrits dans [`docs/DATA.md`](docs/DATA.md) ; les consignes données aux agents dans [`docs/agents/`](docs/agents/). Les données ne sont jamais dans git.
+
+## Cache
+
+Les pages du menu principal sont gardées en cache sous une clé qui contient la version des tables qu'elles affichent (table `cache_stamp`, mise à jour à chaque écriture et à la fin des commandes `app:*`) : une page n'est recalculée que si ses données ont changé. Après un rechargement de données par SQL : `bin/console app:cache:touch`.
 
 ## Tests
 
@@ -38,3 +66,7 @@ bin/phpunit
 ```
 
 Les tests recréent leur schéma ; fixtures fictives uniquement (aucune donnée réelle de module, d'éditeur ou de personne).
+
+## Contribuer
+
+Une branche par ticket, une merge request vers `dev`, puis `dev` → `main` pour la production. Chaque évolution notable met à jour ce README si elle change ce que fait l'outil ou comment on s'en sert, et ajoute une ligne au [`CHANGELOG.md`](CHANGELOG.md) (sous « Non publié », déplacée sous la date de la mise en production).

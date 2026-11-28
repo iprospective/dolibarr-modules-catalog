@@ -1,17 +1,49 @@
 # Changelog
 
-Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les numéros RM renvoient aux tickets du projet.
+Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les numéros RM renvoient aux tickets du projet. Une entrée par livraison en production (date et version déployée) ; ce qui est seulement sur `dev` reste sous « Non publié ».
 
 ## [Non publié]
 
+## 2026-11-29 — seconde mise en production du jour
+
 ### Ajouté
-- **RM3887** — Détection des secrets publiés dans les dépôts GitHub des modules (`app:security:scan-secrets` : historique complet, référence des valeurs livrées par Dolibarr lui-même, valeurs jamais conservées en clair) et procédure de signalement aux éditeurs (`docs/SECURITY-SCAN.md`).
-- **RM3884** (suite) — Filtres et tri par colonne sur les fonctionnalités (classes), les éditeurs et le cœur (PR mergées comprises) ; dépendances accessibles depuis leur liste ; menu « Dashboard » ; modale de suggestions sur « Qui a travaillé sur… ? » ; modules gratuits du Dolistore reconnus.
-- **RM3884** — Tri par colonne et filtres sous les en-têtes (modules, fonctionnalités, intervenants) ; filtre « implémentée oui / non » ; fonctionnalités « demandées » créées depuis les PR et tickets du cœur ; page « Qui a travaillé sur… ? » (sélection de fonctionnalités, modules / PR / tickets / éditeurs / intervenants, export CSV) ; intervenants (committers des dépôts de modules par historique git, auteurs du cœur), pages et section sur la fiche éditeur ; page d'accueil avec indicateurs ; collecte des PR mergées du cœur ; instantanés datés des données (`app:snapshot:export`) ; documentation des données (`docs/DATA.md`) et des consignes d'agents (`docs/agents/`).
-- **RM3868** — Regroupement des fonctionnalités : similarité textuelle (degré, affiché, ne décide rien) et classes d'équivalence jugées bloc par bloc, chaque formulation rattachée directement au représentant de sa classe ; relations entre classes (nouveau type « recoupe ») ; page des classes, fiche enrichie.
-- **RM3878** — Collecte des tickets du cœur et du corps des PR (citations, 👍) ; liens fonctionnalité ↔ PR / ticket ; pages par PR / ticket ; extraction des fonctionnalités décrites par chaque module (origine « extraite »).
-- **RM3865** — Collecteurs Dolistore (crawl poli, cache, reprise), GitHub (recherche + clone partiel), PR non mergées du cœur, boutiques WooCommerce (Dolibiz) ; dédoublonnage des fiches ; similarité entre modules ; référentiel de fonctionnalités (3 domaines pilotes) et classement des modules ; fiches éditeurs (regroupement des graphies, enrichissement) ; fiches fonctionnalités et dépendances entre fonctionnalités ; sources de chaque module ; pagination 10 à 1 000 par page.
-- **RM3864** — Socle : modèle de données, inventaire des modules par analyse statique des descripteurs, import des `docs/features.yml`, pages modules / dépendances / fonctionnalités, connexion par formulaire, licence GPL-3.0-or-later.
+- **RM3947** — README et changelog des modules : magasin brut des fichiers lus dans les dépôts (`RAW_DIR`, avec le commit de chaque dépôt) ; `app:collect:docs` ne relit que les dépôts dont le commit a changé (workers en parallèle, `--offline` pour retraiter le magasin sans réseau) ; section « Documentation du dépôt » sur la fiche module (Markdown sans HTML ni images, liens relatifs vers le dépôt) ; README et changelog ajoutés au texte d'extraction des fonctionnalités. Données : 1 352 modules documentés, 2 734 fonctionnalités extraites des README (modules sans fonctionnalité : 1 165 → 332).
+- **RM3950** — Cache des pages du menu principal : table `cache_stamp` (version et date de dernière écriture de chaque table, mises à jour à chaque écriture de l'ORM et à la fin des commandes `app:*`) ; une page n'est recalculée que si une table qu'elle affiche a changé (≈ 10 ms servie du cache) ; `app:cache:touch` après un rechargement de données ; dashboard indexé sur ces versions.
+
+### Modifié
+- **RM3949** — Mise en page aérée : marges de 5,5 % en grand écran, cellules et titres plus espacés, survol des lignes de tableau, prix sur une ligne.
+
+## 2026-11-29 — version f769f195445d
+
+### Ajouté
+- **RM3949** — Pleine largeur sur toutes les pages ; dashboard en 3 colonnes ; chiffres groupés et colorés (catalogue, fonctionnalités avec leurs catégories, PR et tickets du cœur) ; liens « Tous les… » en boutons légers ; notes des éditeurs dans le panneau des éditeurs ; nombre d'intervenants publiant des modules ; sources longues dans une zone défilante (originaux d'abord, forks ensuite).
+
+### Modifié
+- **RM3948** — Vitesse des pages : comptages groupés dans les listes de modules (104 → 6 requêtes), relations des classes préchargées (74 → 3), filtre « implémentée » par `EXISTS` (1 s → 0,14 s), index trigrammes et GIN sur les PR et tickets du cœur (extension `pg_trgm`), dashboard en cache.
+
+## 2026-11-28 — versions du jour, jusqu'à f986698722e3
+
+### Ajouté
+- **RM3946** — Menu principal responsive (bouton ☰ sous 900 px) ; grand logo Dolibarr à côté du titre du dashboard ; le Dolibear animé du dashboard (se promène, s'accroche aux menus, tapote les blocs et en fait sortir le nom d'un module, d'un éditeur, d'un intervenant…, fuit la souris ; immobile si le navigateur demande moins d'animations) ; liens « Tous les… » sous les panneaux.
+- **RM3925** — Site public, jamais indexé (consultation sans compte ; compte, avis et administration réservés aux connectés ; `X-Robots-Tag` et meta `noindex, nofollow`) ; fil d'Ariane ; modèle type de liste (`templates/_list.html.twig`, `App\ListView`) : tri, filtres, pagination, colonnes optionnelles, plusieurs listes par page rechargées en AJAX, appliqué à toutes les listes ; logo Dolibarr et favicon.
+- **RM3926** — Inscription en libre-service (confirmation par e-mail, activation par un administrateur, groupes Inscrits / Membres / Administrateurs) ; captcha « Dolibear » ; compte commun ; mot de passe changé par lien à usage unique.
+- **RM3927** — Modules publiés hors GitHub (GitLab.com, Framagit, Codeberg, Gitea, Gogs, SourceForge, Packagist, GitLab d'éditeurs) ; forges rattachées à un éditeur, groupes GitLab ; page des forges ; un module trouvé à plusieurs endroits fusionne ses sources (la version la plus récente fait foi).
+- **RM3934** — Qualité des modules : avis et notes des membres (modules et éditeurs), score sur 100 expliqué (entretien, compatibilité, popularité, avis, éditeur, transparence ; valeur neutre si inconnu) ; bouton admin « module de test ».
+- **RM3941** — Cycle de vie des modules (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; activité des éditeurs et intervenants ; note des éditeurs et intervenants fondée sur leurs meilleurs modules, les plus récents et les plus notés, nombre de modules compris ; note de l'éditeur dans la liste des modules.
+- **RM3942** — Partenaires privilégiés Dolibarr ; numéros de modules réservés (wiki) ; page des sources de l'outil.
+
+## 2026-11-27
+
+### Ajouté
+- **RM3888** — Couverture GitHub complète : recherche découpée par dates, dépôts des comptes éditeurs, forks à commits propres rattachés à leur parent ; descripteurs en Windows-1252 ; une erreur sur un dépôt n'arrête plus la collecte.
+- **RM3910** / **RM3912** — Doublons de modules (fiches par version, titres commerciaux, boutiques) : fusion des seuls cas sûrs, page d'administration pour trancher les autres.
+- **RM3914** — Domaines des fonctionnalités (taxonomie à deux niveaux), page Domaines, « Qui a travaillé sur… ? » par domaine.
+- **RM3887** — Détection des secrets publiés dans les dépôts GitHub des modules (`app:security:scan-secrets`, valeurs jamais conservées en clair) et procédure de signalement aux éditeurs (`docs/SECURITY-SCAN.md`).
+- **RM3884** — Tri et filtres par colonne ; filtre « implémentée oui / non » ; fonctionnalités « demandées » créées depuis les PR et tickets du cœur ; page « Qui a travaillé sur… ? » (export CSV) ; intervenants (committers des dépôts de modules, auteurs du cœur) ; page d'accueil avec indicateurs ; PR mergées du cœur ; instantanés des données (`app:snapshot:export`) ; `docs/DATA.md` et `docs/agents/`.
+- **RM3868** — Regroupement des fonctionnalités : similarité textuelle (affichée, ne décide rien) et classes d'équivalence jugées bloc par bloc ; relations entre classes ; page des classes.
+- **RM3878** — Tickets du cœur et corps des PR (citations, 👍) ; liens fonctionnalité ↔ PR / ticket ; extraction des fonctionnalités décrites par chaque module.
+- **RM3865** — Collecteurs Dolistore, GitHub, PR du cœur, boutiques WooCommerce ; dédoublonnage ; similarité entre modules ; référentiel de fonctionnalités et classement des modules ; fiches éditeurs ; pagination.
+- **RM3864** — Socle : modèle de données, inventaire des modules par analyse statique des descripteurs, import des `docs/features.yml`, pages modules / dépendances / fonctionnalités, connexion, licence GPL-3.0-or-later.
 
 ### Corrigé
 - Liste des modules en erreur 500 quand une clé de module contenait un tiret (`dolistore-<id>`).

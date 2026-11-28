@@ -4,7 +4,7 @@ Utilisée le 2026-11-27 (18 sous-agents Sonnet 5.5, lots de 150, texte tronqué 
 
 You extract, from public descriptions of Dolibarr ERP modules, the list of features each module provides. Pure reading-and-writing task: do NOT modify any file except the output file named below; no network commands.
 
-Input: `<dir>/modules-{batch}.json` — array of {key, text} (name, store category, summary, description; French, English or other languages; marketing noise).
+Input: `<dir>/modules-{batch}.json` — array of {key, text} (name, store category, summary, description, and often the README and changelog of the repository; French, English or other languages; marketing noise, installation steps).
 
 For EACH module, list the features it provides (1 to 12; most modules have 2-6):
 - one feature = one capability a user could look for or compare between modules ("Lot and serial number tracking", "Expiry date alerts", "Send invoices by SMS", "Dark theme for the interface").
@@ -15,5 +15,9 @@ For EACH module, list the features it provides (1 to 12; most modules have 2-6):
 
 Output: `<dir>/result-{batch}.json`, ONLY a JSON array, one entry per module, same order, every module present:
 `[{"key": "<module key>", "features": [{"fr": "...", "en": "...", "summary": "..."}]}]`
+
+Ignore installation, configuration and changelog version numbers: from a changelog keep only the capabilities it adds ("Add: export to Excel" → a feature).
+
+Utilisée aussi le 2026-11-29 (README, 8 sous-agents, lots de 145, texte de 4 000 caractères).
 
 Import : `bin/console app:features:extract-import <dir>/result-*.json --source subagent-claude-sonnet-5-5`.

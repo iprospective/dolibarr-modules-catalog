@@ -3,7 +3,7 @@
 {% block title %}{{ module.name }} — {{ parent() }}{% endblock %}
 
 
-{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a><a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
+{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% if module.readme or module.changelog %}<a href="#documentation">Documentation</a>{% endif %}<a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
 {% if is_granted('ROLE_ADMIN') and not module.core %}
 <form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="admin">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
@@ -61,6 +61,12 @@
     <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
 </dl>
 
+{% if module.readme or module.changelog %}
+<h2 id="documentation">Documentation du dépôt</h2>
+<p class="muted small">Lu dans <a href="{{ module.docs.repo }}" rel="noopener nofollow">{{ module.docs.repo|replace({'https://': ''}) }}</a>{% if module.docs.commit %} (commit <code>{{ module.docs.commit|slice(0, 10) }}</code>{% if module.docs.fetched_at %}, vérifié le {{ module.docs.fetched_at|date('Y-m-d') }}{% endif %}){% endif %}. Contenu de l'auteur du module, affiché sans son HTML ni ses images.</p>
+{% if module.readme %}<details class="doc" open><summary>{{ module.docs.readme_path }}</summary><div class="doc-body">{{ module.readme|module_doc(module.docs, 'readme') }}</div></details>{% endif %}
+{% if module.changelog %}<details class="doc"><summary>{{ module.docs.changelog_path }}</summary><div class="doc-body">{{ module.changelog|module_doc(module.docs, 'changelog') }}</div></details>{% endif %}
+{% endif %}
 <h2>Versions</h2>
 {% include '_list.html.twig' with lists.versions|merge({id: 'module-versions', cells: 'module/cells/versions.html.twig', label: 'version(s)', empty: 'Version non déclarée'}) %}
 

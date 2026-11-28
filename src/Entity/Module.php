@@ -114,6 +114,17 @@ class Module
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastActivityAt = null;
 
+    /** README and changelog of the module, read in its repository (RM3947, app:collect:docs) */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $readme = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $changelog = null;
+
+    /** where they come from: {repo, commit, root, readme_path, changelog_path, fetched_at} */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $docs = null;
+
     /** Average rating of the reviews (1-5) and their number, kept for the lists. */
     #[ORM\Column(nullable: true)]
     private ?float $ratingAvg = null;
@@ -240,6 +251,10 @@ class Module
     public function isLifecycleDecided(): bool { return $this->lifecycleDecided; }
     public function getReplacedBy(): ?Module { return $this->replacedBy; }
     public function getLastActivityAt(): ?\DateTimeImmutable { return $this->lastActivityAt; }
+    public function getReadme(): ?string { return $this->readme; }
+    public function getChangelog(): ?string { return $this->changelog; }
+    public function getDocs(): ?array { return $this->docs; }
+    public function setDocs(?string $readme, ?string $changelog, ?array $docs): static { $this->readme = $readme; $this->changelog = $changelog; $this->docs = $docs; return $this; }
     public function setLastActivityAt(?\DateTimeImmutable $d): static { $this->lastActivityAt = $d; return $this; }
 
     public function setLifecycle(string $status, ?string $reason, bool $decided = false, ?Module $replacedBy = null): static

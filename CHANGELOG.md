@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-29 — seconde mise en production du jour
+
 ### Ajouté
 - **RM3947** — README et changelog des modules : magasin brut des fichiers lus dans les dépôts (`RAW_DIR`, avec le commit de chaque dépôt) ; `app:collect:docs` ne relit que les dépôts dont le commit a changé (workers en parallèle, `--offline` pour retraiter le magasin sans réseau) ; section « Documentation du dépôt » sur la fiche module (Markdown sans HTML ni images, liens relatifs vers le dépôt) ; README et changelog ajoutés au texte d'extraction des fonctionnalités. Données : 1 352 modules documentés, 2 734 fonctionnalités extraites des README (modules sans fonctionnalité : 1 165 → 332).
 - **RM3950** — Cache des pages du menu principal : table `cache_stamp` (version et date de dernière écriture de chaque table, mises à jour à chaque écriture de l'ORM et à la fin des commandes `app:*`) ; une page n'est recalculée que si une table qu'elle affiche a changé (≈ 10 ms servie du cache) ; `app:cache:touch` après un rechargement de données ; dashboard indexé sur ces versions.

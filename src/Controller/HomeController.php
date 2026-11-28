@@ -95,6 +95,27 @@ final class HomeController extends AbstractController
             $panels[$key] = $queries[$key]();
         }
 
-        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+    }
+
+    /**
+     * What the Dolibear pulls out of the blocks of the dashboard with his magic wand: a few names
+     * drawn at random in the catalogue, one list per block (each name links to its page).
+     *
+     * @return array<string, list<array{0: string, 1: string}>> block => [[name, url], …]
+     */
+    private function bearWords(Connection $db): array
+    {
+        $pick = static fn (string $sql) => $db->fetchAllNumeric($sql);
+        $url = fn (string $route, array $params) => $this->generateUrl($route, $params);
+        $real = "NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = 'admin:real')";
+
+        return [
+            'modules' => array_map(static fn ($r) => [$r[0], $url('module_show', ['key' => $r[1]])], $pick("SELECT name, module_key FROM module WHERE $real AND name <> '' ORDER BY random() LIMIT 30")),
+            'editors' => array_map(static fn ($r) => [$r[0], $url('editor_show', ['slug' => $r[1]])], $pick("SELECT e.name, e.slug FROM editor e WHERE EXISTS (SELECT 1 FROM module m WHERE m.editor_id = e.id AND $real) ORDER BY random() LIMIT 30")),
+            'people' => array_map(static fn ($r) => [$r[0], $url('person_show', ['id' => $r[1]])], $pick("SELECT COALESCE(NULLIF(name, ''), login), id FROM person WHERE COALESCE(NULLIF(name, ''), login) IS NOT NULL ORDER BY random() LIMIT 30")),
+            'features' => array_map(static fn ($r) => [$r[0], $url('feature_show', ['ref' => $r[1]])], $pick("SELECT label_fr, ref FROM feature WHERE origin <> 'grouped' AND label_fr <> '' ORDER BY random() LIMIT 30")),
+            'proposals' => array_map(static fn ($r) => [$r[0], $url('core_proposal_show', ['number' => $r[1]])], $pick("SELECT title, number FROM core_proposal WHERE title <> '' ORDER BY random() LIMIT 30")),
+        ];
     }
 }

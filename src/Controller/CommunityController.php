@@ -68,6 +68,32 @@ final class CommunityController extends AbstractController
         return $this->render('community/numbers.html.twig', ['ranges' => $ranges, 'used' => $used, 'shared' => $shared, 'q' => $q, 'source' => ModuleIdParser::URL]);
     }
 
+    #[Route('/forges', name: 'community_forges')]
+    public function forges(\App\Forge\ForgeConfig $config): Response
+    {
+        $stats = [];
+        foreach ($this->db->fetchAllAssociative(<<<'SQL'
+            SELECT CASE WHEN s.type = 'github' THEN 'github' ELSE s.payload->>'forge' END AS forge,
+                   COUNT(DISTINCT s.module_id) FILTER (WHERE (s.payload->>'fork')::boolean IS NOT TRUE) AS modules,
+                   COUNT(*) FILTER (WHERE (s.payload->>'fork')::boolean IS TRUE) AS forks,
+                   COUNT(DISTINCT LOWER(s.payload->>'owner')) AS owners,
+                   MAX(s.payload->>'pushed_at') AS last_push
+            FROM module_source s WHERE s.type IN ('github', 'forge') GROUP BY 1
+            SQL) as $r) {
+            $stats[$r['forge']] = $r;
+        }
+        $forges = ['github' => ['type' => 'github', 'name' => 'GitHub', 'url' => 'https://github.com']] + $config->all();
+        $slugs = array_values(array_filter(array_column($forges, 'editor')));
+        $owners = [];
+        foreach ([] === $slugs ? [] : $this->em->getRepository(\App\Entity\Editor::class)->findBy(['slug' => $slugs]) as $e) {
+            $owners[$e->getSlug()] = $e;
+        }
+        // forges discovered through Packagist (a package whose repository is elsewhere)
+        $discovered = $this->db->fetchAllAssociative("SELECT payload->>'forge_name' AS name, COUNT(DISTINCT module_id) AS modules FROM module_source WHERE type = 'forge' AND payload->>'forge' = 'packagist' GROUP BY 1 ORDER BY 2 DESC");
+
+        return $this->render('community/forges.html.twig', ['forges' => $forges, 'stats' => $stats, 'owners' => $owners, 'discovered' => $discovered]);
+    }
+
     #[Route('/sources', name: 'community_sources')]
     public function sources(#[Autowire('%kernel.project_dir%/config/catalog')] string $dir): Response
     {

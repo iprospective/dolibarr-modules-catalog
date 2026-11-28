@@ -104,6 +104,10 @@ final class CommunityTest extends DatabaseTestCase
         self::assertSelectorTextContains('#partages + p + table', '500010');
         $this->client->request('GET', '/numeros?q=104500');
         self::assertSelectorTextNotContains('table', 'Dupont');
+        $this->client->request('GET', '/forges');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', 'Framagit');
+        self::assertSelectorTextContains('table', 'GitHub');
         $this->client->request('GET', '/sources');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('main a[href*="wiki.dolibarr.org/index.php/List_of_modules_id"]');

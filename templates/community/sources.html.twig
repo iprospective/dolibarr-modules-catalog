@@ -14,7 +14,7 @@
     {% for s in group.sources %}
         <tr>
             <td>{% if s.url %}<a href="{{ s.url }}" rel="noopener">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}
-                {% if s.forges ?? false %}<br>{% for f in forges %}<a class="tag" href="{{ f.url }}" rel="noopener">{{ f.name }}</a>{% if f.owner is defined %}<a class="small" href="{{ path('editor_show', {slug: f.owner.slug}) }}" title="Forge de cet éditeur">({{ f.owner.name }})</a> {% endif %}{% endfor %}{% endif %}</td>
+                {% if s.forges ?? false %}<br><a href="{{ path('community_forges') }}">détail par forge</a><br>{% for f in forges %}<a class="tag" href="{{ f.url }}" rel="noopener">{{ f.name }}</a>{% if f.owner is defined %}<a class="small" href="{{ path('editor_show', {slug: f.owner.slug}) }}" title="Forge de cet éditeur">({{ f.owner.name }})</a> {% endif %}{% endfor %}{% endif %}</td>
             <td>{{ s.what }}{% if s.not_kept ?? false %}<br><span class="muted small">Non conservé : {{ s.not_kept }}.</span>{% endif %}</td>
             <td class="small"><code>{{ s.how }}</code></td>
             <td class="num">{{ s.n is not null ? s.n|number_format(0, ',', ' ') : '' }}</td>

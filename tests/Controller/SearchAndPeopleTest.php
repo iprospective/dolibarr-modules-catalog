@@ -116,6 +116,10 @@ final class SearchAndPeopleTest extends DatabaseTestCase
         self::assertSelectorTextContains('.count', '1 intervenant(s)');
         $client->request('GET', '/people/'.$jdoe->getId());
         self::assertSelectorTextContains('body', 'NEW dark theme');
+        self::assertSelectorExists('.list[data-list="person-contributions"]');
+        self::assertSelectorExists('.list[data-list="person-core"]');
+        $client->request('GET', '/people/'.$jdoe->getId().'?core[f][title]=nothing-like-this');
+        self::assertSelectorTextNotContains('.list[data-list="person-core"] tbody', 'NEW dark theme');
         $client->request('GET', '/editors/acme');
         self::assertSelectorTextContains('body', 'Ann Dev'); // contributors of the editor
     }

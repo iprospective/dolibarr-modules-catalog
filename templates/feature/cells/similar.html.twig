@@ -1,0 +1,4 @@
+{% block c_label %}<a href="{{ path('feature_show', {ref: item.similar.ref}) }}">{{ item.similar.labelFr }}</a>{% endblock %}
+{% block c_module %}{{ item.similar.sourceModule ? item.similar.sourceModule.name : '—' }}{% endblock %}
+{% block c_class %}{% set o = item.similar %}{% if o.canonical %}<a href="{{ path('feature_show', {ref: o.canonical.ref}) }}">{{ o.canonical.labelFr|u.truncate(40, '…') }}</a>{% if feature.canonical and o.canonical == feature.canonical %} <span class="tag">même classe</span>{% endif %}{% else %}—{% endif %}{% endblock %}
+{% block c_score %}{{ (item.score * 100)|round }} %{% endblock %}

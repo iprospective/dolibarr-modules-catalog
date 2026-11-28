@@ -1,5 +1,4 @@
 {% extends 'base.html.twig' %}
-{% import '_table.html.twig' as t %}
 
 {% block title %}Classes de fonctionnalités — {{ parent() }}{% endblock %}
 
@@ -8,39 +7,5 @@
 {% block body %}
 <h1>Fonctionnalités par classe d'équivalence</h1>
 <p class="muted">Une classe réunit les formulations d'une même capacité, de même portée, lues dans les descriptions de modules différents. Chaque formulation est rattachée directement au libellé de la classe (pas de chaîne de ressemblances). Classes établies par agents, à confirmer.</p>
-{{ t.form(state) }}
-{% include '_pagination.html.twig' with {pager: pager, label: 'classe(s)'} %}
-<table data-columns="feature-classes">
-    <thead>
-    <tr>
-        {{ t.th(state, 'label', 'Classe') }}
-        {{ t.th(state, 'origin', 'Origine') }}
-        {{ t.th(state, 'domain', 'Domaine') }}
-        {{ t.th(state, 'members', 'Formulations', 'num') }}
-        {{ t.th(state, 'modules', 'Modules', 'num') }}
-        <th>Relations</th>
-    </tr>
-    <tr class="filter-row">
-        {{ t.text(state, 'label', 'libellé…') }}
-        {{ t.select(state, 'origin', {referential: 'référentiel', grouped: 'regroupée'}) }}
-        {{ t.select(state, 'domain', domain_choices()) }}
-        {{ t.select(state, 'min', {3: '3 ou plus', 5: '5 ou plus', 10: '10 ou plus', 20: '20 ou plus'}) }}
-        {{ t.select(state, 'modules', {yes: 'avec module', no: 'aucun module'}) }}
-        {{ t.select(state, 'links', {yes: 'avec relations', no: 'sans relation'}) }}
-    </tr>
-    </thead>
-    <tbody>
-    {% for row in pager.items %}{% set f = row.feature %}
-        <tr>
-            <td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% if f.description %}<br><span class="muted">{{ f.description|u.truncate(120, '…') }}</span>{% endif %}</td>
-            <td>{% if f.origin == 'referential' %}<span class="tag">référentiel</span>{% else %}<span class="tag warn">regroupée</span>{% endif %}</td>
-            <td>{% if f.domain %}<a href="{{ path('feature_domains') }}#d-{{ f.domain|replace({'/': '-'}) }}">{{ domain_label(f.domain) }}</a>{% else %}—{% endif %}</td>
-            <td class="num">{{ row.members + (f.origin == 'referential' ? 1 : 0) }}</td>
-            <td class="num">{{ row.modules }}</td>
-            <td>{% for l in f.links|slice(0, 4) %}<span class="tag" title="{{ l.origin }} · {{ (l.confidence * 100)|round }} %">{{ l.type.label }} : {{ l.target.labelFr|u.truncate(40, '…') }}</span> {% endfor %}</td>
-        </tr>
-    {% else %}<tr><td colspan="6" class="muted">Aucune classe{{ state.filters ? ' pour ces filtres' : '. Lancer le regroupement (app:features:block-export puis app:features:group-import)' }}.</td></tr>{% endfor %}
-    </tbody>
-</table>
-{% include '_pagination.html.twig' with {pager: pager, label: 'classe(s)'} %}
+{% include '_list.html.twig' with {id: 'feature-classes', columns: columns, cells: 'feature/cells/classes.html.twig', state: state, pager: pager, label: 'classe(s)', empty: 'Aucune classe'} %}
 {% endblock %}

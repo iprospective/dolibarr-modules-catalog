@@ -2,6 +2,9 @@
 
 namespace App\Controller;
 
+use App\ListView\ArrayList;
+use App\ListView\Column;
+use App\Quality\Activity;
 use App\Entity\CoreProposal;
 use App\Pagination\Pagination;
 use App\Pagination\TableState;
@@ -54,10 +57,10 @@ final class PersonController extends AbstractController
     }
 
     #[Route('/people/{id}', name: 'person_show', requirements: ['id' => '\d+'])]
-    public function show(int $id, EntityManagerInterface $em): Response
+    public function show(int $id, EntityManagerInterface $em, Request $request): Response
     {
         $person = $this->people->find($id) ?? throw $this->createNotFoundException();
-        $items = null === $person->getLogin() ? [] : $em->getRepository(CoreProposal::class)->findBy(['authorLogin' => $person->getLogin()], ['createdAt' => 'DESC'], 300);
+        $items = null === $person->getLogin() ? [] : $em->getRepository(CoreProposal::class)->findBy(['authorLogin' => $person->getLogin()], ['createdAt' => 'DESC']);
         $contributions = $this->people->contributions($person);
         $editors = [];
         foreach ($contributions as $c) {
@@ -65,7 +68,40 @@ final class PersonController extends AbstractController
                 $editors[$e->getId()] = $e;
             }
         }
+        $kind = static fn (CoreProposal $p) => 'issue' === $p->getKind() ? 'issue' : $p->getState();
+        $lists = [
+            'contributions' => ArrayList::build($request, 'contributions', $contributions, [
+                'module' => static fn ($c) => $c->getModule()->getName(),
+                'editor' => static fn ($c) => $c->getModule()->getEditor()?->getName(),
+                'commits' => static fn ($c) => $c->getCommits(),
+                'first' => static fn ($c) => $c->getFirstAt()?->format('Y-m-d'),
+                'last' => static fn ($c) => $c->getLastAt()?->format('Y-m-d'),
+                'score' => static fn ($c) => $c->getModule()->getQualityScore(),
+                'lifecycle' => static fn ($c) => [$c->getModule()->getLifecycle()],
+            ], 'commits', 'desc') + ['columns' => [
+                new Column('module', 'Module', true, Column::text('module', 'module…')),
+                new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+                new Column('commits', 'Commits', true, null, 'num'),
+                new Column('last', 'Période', true, null, 'nowrap'),
+                new Column('score', 'Score', true, null, 'num'),
+                new Column('lifecycle', 'Cycle de vie', false, Column::select('lifecycle', array_map(static fn ($d) => $d[0], Activity::MODULE))),
+                new Column('first', 'Premier commit', true, null, 'nowrap', true),
+            ]],
+            'core' => ArrayList::build($request, 'core', $items, [
+                'number' => static fn (CoreProposal $p) => $p->getNumber(),
+                'title' => static fn (CoreProposal $p) => $p->getTitle(),
+                'kind' => static fn (CoreProposal $p) => [$kind($p)],
+                'created' => static fn (CoreProposal $p) => $p->getCreatedAt()->format('Y-m-d'),
+                'closed' => static fn (CoreProposal $p) => $p->getClosedAt()?->format('Y-m-d'),
+            ], 'created', 'desc') + ['columns' => [
+                new Column('number', '#', true, Column::text('number', 'n°…'), 'num'),
+                new Column('title', 'Titre', true, Column::text('title', 'titre…')),
+                new Column('kind', 'Nature', false, Column::select('kind', ['merged' => 'PR mergée', 'open' => 'PR ouverte', 'closed_unmerged' => 'PR non mergée', 'issue' => 'ticket'])),
+                new Column('created', 'Créé', true, null, 'nowrap'),
+                new Column('closed', 'Fermé', true, null, 'nowrap', true),
+            ]],
+        ];
 
-        return $this->render('person/show.html.twig', ['person' => $person, 'contributions' => $contributions, 'items' => $items, 'editors' => $editors]);
+        return $this->render('person/show.html.twig', ['person' => $person, 'lists' => $lists, 'editors' => $editors]);
     }
 }

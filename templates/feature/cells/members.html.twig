@@ -1,0 +1,3 @@
+{% block c_label %}<a href="{{ path('feature_show', {ref: item.ref}) }}">{{ item.labelFr }}</a>{% if item.labelEn %} <span class="muted">· {{ item.labelEn }}</span>{% endif %}{% endblock %}
+{% block c_module %}{% if item.sourceModule %}<a href="{{ path('module_show', {key: item.sourceModule.moduleKey}) }}">{{ item.sourceModule.name }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_origin %}{{ item.extracted ? 'extraite' : (item.origin == 'manifest' ? 'déclarée' : item.origin) }}{% if item.canonicalConfirmed %} · confirmée{% endif %}{% endblock %}

@@ -1,0 +1,7 @@
+{% block c_module %}<a href="{{ path('module_show', {key: item.module.moduleKey}) }}">{{ item.module.name }}</a>{% endblock %}
+{% block c_editor %}{% if item.module.editor %}<a href="{{ path('editor_show', {slug: item.module.editor.slug}) }}">{{ item.module.editor.name }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_commits %}{{ item.commits }}{% endblock %}
+{% block c_last %}{{ item.firstAt ? item.firstAt|date('Y-m') : '?' }} → {{ item.lastAt ? item.lastAt|date('Y-m') : '?' }}{% endblock %}
+{% block c_score %}{% if item.module.qualityScore is not null %}<span class="score {{ score_class(item.module.qualityScore) }}">{{ item.module.qualityScore }}</span>{% endif %}{% endblock %}
+{% block c_lifecycle %}{{ lifecycle_badge(item.module.lifecycle, item.module.lifecycleReason) }}{% endblock %}
+{% block c_first %}{{ item.firstAt ? item.firstAt|date('Y-m-d') : '—' }}{% endblock %}

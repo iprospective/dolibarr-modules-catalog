@@ -112,4 +112,34 @@ final class ForgesTest extends DatabaseTestCase
         self::assertSame('https://framagit.org/doli/modules/acmestock', $stock->getSources()->filter(static fn ($s) => !$s->isFork())->first()->getPublicUrl());
         self::assertNotNull($em->getRepository(Module::class)->findOneBy(['moduleKey' => 'acmebase']), 'found through Packagist');
     }
+
+    public function testSourcesAreMergedTheMostRecentIsAuthoritativeAndEmptyNeverErases(): void
+    {
+        static::createClient();
+        $this->resetSchema();
+        $parser = static::getContainer()->get(\App\Dolibarr\DescriptorParser::class);
+        $updater = static::getContainer()->get(\App\Catalog\ModuleCatalogUpdater::class);
+        $descriptor = static fn (string $version, string $description, string $editor) => $parser->parseCode(sprintf(
+            '<?php class modAcmeMerge extends DolibarrModules { function __construct($db) { $this->numero = 500100; $this->version = "%s"; $this->description = "%s"; $this->editor_name = "%s"; } }',
+            $version, $description, $editor));
+        $updater->upsertDescriptor($descriptor('2.0', 'Version complète du module', 'Acme'), \App\Enum\SourceType::Github, 'https://github.com/acme/merge#core/modules/modAcmeMerge.class.php');
+        $updater->flush();
+        // an older copy on another forge: only fills what is missing
+        $updater->upsertDescriptor($descriptor('1.0', 'Ancienne description', ''), \App\Enum\SourceType::Forge, 'https://framagit.org/acme/merge#core/modules/modAcmeMerge.class.php', false, ['forge_name' => 'Framagit']);
+        $updater->flush();
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $m = $em->getRepository(Module::class)->findOneBy(['moduleKey' => 'acmemerge']);
+        self::assertSame('Version complète du module', $m->getDescription());
+        self::assertSame('Acme', $m->getEditorName());
+        self::assertSame('2.0', $m->getLatestRelease()->getVersion());
+        self::assertCount(2, $m->getSources(), 'each source is kept with what it says');
+        // a newer one: authoritative, but its empty editor does not erase the known one
+        $updater->upsertDescriptor($descriptor('3.0', 'Nouvelle version', ''), \App\Enum\SourceType::Forge, 'https://framagit.org/acme/merge#core/modules/modAcmeMerge.class.php', false, ['forge_name' => 'Framagit']);
+        $updater->flush();
+        $em->clear();
+        $m = $em->getRepository(Module::class)->findOneBy(['moduleKey' => 'acmemerge']);
+        self::assertSame('Nouvelle version', $m->getDescription());
+        self::assertSame('Acme', $m->getEditorName());
+    }
 }

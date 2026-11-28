@@ -5,12 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Catalogue des modules Dolibarr{% endblock %}</title>
+    <link rel="icon" href="{{ app.request.basePath }}/images/dolibarr.svg" type="image/svg+xml">
+    <link rel="alternate icon" href="{{ app.request.basePath }}/favicon.ico">
     <style>
         :root { --fg:#1d2430; --muted:#5b6575; --line:#dde2ea; --bg:#f6f8fb; --accent:#25588f; --warn:#9a5b00; }
         * { box-sizing: border-box; }
         body { margin:0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg); background:var(--bg); }
         header { background:#fff; border-bottom:1px solid var(--line); padding:.6rem 1.5rem; display:flex; gap:1.5rem; align-items:center; }
-        header .brand { font-weight:600; color:var(--fg); text-decoration:none; }
+        header .brand { font-weight:600; color:var(--fg); text-decoration:none; display:inline-flex; align-items:center; gap:.5rem; }
+        header .brand img { width:28px; height:28px; }
         header nav { display:flex; flex-wrap:wrap; gap:.2rem; }
         header nav a { color:var(--muted); text-decoration:none; padding:.3rem .65rem; border-radius:5px; border-bottom:2px solid transparent; transition:background .15s, color .15s; }
         header nav a:hover { color:var(--accent); background:#f0f4f9; }
@@ -191,7 +194,7 @@
 </head>
 <body>
 <header>
-    <a class="brand" href="{{ path('home') }}">Catalogue des modules Dolibarr</a>
+    <a class="brand" href="{{ path('home') }}"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="28" height="28" title="Dolibarr® est une marque de l'association Dolibarr">Catalogue des modules Dolibarr</a>
     <nav>
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('home') }}" class="{{ route == 'home' ? 'active' }}">Dashboard</a>

@@ -2,6 +2,7 @@
 
 namespace App\Quality;
 
+use App\Entity\Module;
 use App\Entity\StatusDecision;
 use Doctrine\DBAL\Connection;
 
@@ -9,8 +10,9 @@ use Doctrine\DBAL\Connection;
  * The score (0-100) and the activity status of the editors and of the contributors (RM3941),
  * from the modules they made.
  *
- * - Each module counts with its quality score, weighted by its popularity (a module used by many
- *   weighs more than a test repository) and, for a contributor, by its share of the commits.
+ * - Each module counts with its quality score; the BEST modules weigh the most (rank decay), and
+ *   the recent, reviewed and popular ones (contribution()); for a contributor, by its share of
+ *   the commits.
  * - A module that ended WELL — integrated into the core of Dolibarr, or replaced by a better module
  *   (theirs or a competitor's) — is not held against them: its upkeep and its compatibility are
  *   left out, only the rest of its quality counts. A module integrated into the core even gives a
@@ -27,6 +29,11 @@ final class ReputationScorer
     private const PRIOR_WEIGHT = 2.0;
     private const PRIOR = 50.0;
 
+    /** Lifecycles of a module that no longer lives: judged without their obsolescence. */
+    public const OBSOLETE = [Activity::ABANDONED, Activity::REPLACED, Activity::CORE, Activity::WITHDRAWN];
+    /** The n-th best module weighs 1 / (1 + RANK_DECAY × n): the best modules make the score. */
+    private const RANK_DECAY = 0.25;
+
     /** Points of an editor's score given by the size of its catalogue (the rest by its quality). */
     public const VOLUME_MAX = 15;
     /** Number of modules giving all the volume points. */
@@ -37,25 +44,39 @@ final class ReputationScorer
     }
 
     /**
-     * What a module brings to its authors: its score (with upkeep and compatibility left out for a
-     * good end) and its weight.
+     * What a module brings to its authors (RM3941): its score and its weight.
+     *
+     * - an OBSOLETE module (abandoned, replaced, integrated into the core, withdrawn) is judged
+     *   without its obsolescence: its upkeep and compatibility are left out, only the rest of its
+     *   quality counts — and it weighs less than a living module;
+     * - the recent modules weigh more than the old ones;
+     * - a module with reviews (good or bad) weighs more: it is better known;
+     * - a popular module weighs more than a test repository.
+     * The BEST modules then weigh the most (average()).
      *
      * @param array{total: int, criteria: list<array{key: string, points: float}>} $score
      *
      * @return array{value: float, weight: float, core: bool}
      */
-    public static function contribution(array $score, ?string $lifecycle): array
+    public static function contribution(array $score, Module $module, ?\DateTimeImmutable $now = null): array
     {
+        $now ??= new \DateTimeImmutable();
+        $lifecycle = $module->getLifecycle();
         $points = array_column($score['criteria'], 'points', 'key');
         $value = (float) $score['total'];
-        if (\in_array($lifecycle, Activity::GOOD_ENDS, true)) {
+        $obsolete = \in_array($lifecycle, self::OBSOLETE, true);
+        if ($obsolete) {
             $kept = QualityScorer::CRITERIA;
             unset($kept['entretien'], $kept['compatibilite']);
-            $max = array_sum(array_column($kept, 1));
-            $value = ($score['total'] - ($points['entretien'] ?? 0) - ($points['compatibilite'] ?? 0)) / $max * 100;
+            $value = ($score['total'] - ($points['entretien'] ?? 0) - ($points['compatibilite'] ?? 0)) / array_sum(array_column($kept, 1)) * 100;
         }
+        $last = $module->getLastActivityAt();
+        $months = null !== $last ? Activity::months($last, $now) : null;
+        $recency = null === $months ? 0.6 : ($months < 24 ? 1.0 : ($months < 48 ? 0.75 : 0.5));
+        $reviewed = 1 + min(1.0, $module->getRatingCount() / 3);
+        $weight = (1 + ($points['popularite'] ?? 0) / 5) * $recency * $reviewed * ($obsolete ? 0.5 : 1.0);
 
-        return ['value' => $value, 'weight' => 1 + ($points['popularite'] ?? 0) / 5, 'core' => Activity::CORE === $lifecycle];
+        return ['value' => $value, 'weight' => $weight, 'core' => Activity::CORE === $lifecycle];
     }
 
     /**
@@ -186,20 +207,19 @@ final class ReputationScorer
      */
     private function average(array $items, int $mergedInCore): array
     {
+        $items = array_values(array_filter($items, static fn ($i) => null !== $i['c']));
+        // the best modules first: they weigh the most
+        usort($items, static fn ($a, $b) => $b['c']['value'] <=> $a['c']['value']);
         $sum = 0.0;
         $weights = 0.0;
-        $n = 0;
         $inCore = 0;
-        foreach ($items as $i) {
-            if (null === $i['c']) {
-                continue;
-            }
-            $w = $i['c']['weight'] * (0.3 + 0.7 * min(1.0, $i['share']));
+        foreach ($items as $rank => $i) {
+            $w = $i['c']['weight'] * (0.3 + 0.7 * min(1.0, $i['share'])) / (1 + self::RANK_DECAY * $rank);
             $sum += $w * $i['c']['value'];
             $weights += $w;
-            ++$n;
             $inCore += $i['c']['core'] ? 1 : 0;
         }
+        $n = \count($items);
         if (0 === $n && 0 === $mergedInCore) {
             return [null, 0];
         }

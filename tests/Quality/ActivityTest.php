@@ -159,6 +159,30 @@ final class ActivityTest extends DatabaseTestCase
         self::assertSelectorExists('table[data-columns=modules] tbody tr:first-child a.score[href$="/editors/many#note"]');
     }
 
+    public function testTheBestModulesMakeTheScoreOfAnEditor(): void
+    {
+        // "Solo": one good recent module; "Legacy": the same, plus six old abandoned ones
+        $em = $this->em();
+        $em->persist($solo = new Editor('solo', 'Solo'));
+        $em->persist($legacy = new Editor('legacy', 'Legacy'));
+        foreach ([$solo, $legacy] as $editor) {
+            $key = $editor->getSlug().'good';
+            $em->persist($m = (new Module($key, 'mod'.ucfirst($key), 'Good '.$key))->setEditor($editor)->setLicense('GPL-3.0')->setDescription(str_repeat('Une description détaillée du module. ', 4)));
+            $m->addRelease((new ModuleRelease($m, '3.0'))->setDolibarrMin('22.0')->setDolibarrMax('24.0')->setReleasedAt(new \DateTimeImmutable('-1 month')));
+        }
+        for ($i = 1; $i <= 6; ++$i) {
+            $em->persist($m = (new Module('legacyold'.$i, 'modLegacyOld'.$i, 'Old '.$i))->setEditor($legacy));
+            $m->addRelease((new ModuleRelease($m, '0.1'))->setDolibarrMin('6.0')->setDolibarrMax('8.0')->setReleasedAt(new \DateTimeImmutable('-9 years')));
+        }
+        $em->flush();
+        $this->compute();
+        self::assertSame('abandoned', $this->module('legacyold1')->getLifecycle());
+        $solo = $this->editor('solo')->getQualityScore();
+        $legacy = $this->editor('legacy')->getQualityScore();
+        // old abandoned modules hardly lower the score made by the good one (the catalogue size even adds points)
+        self::assertGreaterThanOrEqual($solo - 3, $legacy, sprintf('solo %d, legacy %d', $solo, $legacy));
+    }
+
     public function testAGoodEndDoesNotPenaliseTheEditor(): void
     {
         $this->compute();
@@ -181,7 +205,7 @@ final class ActivityTest extends DatabaseTestCase
         $this->compute();
         self::assertSame('replaced', $this->module('acmeold')->getLifecycle());
         self::assertSame('réécrit en 2.0', $this->module('acmeold')->getLifecycleReason());
-        self::assertGreaterThan($before, $this->editor('acme')->getQualityScore(), 'a replaced module no longer weighs as an abandoned one');
+        self::assertGreaterThanOrEqual($before, $this->editor('acme')->getQualityScore(), 'an obsolete module (abandoned or replaced) is judged without its obsolescence');
         $this->client->request('GET', '/modules/acmeold');
         self::assertSelectorTextContains('.notice', 'Acme New');
         $this->client->request('GET', '/modules/acmenew');

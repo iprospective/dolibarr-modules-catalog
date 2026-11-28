@@ -1,0 +1,6 @@
+{% extends 'email/_layout.html.twig' %}
+{% block content %}
+<p>Pour confirmer ton adresse et finir ton inscription au catalogue des modules Dolibarr, clique sur ce lien (valable {{ hours }} heures) :</p>
+<p><a href="{{ url }}">Confirmer mon adresse</a></p>
+<p style="color:#6b7785;font-size:.9em">Tu n'as rien demandé ? Ignore ce message : sans clic, le compte n'est jamais activé.</p>
+{% endblock %}

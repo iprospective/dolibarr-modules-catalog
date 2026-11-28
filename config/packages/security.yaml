@@ -15,6 +15,7 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            user_checker: App\Security\UserChecker
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -26,13 +27,16 @@ security:
             login_throttling:
                 max_attempts: 5
 
+    # groups: ROLE_USER = « Inscrits » (the limited group of new accounts), ROLE_MEMBER, ROLE_ADMIN
     role_hierarchy:
-        ROLE_ADMIN: ROLE_USER
+        ROLE_MEMBER: ROLE_USER
+        ROLE_ADMIN: ROLE_MEMBER
 
     # Avant l'ouverture publique (≈ 2026-12-28), tout le site est réservé aux comptes connectés.
     # Note: Only the *first* matching rule is applied
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/inscription(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 

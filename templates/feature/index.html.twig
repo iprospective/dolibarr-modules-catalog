@@ -3,9 +3,10 @@
 
 {% block title %}Fonctionnalités — {{ parent() }}{% endblock %}
 
+{% block page_tools %}<a href="{{ path('feature_domains') }}">Par domaine</a><a href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités</a><a href="{{ path('feature_classes') }}">Voir par classe d'équivalence</a><a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a><a href="{{ path('who_worked_on') }}">Qui a travaillé sur… ?</a>{% endblock %}
+
 {% block body %}
 <h1>Toutes les fonctionnalités</h1>
-<p class="links"><a class="button" href="{{ path('feature_domains') }}">Par domaine →</a> <a class="button" href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités →</a> <a href="{{ path('feature_classes') }}">Voir par classe d'équivalence</a> · <a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a> · <a href="{{ path('who_worked_on') }}">Qui a travaillé sur… ?</a></p>
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'fonctionnalité(s)'} %}
 <table data-columns="features">

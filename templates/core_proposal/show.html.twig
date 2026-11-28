@@ -3,7 +3,6 @@
 {% block title %}{{ item.kind == 'pr' ? 'PR' : 'Ticket' }} #{{ item.number }} — {{ parent() }}{% endblock %}
 
 {% block body %}
-<p class="muted"><a href="{{ path('core_proposal_index', {f: {nature: item.kind}}) }}">Cœur : {{ item.kind == 'pr' ? 'PR' : 'tickets' }}</a> ›</p>
 <h1>{{ item.kind == 'pr' ? 'PR' : 'Ticket' }} #{{ item.number }} — {{ item.title }}</h1>
 <dl class="facts">
     <dt>Sur GitHub</dt><dd><a href="{{ item.url }}" rel="noopener nofollow">{{ item.url }}</a></dd>

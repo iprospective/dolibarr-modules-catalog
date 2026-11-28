@@ -7,17 +7,19 @@
     {% else %}<span class="muted">{{ key }}</span> <span class="tag warn">non catalogué</span>{% endif %}
 {% endmacro %}
 
-{% block body %}
-<p class="muted"><a href="{{ path('module_index') }}">Modules</a> ›</p>
-<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}{% if module.test %} <span class="tag warn">module de test ou modèle</span>{% endif %}</h1>
-{% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
+{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a><a href="#sources">Sources</a>
 {% if is_granted('ROLE_ADMIN') and not module.core %}
-<form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="dup-actions">
+<form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="admin">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-    {% if module.test %}<button name="verdict" value="real" class="secondary small">Admin : c'est un vrai module</button>{% else %}<button name="verdict" value="test" class="secondary small">Admin : marquer comme module de test / modèle</button>{% endif %}
-    {% if module.testDecided %}<button name="verdict" value="auto" class="distinct">Revenir à la détection automatique</button>{% endif %}
+    {% if module.test %}<button name="verdict" value="real">Admin : c'est un vrai module</button>{% else %}<button name="verdict" value="test">Admin : module de test / modèle</button>{% endif %}
+    {% if module.testDecided %}<button name="verdict" value="auto">Revenir à la détection automatique</button>{% endif %}
 </form>
 {% endif %}
+{% endblock %}
+
+{% block body %}
+<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}{% if module.test %} <span class="tag warn">module de test ou modèle</span>{% endif %}</h1>
+{% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
 <p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
 
 {% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}

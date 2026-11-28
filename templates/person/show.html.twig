@@ -3,7 +3,6 @@
 {% block title %}{{ person.name }} — {{ parent() }}{% endblock %}
 
 {% block body %}
-<p class="muted"><a href="{{ path('person_index') }}">Intervenants</a> ›</p>
 <h1>{{ person.name }}</h1>
 <dl class="facts">
     <dt>GitHub</dt><dd>{% if person.githubUrl %}<a href="{{ person.githubUrl }}" rel="noopener nofollow">{{ person.githubUrl }}</a>{% else %}inconnu (seul le nom affiché sur les commits est connu){% endif %}</dd>

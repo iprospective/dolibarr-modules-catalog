@@ -3,9 +3,10 @@
 
 {% block title %}Modules — {{ parent() }}{% endblock %}
 
+{% block page_tools %}<a href="{{ path('module_graph') }}">Dépendances entre modules</a><a href="{{ path('module_index', {sort: 'quality', dir: 'desc'}) }}">Les meilleurs scores</a><a href="{{ path('quality_help') }}">Comment le score est calculé</a>{% endblock %}
+
 {% block body %}
 <h1>Modules</h1>
-<p class="links"><a class="button" href="{{ path('module_graph') }}">Dépendances entre modules →</a> <a href="{{ path('module_index', {sort: 'quality', dir: 'desc'}) }}">Les meilleurs scores</a> · <a href="{{ path('quality_help') }}">Comment le score est calculé</a></p>
 <form class="filters" method="get">
     <input type="search" name="q" value="{{ q }}" placeholder="Recherche globale : nom, éditeur, description…" aria-label="Recherche" style="min-width:22rem">
     {% if editor %}<input type="hidden" name="editor" value="{{ editor }}"><span class="tag">éditeur : {{ editor }} <a href="{{ path('module_index', {scope: scope}) }}" aria-label="retirer">×</a></span>{% endif %}

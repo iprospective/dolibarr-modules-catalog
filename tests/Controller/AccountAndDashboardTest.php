@@ -78,7 +78,7 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         // an administrator decides: the detection then never overrides the decision
         $this->login('admin@acme.example');
         $crawler = $this->client->request('GET', '/modules/monmodule');
-        $form = $crawler->filter('form.dup-actions');
+        $form = $crawler->filter('.page-tools form[action$="/test"]');
         $this->client->request('POST', '/admin/modules/monmodule/test', ['_token' => $form->filter('input[name=_token]')->attr('value'), 'verdict' => 'test'], [], ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseRedirects('/modules/monmodule');
         $this->client->followRedirect();
@@ -105,6 +105,16 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         self::assertCount(1, $crawler->filter('header details.account-menu a[href="/logout"]'), 'logout in the menu of the pill');
         self::assertSame('Déconnexion', $crawler->filter('header a.logout-button[href="/logout"]')->attr('title'), 'and as an icon next to it');
         self::assertCount(8, $crawler->filter('.grid2 > section'), 'all panels by default');
+        // breadcrumb on the left, tools of the page on the right
+        self::assertSame('Dashboard', $crawler->filter('nav.breadcrumb [aria-current]')->text());
+        self::assertSame('/compte#panneaux', $crawler->filter('.page-tools a')->attr('href'));
+        $crawler = $this->client->request('GET', '/modules/acmestock');
+        self::assertSame('Dashboard › Modules › Acme Stock', preg_replace('/\s+/', ' ', trim($crawler->filter('nav.breadcrumb')->text())));
+        self::assertSame('/modules', $crawler->filter('nav.breadcrumb a')->eq(1)->attr('href'));
+        $crawler = $this->client->request('GET', '/modules');
+        self::assertSame('Dashboard › Modules', preg_replace('/\s+/', ' ', trim($crawler->filter('nav.breadcrumb')->text())), 'a section page is not repeated');
+        self::assertStringContainsString('Dépendances entre modules', $crawler->filter('.page-tools')->text());
+        $crawler = $this->client->request('GET', '/');
 
         $crawler = $this->client->request('GET', '/compte');
         self::assertResponseIsSuccessful();

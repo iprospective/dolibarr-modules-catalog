@@ -1,5 +1,7 @@
 {% extends 'base.html.twig' %}
 
+{% block page_tools %}<a href="{{ path('account_settings') }}#panneaux">⚙ Choisir les panneaux affichés</a>{% endblock %}
+
 {% block body %}
 <h1>Catalogue des modules Dolibarr</h1>
 <p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>
@@ -69,5 +71,4 @@
 {% endfor %}
 </div>
 {% endif %}
-<p class="muted panels-hint"><a href="{{ path('account_settings') }}">⚙ Choisir les panneaux affichés</a></p>
 {% endblock %}

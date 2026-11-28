@@ -12,6 +12,11 @@ security:
         dev:
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # statistics API of the editors: authenticated by their token in the controller, no session
+        api:
+            pattern: ^/api/
+            stateless: true
+            security: false
         main:
             lazy: true
             provider: app_user_provider

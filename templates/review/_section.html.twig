@@ -1,0 +1,50 @@
+{# Reviews of a module or an editor: summary, list, form. Params: target_kind ('module'|'editor'), action (url), reviews, summary, mine, criteria, can_review #}
+{% macro stars(n) %}<span class="stars" aria-label="{{ n }} sur 5">{% for i in 1..5 %}{{ i <= n ? '★' : '☆' }}{% endfor %}</span>{% endmacro %}
+{% import _self as r %}
+<section id="avis" class="reviews">
+<h2>Avis {% if summary.n %}<small class="muted">— {{ summary.avg|number_format(1, ',') }}/5 sur {{ summary.n }} avis</small>{% endif %}</h2>
+{% if summary.criteria is not empty %}
+<dl class="facts criteria">
+{% for key, label in criteria %}{% if summary.criteria[key] is defined %}<dt>{{ label }}</dt><dd>{{ r.stars(summary.criteria[key]|round) }} <span class="muted">{{ summary.criteria[key]|number_format(1, ',') }}</span></dd>{% endif %}{% endfor %}
+</dl>
+{% endif %}
+{% for rv in reviews %}
+<article class="review">
+    <header><img class="avatar" src="{{ avatar_url(rv.user, 24) }}" width="24" height="24" alt=""> <strong>{{ rv.user.displayName }}</strong> {{ r.stars(rv.rating) }}
+        <span class="muted">{{ rv.updatedAt|date('Y-m-d') }}{% if rv.version %} · version {{ rv.version }}{% endif %}</span>
+        {% if is_granted('ROLE_ADMIN') and rv.user != app.user %}
+        <form method="post" action="{{ action }}" class="inline-form"><input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="review" value="{{ rv.id }}"><button class="link" onclick="return confirm('Retirer cet avis ?')">retirer</button></form>
+        {% endif %}
+    </header>
+    {% if rv.criteria is not empty %}<p class="muted small">{% for k, v in rv.criteria %}{{ criteria[k] ?? k }} : {{ v }}/5{{ not loop.last ? ' · ' }}{% endfor %}</p>{% endif %}
+    {% if rv.comment %}<p>{{ rv.comment|nl2br }}</p>{% endif %}
+</article>
+{% else %}
+<p class="muted">Pas encore d'avis.</p>
+{% endfor %}
+
+{% if can_review %}
+<details class="review-form" {{ mine ? '' : 'open' }}>
+<summary>{{ mine ? 'Modifier mon avis' : 'Donner mon avis' }}</summary>
+<form method="post" action="{{ action }}" class="settings">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <fieldset>
+        <legend>Note globale</legend>
+        <div class="star-input">{% for i in 5..1 %}<input type="radio" id="{{ target_kind }}-rating-{{ i }}" name="rating" value="{{ i }}" {{ mine and mine.rating == i ? 'checked' }} required><label for="{{ target_kind }}-rating-{{ i }}" title="{{ i }}/5">★</label>{% endfor %}</div>
+        {% for key, label in criteria %}
+        <label>{{ label }} <select name="criteria[{{ key }}]"><option value="">—</option>{% for i in 1..5 %}<option value="{{ i }}" {{ mine and mine.criteria[key] is defined and mine.criteria[key] == i ? 'selected' }}>{{ i }}/5</option>{% endfor %}</select></label>
+        {% endfor %}
+        {% if target_kind == 'module' %}<label>Version utilisée <input type="text" name="version" value="{{ mine ? mine.version }}" maxlength="32" style="width:8rem"></label>{% endif %}
+        <label>Commentaire <textarea name="comment" rows="4" maxlength="2000" style="width:100%">{{ mine ? mine.comment }}</textarea></label>
+        <p class="muted help">Ton nom et ton avatar sont affichés avec l'avis, visible de tous les comptes connectés.</p>
+    </fieldset>
+    <button type="submit">Enregistrer mon avis</button>
+    {% if mine %}<button type="submit" name="action" value="delete" class="secondary" formnovalidate>Retirer mon avis</button>{% endif %}
+</form>
+</details>
+{% elseif app.user and app.user.shared %}
+<p class="muted">Compte commun : les avis se donnent depuis un compte personnel.</p>
+{% else %}
+<p class="muted">Les avis sont réservés aux membres.</p>
+{% endif %}
+</section>

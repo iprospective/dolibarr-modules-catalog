@@ -13,8 +13,12 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ModuleController extends AbstractController
 {
-    public function __construct(private readonly ModuleRepository $modules)
-    {
+    public function __construct(
+        private readonly ModuleRepository $modules,
+        private readonly \App\Repository\ReviewRepository $reviews,
+        private readonly \App\Quality\QualityScorer $scorer,
+        private readonly \Doctrine\DBAL\Connection $db,
+    ) {
     }
 
     #[Route('/modules', name: 'module_index')]
@@ -37,6 +41,8 @@ final class ModuleController extends AbstractController
             'deps' => 'SIZE(m.dependencies)',
             'features' => 'SIZE(m.coverages)',
             'repos' => 'repoCount',
+            'quality' => 'qualitySort',
+            'rating' => 'ratingSort',
             'seen' => 'm.lastSeenAt',
         ], 'name');
 
@@ -44,11 +50,23 @@ final class ModuleController extends AbstractController
             ->leftJoin('m.releases', 'r')->addSelect('r')
             ->leftJoin('m.sources', 's')->addSelect('s')
             // repositories publishing the module (GitHub copies and forks): the most forked first
-            ->addSelect("(SELECT COUNT(rc.id) FROM App\\Entity\\ModuleSource rc WHERE rc.module = m AND rc.type = 'github') AS HIDDEN repoCount");
+            ->addSelect("(SELECT COUNT(rc.id) FROM App\\Entity\\ModuleSource rc WHERE rc.module = m AND rc.type = 'github') AS HIDDEN repoCount")
+            ->addSelect('COALESCE(m.qualityScore, -1) AS HIDDEN qualitySort', 'COALESCE(m.ratingAvg, 0) AS HIDDEN ratingSort');
         // test and template modules (myModule, Test…) are listed apart
         match ($scope) {
             'tests' => $qb->andWhere("m.testFlag IS NOT NULL AND m.testFlag <> 'admin:real'"),
             'external' => $qb->andWhere("m.testFlag IS NULL OR m.testFlag = 'admin:real'"),
+            default => null,
+        };
+        if (null !== $v = $state->filter('quality')) {
+            // "75" = at least 75
+            if (ctype_digit($v)) {
+                $qb->andWhere('m.qualityScore >= :fquality')->setParameter('fquality', (int) $v);
+            }
+        }
+        match ($state->filter('rating')) {
+            'yes' => $qb->andWhere('m.ratingCount > 0'),
+            '4' => $qb->andWhere('m.ratingAvg >= 4'),
             default => null,
         };
         if (null !== $v = $state->like('name')) {
@@ -144,6 +162,20 @@ final class ModuleController extends AbstractController
             'dependents' => $this->modules->findIncoming($key, DependencyType::Depends),
             'conflictsIncoming' => $this->modules->findIncoming($key, DependencyType::ConflictWith),
             'similar' => $this->modules->similarTo($module),
+            'quality' => $this->scorer->score($module),
+            'usage_range' => $this->publicUsageRange($module),
+            'reviews' => $this->reviews->forTarget($module),
+            'review_summary' => $this->reviews->summary($module),
+            'my_review' => $this->getUser() instanceof \App\Entity\User ? $this->reviews->findOneFor($this->getUser(), $module) : null,
+            'can_review' => ReviewController::canReview($this->getUser() instanceof \App\Entity\User ? $this->getUser() : null),
         ]);
+    }
+
+    /** The usage figures of the editor are shown only as a range, and only when he chose it. */
+    private function publicUsageRange(\App\Entity\Module $module): ?string
+    {
+        $public = $this->db->fetchOne("SELECT 1 FROM module_stat WHERE module_id = ? AND visibility = 'range' LIMIT 1", [$module->getId()]);
+
+        return $public ? \App\Quality\QualityScorer::range($this->scorer->usage12($module)) : null;
     }
 }

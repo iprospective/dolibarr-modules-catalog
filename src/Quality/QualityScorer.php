@@ -1,0 +1,283 @@
+<?php
+
+namespace App\Quality;
+
+use App\Entity\Module;
+use App\Entity\ModuleStat;
+use App\Enum\SourceType;
+use App\Repository\ReviewRepository;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * The quality score of a module (0-100), always with its explanation: each criterion says how many
+ * points it gives and why. Built only from what is known — public signals (activity, declared
+ * Dolibarr compatibility, stars, licence…), the reviews of the members, and the PRIVATE figures sent
+ * by the editor (downloads / installs, never shown as such). A missing signal gives a neutral
+ * value, and lowers the confidence instead of the score.
+ */
+class QualityScorer
+{
+    public const CRITERIA = [
+        'entretien' => ['Entretien', 25],
+        'compatibilite' => ['Compatibilité Dolibarr', 20],
+        'popularite' => ['Popularité', 15],
+        'avis' => ['Avis des membres', 25],
+        'editeur' => ['Éditeur', 10],
+        'transparence' => ['Transparence', 5],
+    ];
+
+    private ?int $currentMajor = null;
+
+    public function __construct(
+        private readonly ReviewRepository $reviews,
+        private readonly EntityManagerInterface $em,
+        private readonly Connection $db,
+    ) {
+    }
+
+    /**
+     * @return array{total: int, confidence: string, known: int,
+     *               criteria: list<array{key: string, label: string, points: float, max: int, why: string, known: bool}>}
+     */
+    public function score(Module $module, ?\DateTimeImmutable $now = null): array
+    {
+        $now ??= new \DateTimeImmutable();
+        $criteria = [
+            $this->maintenance($module, $now),
+            $this->compatibility($module),
+            $this->popularity($module, $now),
+            $this->memberReviews($module),
+            $this->editor($module),
+            $this->transparency($module),
+        ];
+        $known = \count(array_filter($criteria, static fn ($c) => $c['known']));
+
+        return [
+            'total' => (int) round(array_sum(array_column($criteria, 'points'))),
+            'known' => $known,
+            'confidence' => $known >= 5 ? 'bonne' : ($known >= 3 ? 'moyenne' : 'faible'),
+            'criteria' => $criteria,
+        ];
+    }
+
+    /** Recomputes and stores the score and the rating of a module (after a review, a collection…). */
+    public function refresh(Module $module): int
+    {
+        $summary = $this->reviews->summary($module);
+        $module->setRating(null === $summary['avg'] ? null : round($summary['avg'], 2), $summary['n']);
+        $score = $this->score($module)['total'];
+        $module->setQualityScore($score);
+
+        return $score;
+    }
+
+    private function item(string $key, float $points, string $why, bool $known = true): array
+    {
+        [$label, $max] = self::CRITERIA[$key];
+
+        return ['key' => $key, 'label' => $label, 'points' => round(max(0, min($max, $points)), 1), 'max' => $max, 'why' => $why, 'known' => $known];
+    }
+
+    /** Last sign of life: a release, a push on its repository, a store update. */
+    private function maintenance(Module $module, \DateTimeImmutable $now): array
+    {
+        $dates = [];
+        foreach ($module->getReleases() as $r) {
+            if (null !== $r->getReleasedAt() && $r->getReleasedAt() <= $now) {
+                $dates[] = $r->getReleasedAt();
+            }
+        }
+        $repos = 0;
+        $archived = 0;
+        foreach ($module->getSources() as $s) {
+            $p = $s->getPayload();
+            if (\in_array($s->getType(), [SourceType::Github, SourceType::Forge], true) && !$s->isFork()) {
+                ++$repos;
+                $archived += empty($p['archived']) ? 0 : 1;
+                if (\is_string($p['pushed_at'] ?? null) && false !== ($d = date_create_immutable($p['pushed_at']))) {
+                    $dates[] = $d;
+                }
+            }
+            if (\is_string($p['releasedAt'] ?? null) && false !== ($d = date_create_immutable($p['releasedAt']))) {
+                $dates[] = $d;
+            }
+        }
+        if ($repos > 0 && $archived === $repos) {
+            return $this->item('entretien', 0, 'dépôt archivé : plus maintenu');
+        }
+        if ([] === $dates) {
+            return $this->item('entretien', 8, 'aucune date connue (ni sortie, ni activité du dépôt)', false);
+        }
+        $last = max($dates);
+        $months = ($now->getTimestamp() - $last->getTimestamp()) / (30.4 * 86400);
+        $points = match (true) {
+            $months < 6 => 25,
+            $months < 12 => 20,
+            $months < 24 => 12,
+            $months < 48 => 5,
+            default => 0,
+        };
+
+        return $this->item('entretien', $points, sprintf('dernière activité : %s (%s)', $last->format('Y-m-d'), $months < 1 ? 'ce mois-ci' : 'il y a '.self::age($months)));
+    }
+
+    /** The most recent Dolibarr version the module declares it supports, against the current one. */
+    private function compatibility(Module $module): array
+    {
+        $current = $this->currentMajor();
+        $best = null;
+        foreach ($module->getReleases() as $r) {
+            $max = self::major($r->getDolibarrMax());
+            $min = self::major($r->getDolibarrMin());
+            // no declared maximum: assume the 2 next major versions from the declared minimum
+            $supported = $max ?? (null !== $min ? $min + 2 : null);
+            if (null !== $supported) {
+                $best = max($best ?? 0, $supported);
+            }
+        }
+        if (null === $best) {
+            return $this->item('compatibilite', 8, 'compatibilité non déclarée', false);
+        }
+        $gap = $current - $best;
+        $points = match (true) { $gap <= 0 => 20, 1 === $gap => 15, 2 === $gap => 10, 3 === $gap => 5, default => 0 };
+
+        return $this->item('compatibilite', $points, $gap <= 0 ? sprintf('déclaré compatible avec Dolibarr %d (version actuelle : %d)', $best, $current) : sprintf('déclaré jusqu\'à Dolibarr %d, la version actuelle est %d', $best, $current));
+    }
+
+    /** Stars of its own repositories, copies and forks, and the private figures of the editor. */
+    private function popularity(Module $module, \DateTimeImmutable $now): array
+    {
+        $stars = 0;
+        foreach ($module->getSources() as $s) {
+            if (\in_array($s->getType(), [SourceType::Github, SourceType::Forge], true) && !$s->isFork()) {
+                $stars += (int) ($s->getPayload()['stars'] ?? 0);
+            }
+        }
+        $repos = $module->getRepositoryCount();
+        $usage = $this->usage12($module, $now);
+        $byStars = 5 * log10(1 + $stars);
+        $byUsage = null !== $usage ? 4 * log10(1 + $usage) : 0;
+        $points = max($byStars, $byUsage) + min(3, max(0, $repos - 1));
+        $why = [];
+        if ($stars > 0) {
+            $why[] = $stars.' étoile(s)';
+        }
+        if ($repos > 1) {
+            $why[] = $repos.' dépôts (copies, forks)';
+        }
+        if (null !== $usage) {
+            $why[] = 'chiffres d\'usage transmis par l\'éditeur (privés)';
+        }
+        $known = $stars > 0 || $repos > 0 || null !== $usage;
+
+        return $this->item('popularite', $known ? $points : 5, [] === $why ? 'aucun signal public (module vendu sur une boutique : pas d\'étoiles ni de téléchargements publiés)' : implode(', ', $why), $known);
+    }
+
+    /** Bayesian average: few reviews weigh little, an average of 5 out of one review is not a 5. */
+    private function memberReviews(Module $module): array
+    {
+        $s = $this->reviews->summary($module);
+        if (0 === $s['n']) {
+            return $this->item('avis', 12, 'pas encore d\'avis', false);
+        }
+        $bayes = (3 * 3 + $s['avg'] * $s['n']) / (3 + $s['n']);
+
+        return $this->item('avis', ($bayes - 1) / 4 * 25, sprintf('%s/5 sur %d avis', number_format($s['avg'], 1, ',', ''), $s['n']));
+    }
+
+    private function editor(Module $module): array
+    {
+        $editor = $module->getEditor();
+        if (null === $editor) {
+            return $this->item('editeur', 4, 'éditeur non identifié', false);
+        }
+        $s = $this->reviews->summary($editor);
+        if (0 === $s['n']) {
+            return $this->item('editeur', 5, sprintf('pas encore d\'avis sur %s', $editor->getName()), false);
+        }
+        $bayes = (3 * 3 + $s['avg'] * $s['n']) / (3 + $s['n']);
+
+        return $this->item('editeur', ($bayes - 1) / 4 * 10, sprintf('%s : %s/5 sur %d avis', $editor->getName(), number_format($s['avg'], 1, ',', ''), $s['n']));
+    }
+
+    private function transparency(Module $module): array
+    {
+        $points = 0;
+        $why = [];
+        if (null !== $module->getLicense() && '' !== $module->getLicense()) {
+            $points += 2;
+            $why[] = 'licence '.$module->getLicense();
+        }
+        foreach ($module->getSources() as $s) {
+            if (\in_array($s->getType(), [SourceType::Github, SourceType::Forge], true) && !$s->isFork()) {
+                $points += 2;
+                $why[] = 'code public';
+                break;
+            }
+        }
+        if (mb_strlen(trim(strip_tags((string) $module->getDescription()))) >= 80) {
+            ++$points;
+            $why[] = 'description détaillée';
+        }
+
+        return $this->item('transparence', $points, [] === $why ? 'ni licence, ni code public, ni description détaillée' : implode(', ', $why));
+    }
+
+    /** Downloads (else installs) of the last 12 months, sent by the editor; null = none sent. */
+    public function usage12(Module $module, ?\DateTimeImmutable $now = null): ?int
+    {
+        $since = ($now ?? new \DateTimeImmutable())->modify('first day of this month')->modify('-12 months')->setTime(0, 0);
+        $stats = $this->em->createQuery('SELECT s FROM '.ModuleStat::class.' s WHERE s.module = :m AND s.period >= :since')
+            ->setParameter('m', $module)->setParameter('since', $since)->getResult();
+        if ([] === $stats) {
+            return null;
+        }
+
+        return array_sum(array_map(static fn (ModuleStat $s) => $s->getDownloads() ?? $s->getInstalls() ?? 0, $stats));
+    }
+
+    /** "100 à 1 000" — the only public form of the editor figures, when the editor chose it. */
+    public static function range(?int $n): ?string
+    {
+        return match (true) {
+            null === $n => null,
+            $n < 10 => 'moins de 10',
+            $n < 100 => '10 à 100',
+            $n < 1000 => '100 à 1 000',
+            $n < 10000 => '1 000 à 10 000',
+            default => 'plus de 10 000',
+        };
+    }
+
+    /**
+     * The current stable major version of Dolibarr: the core catalogued, or the highest version that
+     * at least 20 module releases declare (as minimum or maximum) — a couple of modules already
+     * targeting the version in development do not make it current.
+     */
+    public function currentMajor(): int
+    {
+        return $this->currentMajor ??= max(
+            (int) $this->db->fetchOne("SELECT MAX(CAST(SPLIT_PART(r.version, '.', 1) AS INTEGER)) FROM module_release r JOIN module m ON m.id = r.module_id WHERE m.core AND r.version ~ '^[0-9]+\\.'"),
+            (int) $this->db->fetchOne(<<<'SQL'
+                SELECT MAX(mj) FROM (
+                  SELECT mj FROM (
+                    SELECT CAST(SPLIT_PART(v, '.', 1) AS INTEGER) AS mj FROM (
+                      SELECT dolibarr_min AS v FROM module_release UNION ALL SELECT dolibarr_max FROM module_release
+                    ) x WHERE v ~ '^[0-9]{1,2}(\.|$)'
+                  ) y GROUP BY mj HAVING COUNT(*) >= 20
+                ) z
+                SQL),
+        );
+    }
+
+    private static function major(?string $v): ?int
+    {
+        return null !== $v && preg_match('/^(\d+)/', $v, $m) && (int) $m[1] < 100 ? (int) $m[1] : null;
+    }
+
+    private static function age(float $months): string
+    {
+        return $months < 24 ? sprintf('%d mois', (int) round($months)) : sprintf('%d ans', (int) floor($months / 12));
+    }
+}

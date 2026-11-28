@@ -1,0 +1,20 @@
+{# The quality score with its explanation. Params: quality (QualityScorer::score), usage_range (?string) #}
+{% set q = quality %}
+<section class="quality" id="qualite">
+<h2>Qualité <span class="score score-{{ q.total >= 75 ? 'a' : (q.total >= 50 ? 'b' : (q.total >= 25 ? 'c' : 'd')) }}" title="Score de qualité sur 100">{{ q.total }}<small>/100</small></span>
+    <small class="muted">confiance {{ q.confidence }} ({{ q.known }}/6 critères connus)</small></h2>
+<table class="quality-criteria">
+    <tbody>
+    {% for c in q.criteria %}
+    <tr class="{{ c.known ? '' : 'unknown' }}">
+        <th>{{ c.label }}</th>
+        <td class="bar"><span style="width:{{ (c.points / c.max * 100)|round }}%"></span></td>
+        <td class="num">{{ c.points|number_format(c.points == c.points|round ? 0 : 1, ',') }}/{{ c.max }}</td>
+        <td class="muted">{{ c.why }}{% if not c.known %} <em>(inconnu : valeur neutre)</em>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% if usage_range %}<p class="muted">Usage déclaré par l'éditeur : {{ usage_range }} téléchargements ou installations sur 12 mois.</p>{% endif %}
+<p class="muted small">Le score ne dit pas tout : il combine des signaux publics (activité, compatibilité déclarée, étoiles, licence), les avis des membres et, s'il les transmet, les chiffres privés de l'éditeur. <a href="{{ path('quality_help') }}">Comment il est calculé</a>.</p>
+</section>

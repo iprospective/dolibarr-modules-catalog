@@ -14,6 +14,7 @@ final class Preferences
     public const PANELS = [
         'gaps' => ['Les plus demandées, sans aucun module', true],
         'widespread' => ['Les capacités les plus répandues', true],
+        'quality' => ['Les meilleurs modules (score de qualité)', true],
         'forked' => ['Les modules les plus forkés', true],
         'editors' => ['Éditeurs les plus prolifiques', true],
         'recent' => ['Dernières sorties', true],

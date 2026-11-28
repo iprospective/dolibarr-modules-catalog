@@ -102,7 +102,7 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         $img = $crawler->filter('header img.avatar')->attr('src');
         self::assertSame('https://gravatar.com/avatar/'.hash('sha256', 'user@acme.example').'?s=48&d=mp', $img);
         self::assertCount(1, $crawler->filter('header a.account[href="/compte"]'));
-        self::assertCount(7, $crawler->filter('.grid2 > section'), 'all panels by default');
+        self::assertCount(8, $crawler->filter('.grid2 > section'), 'all panels by default');
 
         $crawler = $this->client->request('GET', '/compte');
         self::assertResponseIsSuccessful();

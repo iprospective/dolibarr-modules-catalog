@@ -54,6 +54,10 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertSelectorTextContains('table', 'AcmeStock');
         self::assertSelectorTextNotContains('table', 'Product', 'core modules hidden by default');
 
+        $this->client->request('GET', '/modules?sort=repos&dir=desc');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/modules?scope=tests');
+        self::assertResponseIsSuccessful();
         $this->client->request('GET', '/modules?scope=core');
         self::assertSelectorTextContains('table', 'Product');
 

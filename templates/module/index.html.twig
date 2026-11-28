@@ -12,6 +12,7 @@
     <select name="scope" aria-label="Périmètre" onchange="this.form.submit()">
         <option value="external" {{ scope == 'external' ? 'selected' }}>Modules externes</option>
         <option value="core" {{ scope == 'core' ? 'selected' }}>Cœur de Dolibarr</option>
+        <option value="tests" {{ scope == 'tests' ? 'selected' }}>Modules de test et modèles</option>
         <option value="all" {{ scope == 'all' ? 'selected' }}>Tous</option>
     </select>
     <button type="submit">Chercher</button>
@@ -24,6 +25,7 @@
         {{ t.th(state, 'name', 'Module') }}
         {{ t.th(state, 'numero', 'N°', 'num') }}
         <th>Sources</th>
+        {{ t.th(state, 'repos', 'Dépôts', 'num') }}
         {{ t.th(state, 'editor', 'Éditeur') }}
         {{ t.th(state, 'category', 'Catégorie') }}
         {{ t.th(state, 'price', 'Prix HT', 'num') }}
@@ -36,6 +38,7 @@
         {{ t.text(state, 'name', 'nom…') }}
         {{ t.text(state, 'numero', 'n° ou a-b') }}
         {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places', local: 'Dépôts locaux', fork: 'avec des forks', fork_only: 'connus par un fork seulement'}) }}
+        <td></td>
         {{ t.text(state, 'editor', 'éditeur…') }}
         {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}
         {{ t.select(state, 'category', cats) }}
@@ -50,9 +53,10 @@
     {% for m in pager.items %}
         {% set rel = m.latestRelease %}
         <tr>
-            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span>{% if m.forkOnly %} <span class="tag warn" title="Connu seulement par un fork GitHub : pas compté parmi les modules de l'éditeur">fork</span>{% endif %}</td>
+            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span>{% if m.forkOnly %} <span class="tag warn" title="Connu seulement par un fork GitHub : pas compté parmi les modules de l'éditeur">fork</span>{% endif %}{% if m.test %} <span class="tag warn" title="Module de test ou modèle (ModuleBuilder, squelette…) : pas compté">test</span>{% endif %}</td>
             <td class="num">{{ m.numero ?? '—' }}</td>
             <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
+            {% set nf = m.forkCount %}<td class="num">{{ m.repositoryCount ?: '—' }}{% if nf %} <span class="muted" title="dont forks">({{ nf }} f.)</span>{% endif %}</td>
             <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
             <td>{{ m.category ?? m.family ?? '—' }}</td>
             <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
@@ -62,7 +66,7 @@
             <td class="num">{{ m.coverages|length }}</td>
         </tr>
     {% else %}
-        <tr><td colspan="10" class="muted">Aucun module.</td></tr>
+        <tr><td colspan="11" class="muted">Aucun module.</td></tr>
     {% endfor %}
     </tbody>
 </table>

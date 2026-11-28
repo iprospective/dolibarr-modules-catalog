@@ -261,6 +261,7 @@ final class CollectGithubCommand extends Command
             'html_url' => $repo['html_url'] ?? null,
             'owner' => $repo['owner']['login'] ?? null,
             'stars' => $repo['stargazers_count'] ?? 0,
+            'forks' => $repo['forks_count'] ?? null,
             'pushed_at' => $repo['pushed_at'] ?? null,
             'archived' => (bool) ($repo['archived'] ?? false),
             'license' => $repo['license']['spdx_id'] ?? null,

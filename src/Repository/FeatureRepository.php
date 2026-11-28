@@ -283,7 +283,7 @@ class FeatureRepository extends ServiceEntityRepository
                        COUNT(DISTINCT m.editor_id) AS editors
                 FROM feature f
                 LEFT JOIN coverage c ON c.feature_id = f.id AND c.degree IN ('complete', 'partial')
-                LEFT JOIN module m ON m.id = c.module_id AND NOT m.core AND NOT m.fork_only
+                LEFT JOIN module m ON m.id = c.module_id AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = 'admin:real')
                 WHERE f.domain IS NOT NULL
                 GROUP BY 1
                 SQL;

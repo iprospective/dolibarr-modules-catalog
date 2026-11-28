@@ -47,7 +47,7 @@ class EditorRepository extends ServiceEntityRepository
     private function rankedBase(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('e')
-            ->join('App\Entity\Module', 'm', 'WITH', 'm.editor = e AND m.core = false AND m.forkOnly = false')
+            ->join('App\Entity\Module', 'm', 'WITH', "m.editor = e AND m.core = false AND m.forkOnly = false AND (m.testFlag IS NULL OR m.testFlag = 'admin:real')")
             ->groupBy('e.id');
         if (null !== $v = $state->like('name')) {
             $qb->andWhere('LOWER(e.name) LIKE :fname OR LOWER(e.website) LIKE :fname')->setParameter('fname', $v);

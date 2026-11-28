@@ -7,16 +7,19 @@ use App\Entity\User;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /** Home page: the catalogue in figures, and shortcuts to what matters for a decision. */
 final class HomeController extends AbstractController
 {
     #[Route('/', name: 'home')]
-    public function index(Connection $db): Response
+    public function index(Connection $db, #[Target('cache.dashboard')] CacheInterface $cache): Response
     {
+        // the figures and panels change only with a collection: kept 5 minutes (config/packages/cache.yaml)
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
-        $figures = [
+        $figures = $cache->get('figures', static fn () => [
             'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
@@ -33,7 +36,7 @@ final class HomeController extends AbstractController
             'prs_merged' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'pr' AND state = 'merged'"),
             'issues' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'issue'"),
             'issues_open' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'issue' AND state = 'open'"),
-        ];
+        ]);
         $shown = Preferences::panels($this->getUser() instanceof User ? $this->getUser() : null);
         // each panel is computed only when the user shows it (account settings)
         $queries = [
@@ -92,10 +95,10 @@ final class HomeController extends AbstractController
         ];
         $panels = [];
         foreach ($shown as $key) {
-            $panels[$key] = $queries[$key]();
+            $panels[$key] = $cache->get('panel_'.$key, $queries[$key]);
         }
 
-        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db, $cache), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
     }
 
     /**
@@ -104,18 +107,31 @@ final class HomeController extends AbstractController
      *
      * @return array<string, list<array{0: string, 1: string}>> block => [[name, url], …]
      */
-    private function bearWords(Connection $db): array
+    private function bearWords(Connection $db, CacheInterface $cache): array
+    {
+        // a pool of names kept with the figures, 30 drawn from it at each visit
+        $pool = $cache->get('bear_words', fn () => $this->bearPool($db));
+
+        return array_map(static function (array $names) {
+            shuffle($names);
+
+            return array_slice($names, 0, 30);
+        }, $pool);
+    }
+
+    /** @return array<string, list<array{0: string, 1: string}>> */
+    private function bearPool(Connection $db): array
     {
         $pick = static fn (string $sql) => $db->fetchAllNumeric($sql);
         $url = fn (string $route, array $params) => $this->generateUrl($route, $params);
         $real = "NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = 'admin:real')";
 
         return [
-            'modules' => array_map(static fn ($r) => [$r[0], $url('module_show', ['key' => $r[1]])], $pick("SELECT name, module_key FROM module WHERE $real AND name <> '' ORDER BY random() LIMIT 30")),
-            'editors' => array_map(static fn ($r) => [$r[0], $url('editor_show', ['slug' => $r[1]])], $pick("SELECT e.name, e.slug FROM editor e WHERE EXISTS (SELECT 1 FROM module m WHERE m.editor_id = e.id AND $real) ORDER BY random() LIMIT 30")),
-            'people' => array_map(static fn ($r) => [$r[0], $url('person_show', ['id' => $r[1]])], $pick("SELECT COALESCE(NULLIF(name, ''), login), id FROM person WHERE COALESCE(NULLIF(name, ''), login) IS NOT NULL ORDER BY random() LIMIT 30")),
-            'features' => array_map(static fn ($r) => [$r[0], $url('feature_show', ['ref' => $r[1]])], $pick("SELECT label_fr, ref FROM feature WHERE origin <> 'grouped' AND label_fr <> '' ORDER BY random() LIMIT 30")),
-            'proposals' => array_map(static fn ($r) => [$r[0], $url('core_proposal_show', ['number' => $r[1]])], $pick("SELECT title, number FROM core_proposal WHERE title <> '' ORDER BY random() LIMIT 30")),
+            'modules' => array_map(static fn ($r) => [$r[0], $url('module_show', ['key' => $r[1]])], $pick("SELECT name, module_key FROM module WHERE $real AND name <> '' ORDER BY random() LIMIT 200")),
+            'editors' => array_map(static fn ($r) => [$r[0], $url('editor_show', ['slug' => $r[1]])], $pick("SELECT e.name, e.slug FROM editor e WHERE EXISTS (SELECT 1 FROM module m WHERE m.editor_id = e.id AND $real) ORDER BY random() LIMIT 200")),
+            'people' => array_map(static fn ($r) => [$r[0], $url('person_show', ['id' => $r[1]])], $pick("SELECT COALESCE(NULLIF(name, ''), login), id FROM person WHERE COALESCE(NULLIF(name, ''), login) IS NOT NULL ORDER BY random() LIMIT 200")),
+            'features' => array_map(static fn ($r) => [$r[0], $url('feature_show', ['ref' => $r[1]])], $pick("SELECT label_fr, ref FROM feature WHERE origin <> 'grouped' AND label_fr <> '' ORDER BY random() LIMIT 200")),
+            'proposals' => array_map(static fn ($r) => [$r[0], $url('core_proposal_show', ['number' => $r[1]])], $pick("SELECT title, number FROM core_proposal WHERE title <> '' ORDER BY random() LIMIT 200")),
         ];
     }
 }

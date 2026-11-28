@@ -9,8 +9,8 @@
 {% block c_price %}{{ item.priceEur is null ? '—' : (item.priceEur == 0 ? 'gratuit' : item.priceEur|number_format(2, ',', ' ') ~ ' €') }}{% endblock %}
 {% block c_version %}{% set rel = item.latestRelease %}{{ rel ? rel.version : '—' }}{% endblock %}
 {% block c_dolibarr %}{% set rel = item.latestRelease %}{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}{% endblock %}
-{% block c_deps %}{{ item.dependencies|length }}{% endblock %}
-{% block c_features %}{{ item.coverages|length }}{% endblock %}
+{% block c_deps %}{{ item.dependencyCount }}{% endblock %}
+{% block c_features %}{{ item.coverageCount }}{% endblock %}
 {% block c_quality %}{% set m = item %}{% if m.qualityScore is not null %}<a class="score {{ score_class(m.qualityScore) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite" title="Score de qualité : voir le détail">{{ m.qualityScore }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_rating %}{% if item.ratingCount %}<span class="stars">★</span> {{ item.ratingAvg|number_format(1, ',') }} <span class="muted">({{ item.ratingCount }})</span>{% else %}—{% endif %}{% endblock %}
 {% block c_lifecycle %}{{ lifecycle_badge(item.lifecycle, item.lifecycleReason) }}{% endblock %}

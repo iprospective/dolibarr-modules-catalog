@@ -90,13 +90,13 @@ final class SharedAccountAndPasswordTest extends DatabaseTestCase
         self::assertResponseRedirects('/login');
         self::assertEmailCount(1, null, 'told that the password changed');
         // the open session is closed, the link is spent
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/compte');
         self::assertResponseRedirects('http://localhost/login');
         $this->client->request('GET', $link);
         self::assertResponseStatusCodeSame(400);
 
         $this->login('jeanne@acme.example', 'a brand new password');
-        self::assertResponseRedirects('http://localhost/');
+        self::assertResponseRedirects('http://localhost/compte', null, 'back to the page asked before signing in');
     }
 
     public function testForgottenPasswordAndAdministratorsOnlyThroughTheCli(): void

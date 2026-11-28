@@ -46,6 +46,6 @@
 {% elseif app.user and app.user.shared %}
 <p class="muted">Compte commun : les avis se donnent depuis un compte personnel.</p>
 {% else %}
-<p class="muted">Les avis sont donnés par les membres{% if not app.user %} : <a href="{{ path('app_login') }}">se connecter</a>{% endif %}.</p>
+<p class="muted">{% if app.user %}Les avis sont réservés aux membres.{% else %}Les avis sont donnés par les membres : <a href="{{ path('app_login') }}">se connecter</a>.{% endif %}</p>
 {% endif %}
 </section>

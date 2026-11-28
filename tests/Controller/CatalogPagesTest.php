@@ -33,12 +33,15 @@ final class CatalogPagesTest extends DatabaseTestCase
         (new CommandTester((new Application($this->client->getKernel()))->find('app:editors:build')))->execute([]);
     }
 
-    public function testAnonymousIsRedirectedToLogin(): void
+    public function testAnonymousBrowsesThePublicCatalogueButNotTheAccount(): void
     {
+        // the site is public (RM3925)
         foreach (['/', '/modules', '/features', '/modules/graph', '/modules/acmestock', '/editors', '/core-proposals', '/who', '/people'] as $url) {
             $this->client->request('GET', $url);
-            self::assertResponseRedirects('/login', null, $url);
+            self::assertResponseIsSuccessful($url);
         }
+        $this->client->request('GET', '/compte');
+        self::assertResponseRedirects('/login');
     }
 
     public function testLoginThenBrowseCatalogue(): void
@@ -200,7 +203,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'nope']);
         $this->client->followRedirect();
         self::assertSelectorExists('.flash-error');
-        $this->client->request('GET', '/modules');
+        $this->client->request('GET', '/compte');
         self::assertResponseRedirects('/login');
     }
 }

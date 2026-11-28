@@ -2,10 +2,6 @@
 
 {% block title %}{{ module.name }} — {{ parent() }}{% endblock %}
 
-{% macro modlink(key, known) %}
-    {% if known[key] is defined %}<a href="{{ path('module_show', {key: key}) }}">{{ known[key].name }}</a>{% if known[key].core %} <span class="tag">cœur</span>{% endif %}
-    {% else %}<span class="muted">{{ key }}</span> <span class="tag warn">non catalogué</span>{% endif %}
-{% endmacro %}
 
 {% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a><a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
 {% if is_granted('ROLE_ADMIN') and not module.core %}
@@ -66,81 +62,22 @@
 </dl>
 
 <h2>Versions</h2>
-<table>
-    <thead><tr><th>Version</th><th>Dolibarr</th><th>PHP min.</th><th>Sortie</th><th>Vue le</th></tr></thead>
-    <tbody>
-    {% for r in module.releases %}
-        <tr><td>{{ r.version }}</td><td>{{ r.dolibarrMin ?? '?' }}{% if r.dolibarrMax and r.dolibarrMax != r.dolibarrMin %} → {{ r.dolibarrMax }}{% endif %}</td><td>{{ r.phpMin ?? '—' }}</td><td>{{ r.releasedAt ? r.releasedAt|date('Y-m-d') : '—' }}</td><td>{{ r.seenAt|date('Y-m-d') }}</td></tr>
-    {% else %}<tr><td colspan="5" class="muted">Version non déclarée.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.versions|merge({id: 'module-versions', cells: 'module/cells/versions.html.twig', label: 'version(s)', empty: 'Version non déclarée'}) %}
 
 <h2>Relations déclarées</h2>
-<table>
-    <thead><tr><th>Relation</th><th>Modules</th></tr></thead>
-    <tbody>
-    {% for rel in outgoing %}
-        <tr><td>{{ rel.label }}</td><td>{% for d in rel.items %}{{ _self.modlink(d.targetKey, known) }}{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
-    {% endfor %}
-    <tr><td>modules qui en dépendent</td><td>{% for d in dependents %}<a href="{{ path('module_show', {key: d.module.moduleKey}) }}">{{ d.module.name }}</a>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
-    <tr><td>déclaré en conflit par</td><td>{% for d in conflictsIncoming %}<a href="{{ path('module_show', {key: d.module.moduleKey}) }}">{{ d.module.name }}</a>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
-    </tbody>
-</table>
+<p class="muted">Ce que déclare son descripteur (dépendances, conflits…) et, dans l'autre sens, les modules qui en dépendent ou le déclarent en conflit.</p>
+{% include '_list.html.twig' with lists.relations|merge({id: 'module-relations', cells: 'module/cells/relations.html.twig', label: 'relation(s)', empty: 'Aucune relation déclarée'}) %}
 
 <h2>Modules similaires</h2>
-<table>
-    <thead><tr><th>Module</th><th>Éditeur</th><th>Catégorie</th><th class="num">Score</th><th>Termes communs</th></tr></thead>
-    <tbody>
-    {% for s in similar %}
-        <tr>
-            <td><a href="{{ path('module_show', {key: s.similar.moduleKey}) }}">{{ s.similar.name }}</a></td>
-            <td>{{ s.similar.editorName ?? '—' }}</td>
-            <td>{{ s.similar.category ?? '—' }}</td>
-            <td class="num">{{ (s.score * 100)|round }} %</td>
-            <td>{% for t in s.sharedTerms %}<span class="tag">{{ t }}</span>{% endfor %}</td>
-        </tr>
-    {% else %}<tr><td colspan="5" class="muted">Aucun module similaire trouvé (ou similarité pas encore calculée).</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.similar|merge({id: 'module-similar', cells: 'module/cells/similar.html.twig', label: 'module(s)', empty: 'Aucun module similaire trouvé (ou similarité pas encore calculée)'}) %}
 
 <h2>Fonctionnalités couvertes</h2>
-<table>
-    <thead><tr><th>Fonctionnalité</th><th>Degré</th><th>Source</th><th>Depuis</th></tr></thead>
-    <tbody>
-    {% for c in module.coverages %}
-        <tr>
-            <td><a href="{{ path('feature_show', {ref: c.feature.ref}) }}">{{ c.feature.labelFr }}</a> <span class="muted">{{ c.feature.ref }}</span></td>
-            <td>{{ c.degree.label }}</td>
-            <td>{{ c.origin.value }}{% if c.validated %} · validée{% endif %}</td>
-            <td>{{ c.since ?? '—' }}</td>
-        </tr>
-    {% else %}<tr><td colspan="4" class="muted">Aucune fonctionnalité déclarée (pas de <code>docs/features.yml</code>).</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.features|merge({id: 'module-features', cells: 'module/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité déclarée'}) %}
 
 {% include 'review/_section.html.twig' with {target_kind: 'module', action: path('review_module', {key: module.moduleKey}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::MODULE_CRITERIA'), can_review: can_review} %}
 
-<h2>Sources — où ce module a été trouvé</h2>
+<h2 id="sources">Sources — où ce module a été trouvé</h2>
 <p class="muted">Chaque source garde ce qu'elle déclare ; la fiche les fusionne : la version la plus récente fait foi, une source plus ancienne ne fait que compléter ce qui manque.</p>
 {% set best = module.latestRelease ? module.latestRelease.version : null %}
-<table id="sources">
-    <thead><tr><th>Source</th><th>Version</th><th>Dolibarr</th><th>Éditeur déclaré</th><th class="num">★</th><th>Activité</th><th>Lien</th><th>Collecté le</th></tr></thead>
-    <tbody>
-    {% for s in module.sources|sort((a, b) => a.label <=> b.label) %}
-        {% if s.type.value != 'local' or is_granted('ROLE_ADMIN') %}
-        {% set p = s.payload %}
-        <tr>
-            <td><span class="tag src src-{{ s.type.value }}">{{ s.label }}</span>{% if best and p.version is defined and p.version == best and not s.fork %} <span class="tag" title="La version la plus récente : c'est elle qui décrit le module">fait foi</span>{% endif %}</td>
-            <td>{{ p.version ?? '—' }}</td>
-            <td>{{ p.dolibarrMin ?? '—' }}</td>
-            <td>{{ p.editorName is defined and p.editorName ? p.editorName|striptags : '—' }}</td>
-            <td class="num">{{ p.stars is defined and p.stars ? p.stars : '—' }}</td>
-            <td class="nowrap">{{ p.pushed_at is defined and p.pushed_at ? p.pushed_at|date('Y-m-d') : '—' }}</td>
-            <td>{% if s.publicUrl %}<a href="{{ s.publicUrl }}" rel="noopener nofollow">{{ s.publicUrl|replace({'https://': ''})|u.truncate(60, '…') }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ s.reference }}</span>{% else %}—{% endif %}</td>
-            <td class="nowrap">{{ s.fetchedAt|date('Y-m-d') }}</td>
-        </tr>
-        {% endif %}
-    {% else %}<tr><td colspan="8" class="muted">Aucune source.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.sources|merge({id: 'module-sources', cells: 'module/cells/sources.html.twig', label: 'source(s)', empty: 'Aucune source'}) %}
 {% endblock %}

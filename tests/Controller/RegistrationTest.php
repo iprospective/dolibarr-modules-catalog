@@ -114,6 +114,9 @@ final class RegistrationTest extends DatabaseTestCase
         // an administrator activates it, as a member
         $this->client->loginUser($this->user('admin@acme.example'));
         $crawler = $this->client->request('GET', '/admin/comptes');
+        self::assertSelectorExists('header details.menu summary.active');
+        self::assertSelectorExists('header details.menu .items a.active[href="/admin/comptes"]');
+        self::assertSelectorNotExists('header details.menu .items a.active[href="/admin/configuration"]');
         self::assertSelectorTextContains('nav.tabs .current', 'À activer (1)');
         $form = $crawler->selectButton('Activer')->form(['group' => 'ROLE_MEMBER']);
         $this->client->submit($form, [], self::ORIGIN);
@@ -201,7 +204,7 @@ final class RegistrationTest extends DatabaseTestCase
         $em = static::getContainer()->get('doctrine')->getManager();
         $em->getRepository(User::class)->findOneBy(['email' => 'admin2@acme.example'])->setStatus(User::STATUS_DISABLED);
         $em->flush();
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/compte');
         self::assertResponseRedirects('http://localhost/login');
     }
 

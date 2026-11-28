@@ -15,15 +15,7 @@
 </dl>
 
 <h2>Fonctionnalités {{ item.kind == 'pr' ? 'proposées' : 'demandées' }}</h2>
-<table>
-    <thead><tr><th>Fonctionnalité du référentiel</th><th>Établi par</th></tr></thead>
-    <tbody>
-    {% for l in links %}
-        <tr><td><a href="{{ path('feature_show', {ref: l.feature.ref}) }}">{{ l.feature.labelFr }}</a> <span class="muted">{{ l.feature.ref }}</span></td>
-            <td>{% if l.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn" title="{{ l.evidence }}">classement auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td></tr>
-    {% else %}<tr><td colspan="2" class="muted">Aucune fonctionnalité du référentiel reliée.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with links|merge({id: 'core-features', cells: 'core_proposal/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité du référentiel reliée'}) %}
 {% if item.extractedFeatures %}
 <p>Hors référentiel (candidates) : {% for f in item.extractedFeatures %}<span class="tag warn">{{ f }}</span> {% endfor %}</p>
 {% endif %}

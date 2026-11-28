@@ -4,16 +4,6 @@
 
 {% macro flink(f) %}<a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% endmacro %}
 
-{% macro coverageRow(c) %}
-    <tr>
-        <td><a href="{{ path('module_show', {key: c.module.moduleKey}) }}">{{ c.module.name }}</a></td>
-        <td>{% if c.module.editor %}<a href="{{ path('editor_show', {slug: c.module.editor.slug}) }}">{{ c.module.editor.name }}</a>{% else %}{{ c.module.editorName ? c.module.editorName|striptags : '—' }}{% endif %}</td>
-        <td>{% include 'module/_sources.html.twig' with {sources: c.module.sources} %}</td>
-        <td class="num">{{ c.module.priceEur is null ? '—' : (c.module.priceEur == 0 ? 'gratuit' : c.module.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
-        <td>{{ c.degree.label }}</td>
-        <td>{% if c.validated %}<span class="tag">validé</span>{% elseif c.origin.value == 'llm' %}<span class="tag warn" title="{{ c.evidence }}">classement auto · {{ (c.confidence * 100)|round }} %</span>{% elseif c.origin.value == 'auto' %}<span class="tag" title="{{ c.evidence }}">déclaré par le module</span>{% else %}{{ c.origin.value }}{% endif %}</td>
-    </tr>
-{% endmacro %}
 
 {% block breadcrumb_middle %}{% if feature.domain %}
     {%- set root = feature.domain|split('/')|first -%}
@@ -39,17 +29,8 @@
 </dl>
 
 {% if members %}
-<h2>Formulations regroupées dans cette classe ({{ members|length }})</h2>
-<table>
-    <thead><tr><th>Formulation</th><th>Module</th><th>Origine</th></tr></thead>
-    <tbody>
-    {% for m in members %}
-        <tr><td><a href="{{ path('feature_show', {ref: m.ref}) }}">{{ m.labelFr }}</a>{% if m.labelEn %} <span class="muted">· {{ m.labelEn }}</span>{% endif %}</td>
-            <td>{% if m.sourceModule %}<a href="{{ path('module_show', {key: m.sourceModule.moduleKey}) }}">{{ m.sourceModule.name }}</a>{% else %}—{% endif %}</td>
-            <td>{{ m.extracted ? 'extraite' : (m.origin == 'manifest' ? 'déclarée' : m.origin) }}{% if m.canonicalConfirmed %} · confirmée{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+<h2>Formulations regroupées dans cette classe ({{ lists.members.pager.total }})</h2>
+{% include '_list.html.twig' with lists.members|merge({id: 'feature-members', cells: 'feature/cells/members.html.twig', label: 'formulation(s)', empty: 'Aucune formulation'}) %}
 {% endif %}
 
 <h2>Contexte — liens avec les autres fonctionnalités</h2>
@@ -72,81 +53,24 @@
 
 <h2>Fonctionnalités proches (similarité textuelle)</h2>
 <p class="muted">Un degré de ressemblance des textes, pas une équivalence : il propose des rapprochements, il n'en décide aucun.</p>
-<table>
-    <thead><tr><th>Fonctionnalité</th><th>Module</th><th>Classe</th><th class="num">Similarité</th></tr></thead>
-    <tbody>
-    {% for s in similar %}{% set o = s.similar %}
-        <tr><td><a href="{{ path('feature_show', {ref: o.ref}) }}">{{ o.labelFr }}</a></td>
-            <td>{{ o.sourceModule ? o.sourceModule.name : '—' }}</td>
-            <td>{% if o.canonical %}<a href="{{ path('feature_show', {ref: o.canonical.ref}) }}">{{ o.canonical.labelFr|u.truncate(40, '…') }}</a>{% if feature.canonical and o.canonical == feature.canonical %} <span class="tag">même classe</span>{% endif %}{% else %}—{% endif %}</td>
-            <td class="num">{{ (s.score * 100)|round }} %</td></tr>
-    {% else %}<tr><td colspan="4" class="muted">Aucune fonctionnalité proche.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.similar|merge({id: 'feature-similar', cells: 'feature/cells/similar.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité proche'}) %}
 
 <h2>Modules qui l'implémentent</h2>
-{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
-<table>
-    <thead><tr><th>Module</th><th>Éditeur</th><th>Sources</th><th class="num">Prix HT</th><th>Degré</th><th>Établi par</th></tr></thead>
-    <tbody>
-    {% for c in pager.items %}{{ _self.coverageRow(c) }}{% else %}<tr><td colspan="6" class="muted">Aucun module connu ne l'implémente.</td></tr>{% endfor %}
-    </tbody>
-</table>
-{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
+{% include '_list.html.twig' with lists.modules|merge({id: 'feature-modules', cells: 'feature/cells/coverages.html.twig', label: 'module(s)', empty: 'Aucun module connu ne l\'implémente'}) %}
 
 <h2>Modules qui l'annoncent ou l'ont abandonnée</h2>
-<table>
-    <thead><tr><th>Module</th><th>Éditeur</th><th>Sources</th><th class="num">Prix HT</th><th>Degré</th><th>Établi par</th></tr></thead>
-    <tbody>
-    {% for c in announced %}{{ _self.coverageRow(c) }}{% else %}<tr><td colspan="6" class="muted">—</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.announced|merge({id: 'feature-announced', cells: 'feature/cells/coverages.html.twig', label: 'module(s)', empty: 'Aucun'}) %}
 
 {% if not feature.local %}
 <h2>Proposée au cœur de Dolibarr (PR non mergées)</h2>
-<table>
-    <thead><tr><th>PR</th><th>Titre</th><th>Tickets cités</th><th>État</th><th>Créée</th><th>Établi par</th></tr></thead>
-    <tbody>
-    {% for l in corePrs %}{% set p = l.item %}
-        <tr>
-            <td>{% include 'core_proposal/_item.html.twig' with {p: p} %}</td>
-            <td>{{ p.title }}</td>
-            <td>{% for n in p.refs %}{% if cited[n] is defined %}<a href="{{ path('core_proposal_show', {number: n}) }}" title="{{ cited[n].title }}">#{{ n }}</a>{% else %}#{{ n }}{% endif %} {% else %}—{% endfor %}</td>
-            <td>{{ p.state == 'open' ? 'ouverte' : 'fermée sans merge' }}</td>
-            <td>{{ p.createdAt|date('Y-m-d') }}</td>
-            <td>{% if l.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn">auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td>
-        </tr>
-    {% else %}<tr><td colspan="6" class="muted">Aucune PR reliée.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.prs|merge({id: 'feature-prs', cells: 'feature/cells/core.html.twig', label: 'PR', empty: 'Aucune PR reliée'}) %}
 
 <h2>Demandée dans les tickets du cœur</h2>
-<table>
-    <thead><tr><th>Ticket</th><th>Titre</th><th class="num">👍</th><th>État</th><th>Créé</th><th>Établi par</th></tr></thead>
-    <tbody>
-    {% for l in coreIssues %}{% set p = l.item %}
-        <tr>
-            <td>{% include 'core_proposal/_item.html.twig' with {p: p} %}</td>
-            <td>{{ p.title }}</td>
-            <td class="num">{{ p.thumbsUp }}</td>
-            <td>{{ p.state == 'open' ? 'ouvert' : 'fermé' }}</td>
-            <td>{{ p.createdAt|date('Y-m-d') }}</td>
-            <td>{% if l.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn">auto · {{ (l.confidence * 100)|round }} %</span>{% endif %}</td>
-        </tr>
-    {% else %}<tr><td colspan="6" class="muted">Aucun ticket relié.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.issues|merge({id: 'feature-issues', cells: 'feature/cells/core.html.twig', label: 'ticket(s)', empty: 'Aucun ticket relié'}) %}
 
-{% if proposals %}
+{% if leads %}
 <h2>Peut-être liées (rapprochement par le titre, à vérifier)</h2>
-<table>
-    <thead><tr><th>#</th><th>Titre</th><th>État</th><th>Créé</th></tr></thead>
-    <tbody>
-    {% for row in proposals %}{% set p = row.proposal %}
-        <tr><td>{% include 'core_proposal/_item.html.twig' with {p: p} %}</td><td>{{ p.title }}{% if p.featureLike %} <span class="tag">nouveauté</span>{% endif %}</td><td>{{ p.state == 'open' ? 'ouvert' : 'fermé' }}</td><td>{{ p.createdAt|date('Y-m-d') }}</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.leads|merge({id: 'feature-leads', cells: 'feature/cells/core.html.twig', label: 'PR ou ticket(s)', empty: 'Aucune'}) %}
 {% endif %}
 {% endif %}
 {% endblock %}

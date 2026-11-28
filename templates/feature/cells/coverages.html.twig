@@ -1,0 +1,9 @@
+{% block c_module %}<a href="{{ path('module_show', {key: item.module.moduleKey}) }}">{{ item.module.name }}</a>{% endblock %}
+{% block c_editor %}{% set m = item.module %}{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% else %}{{ m.editorName ? m.editorName|striptags : '—' }}{% endif %}{% endblock %}
+{% block c_sources %}{% include 'module/_sources.html.twig' with {sources: item.module.sources} %}{% endblock %}
+{% block c_price %}{% set m = item.module %}{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}{% endblock %}
+{% block c_degree %}{{ item.degree.label }}{% endblock %}
+{% block c_by %}{% set c = item %}{% if c.validated %}<span class="tag">validé</span>{% elseif c.origin.value == 'llm' %}<span class="tag warn" title="{{ c.evidence }}">classement auto · {{ (c.confidence * 100)|round }} %</span>{% elseif c.origin.value == 'auto' %}<span class="tag" title="{{ c.evidence }}">déclaré par le module</span>{% else %}{{ c.origin.value }}{% endif %}{% endblock %}
+{% block c_score %}{% if item.module.qualityScore is not null %}<span class="score {{ score_class(item.module.qualityScore) }}">{{ item.module.qualityScore }}</span>{% else %}—{% endif %}{% endblock %}
+{% block c_lifecycle %}{{ lifecycle_badge(item.module.lifecycle, item.module.lifecycleReason) }}{% endblock %}
+{% block c_confidence %}{{ (item.confidence * 100)|round }} %{% endblock %}

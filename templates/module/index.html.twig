@@ -1,5 +1,4 @@
 {% extends 'base.html.twig' %}
-{% import '_table.html.twig' as t %}
 
 {% block title %}Modules — {{ parent() }}{% endblock %}
 
@@ -18,67 +17,5 @@
     </select>
     <button type="submit">Chercher</button>
 </form>
-{{ t.form(state) }}
-{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
-<table data-columns="modules">
-    <thead>
-    <tr>
-        {{ t.th(state, 'name', 'Module') }}
-        {{ t.th(state, 'numero', 'N°', 'num') }}
-        <th>Sources</th>
-        {{ t.th(state, 'repos', 'Dépôts', 'num') }}
-        {{ t.th(state, 'editor', 'Éditeur') }}
-        {{ t.th(state, 'category', 'Catégorie') }}
-        {{ t.th(state, 'price', 'Prix HT', 'num') }}
-        <th>Version</th>
-        <th>Dolibarr</th>
-        {{ t.th(state, 'deps', 'Dépend.', 'num') }}
-        {{ t.th(state, 'features', 'Fonct.', 'num') }}
-        {{ t.th(state, 'quality', 'Qualité', 'num') }}
-        {{ t.th(state, 'rating', 'Avis', 'num') }}
-        <th>Cycle de vie</th>
-    </tr>
-    <tr class="filter-row">
-        {{ t.text(state, 'name', 'nom…') }}
-        {{ t.text(state, 'numero', 'n° ou a-b') }}
-        {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg…)', marketplace: 'Autres places', local: 'Dépôts locaux', fork: 'avec des forks', fork_only: 'connus par un fork seulement'}) }}
-        <td></td>
-        {{ t.text(state, 'editor', 'éditeur…') }}
-        {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}
-        {{ t.select(state, 'category', cats) }}
-        {{ t.select(state, 'price', {free: 'gratuit', paid: 'payant', unknown: 'inconnu'}) }}
-        {{ t.text(state, 'version', 'version…') }}
-        {{ t.text(state, 'dolibarr', 'ex. 20') }}
-        <td></td>
-        {{ t.select(state, 'features', {yes: 'avec', no: 'sans'}) }}
-        {{ t.select(state, 'quality', {'75': '≥ 75', '50': '≥ 50', '25': '≥ 25'}) }}
-        {{ t.select(state, 'rating', {yes: 'avec avis', '4': '≥ 4/5'}) }}
-        {{ t.select(state, 'lifecycle', lifecycle_all()|map(a => a.label)) }}
-    </tr>
-    </thead>
-    <tbody>
-    {% for m in pager.items %}
-        {% set rel = m.latestRelease %}
-        <tr>
-            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span>{% if m.forkOnly %} <span class="tag warn" title="Connu seulement par un fork GitHub : pas compté parmi les modules de l'éditeur">fork</span>{% endif %}{% if m.test %} <span class="tag warn" title="Module de test ou modèle (ModuleBuilder, squelette…) : pas compté">test</span>{% endif %}</td>
-            <td class="num">{{ m.numero ?? '—' }}</td>
-            <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
-            {% set nf = m.forkCount %}<td class="num">{{ m.repositoryCount ?: '—' }}{% if nf %} <span class="muted" title="dont forks">({{ nf }} f.)</span>{% endif %}</td>
-            <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
-            <td>{{ m.category ?? m.family ?? '—' }}</td>
-            <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
-            <td>{{ rel ? rel.version : '—' }}</td>
-            <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}</td>
-            <td class="num">{{ m.dependencies|length }}</td>
-            <td class="num">{{ m.coverages|length }}</td>
-            <td class="num">{% if m.qualityScore is not null %}<a class="score score-{{ m.qualityScore >= 75 ? 'a' : (m.qualityScore >= 50 ? 'b' : (m.qualityScore >= 25 ? 'c' : 'd')) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite" title="Score de qualité : voir le détail">{{ m.qualityScore }}</a>{% else %}—{% endif %}</td>
-            <td class="num nowrap">{% if m.ratingCount %}<span class="stars">★</span> {{ m.ratingAvg|number_format(1, ',') }} <span class="muted">({{ m.ratingCount }})</span>{% else %}—{% endif %}</td>
-            <td>{{ lifecycle_badge(m.lifecycle, m.lifecycleReason) }}</td>
-        </tr>
-    {% else %}
-        <tr><td colspan="14" class="muted">Aucun module.</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
-{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
+{% include '_list.html.twig' with {id: 'modules', columns: columns, cells: 'module/_cells.html.twig', state: state, pager: pager, label: 'module(s)', empty: 'Aucun module'} %}
 {% endblock %}

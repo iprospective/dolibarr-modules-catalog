@@ -1,0 +1,8 @@
+{% block c_number %}{% include 'core_proposal/_item.html.twig' with {p: item.item ?? item.proposal} %}{% endblock %}
+{% block c_title %}{% set p = item.item ?? item.proposal %}{{ p.title }}{% if item.proposal is defined and p.featureLike %} <span class="tag">nouveauté</span>{% endif %}{% endblock %}
+{% block c_refs %}{% for n in item.item.refs %}{% if cited[n] is defined %}<a href="{{ path('core_proposal_show', {number: n}) }}" title="{{ cited[n].title }}">#{{ n }}</a>{% else %}#{{ n }}{% endif %} {% else %}—{% endfor %}{% endblock %}
+{% block c_thumbs %}{{ item.item.thumbsUp }}{% endblock %}
+{% block c_state %}{% set p = item.item ?? item.proposal %}{{ p.kind == 'pr' ? (p.state == 'open' ? 'ouverte' : 'fermée sans merge') : (p.state == 'open' ? 'ouvert' : 'fermé') }}{% endblock %}
+{% block c_created %}{{ (item.item ?? item.proposal).createdAt|date('Y-m-d') }}{% endblock %}
+{% block c_by %}{% if item.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn">auto · {{ (item.confidence * 100)|round }} %</span>{% endif %}{% endblock %}
+{% block c_score %}{{ item.score }}{% endblock %}

@@ -44,7 +44,11 @@ security:
         - { path: ^/inscription(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/(mot-de-passe-oublie|mot-de-passe/nouveau)$, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }
-        - { path: ^/, roles: ROLE_USER }
+        # the site is public (RM3925, never indexed: App\EventSubscriber\NoIndexSubscriber); only
+        # the account, the reviews given and the administration need to be signed in
+        - { path: ^/compte(/|$), roles: ROLE_USER }
+        - { path: ^/(modules|editors)/[^/]+/avis$, roles: ROLE_USER }
+        - { path: ^/, roles: PUBLIC_ACCESS }
 
 when@test:
     security:

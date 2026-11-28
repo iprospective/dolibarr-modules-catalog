@@ -17,13 +17,20 @@ use Doctrine\DBAL\Connection;
  *   small bonus, as do the pull requests merged into the core for a contributor.
  * - Few modules weigh little: the average is pulled towards 50 (bayesian), and the number of
  *   modules is kept as the confidence of the score.
- * - The reviews of an editor count for 30 % of its score when there are some.
+ * - The reviews of an editor count for 30 % of its quality when there are some.
+ * - For an editor, the size of its catalogue gives up to 15 points (the quality up to 85): with the
+ *   same average quality, an editor of 10 modules is ahead of an editor of one module.
  */
 final class ReputationScorer
 {
     /** prior: as if every editor had 2 modules of score 50 */
     private const PRIOR_WEIGHT = 2.0;
     private const PRIOR = 50.0;
+
+    /** Points of an editor's score given by the size of its catalogue (the rest by its quality). */
+    public const VOLUME_MAX = 15;
+    /** Number of modules giving all the volume points. */
+    private const VOLUME_FULL = 30;
 
     public function __construct(private readonly Connection $db)
     {
@@ -106,6 +113,9 @@ final class ReputationScorer
                 $bayes = (3 * 3 + $rv['avg'] * $rv['n']) / (3 + $rv['n']);
                 $score = 0.7 * $score + 0.3 * (($bayes - 1) / 4 * 100);
             }
+            if (null !== $score) {
+                $score = min(100, (100 - self::VOLUME_MAX) / 100 * $score + self::volumePoints($n));
+            }
             [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
             $count[$status] = ($count[$status] ?? 0) + 1;
             $this->db->executeStatement(
@@ -161,6 +171,12 @@ final class ReputationScorer
         $this->db->commit();
 
         return $count;
+    }
+
+    /** 1 module → 3 points, 5 → 7.8, 10 → 10.5, 30 and more → 15 (logarithmic: the first modules count most). */
+    public static function volumePoints(int $modules): float
+    {
+        return $modules <= 0 ? 0.0 : self::VOLUME_MAX * min(1.0, log(1 + $modules) / log(1 + self::VOLUME_FULL));
     }
 
     /**

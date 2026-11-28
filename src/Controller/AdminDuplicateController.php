@@ -47,7 +47,17 @@ final class AdminDuplicateController extends AbstractController
             'sure' => $merges,
             'reasons' => $reasons,
             'reason' => $reason,
-            'decisions' => $this->em->getRepository(DuplicateDecision::class)->findBy([], ['decidedAt' => 'DESC'], 30),
+            'decisions' => \App\ListView\ArrayList::build($request, 'decisions', $this->em->getRepository(DuplicateDecision::class)->findBy([], ['decidedAt' => 'DESC']), [
+                'pair' => static fn (DuplicateDecision $d) => $d->getLabel().' '.$d->getKeyA().' '.$d->getKeyB(),
+                'verdict' => static fn (DuplicateDecision $d) => [$d->getVerdict()],
+                'by' => static fn (DuplicateDecision $d) => $d->getDecidedBy(),
+                'at' => static fn (DuplicateDecision $d) => $d->getDecidedAt()->format('Y-m-d H:i'),
+            ], 'at', 'desc') + ['columns' => [
+                new \App\ListView\Column('pair', 'Paire', true, \App\ListView\Column::text('pair', 'module ou clé…')),
+                new \App\ListView\Column('verdict', 'Verdict', true, \App\ListView\Column::select('verdict', ['same' => 'même module (fusionné)', 'distinct' => 'modules distincts'])),
+                new \App\ListView\Column('by', 'Par', true, \App\ListView\Column::text('by', 'admin…')),
+                new \App\ListView\Column('at', 'Le', true, null, 'nowrap'),
+            ]],
         ]);
     }
 

@@ -56,15 +56,8 @@
 {% endfor %}
 {% include '_pagination.html.twig' with {pager: pager, label: 'paire(s) à trancher'} %}
 
-{% if decisions %}
-<h2>Dernières décisions</h2>
-<table>
-    <thead><tr><th>Paire</th><th>Verdict</th><th>Par</th><th>Le</th></tr></thead>
-    <tbody>
-    {% for d in decisions %}
-        <tr><td>{{ d.label }} <span class="muted">({{ d.keyA }} · {{ d.keyB }})</span></td><td>{{ d.verdict == 'same' ? 'même module (fusionné)' : 'modules distincts' }}</td><td>{{ d.decidedBy }}</td><td class="nowrap">{{ d.decidedAt|date('Y-m-d H:i') }}</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+{% if decisions.pager.total or decisions.state.filters %}
+<h2>Décisions</h2>
+{% include '_list.html.twig' with decisions|merge({id: 'duplicate-decisions', cells: 'admin/cells/decisions.html.twig', label: 'décision(s)', empty: 'Aucune décision'}) %}
 {% endif %}
 {% endblock %}

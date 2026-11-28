@@ -1,0 +1,4 @@
+{% block c_pair %}{{ item.label }} <span class="muted">({{ item.keyA }} · {{ item.keyB }})</span>{% endblock %}
+{% block c_verdict %}{{ item.verdict == 'same' ? 'même module (fusionné)' : 'modules distincts' }}{% endblock %}
+{% block c_by %}{{ item.decidedBy }}{% endblock %}
+{% block c_at %}{{ item.decidedAt|date('Y-m-d H:i') }}{% endblock %}

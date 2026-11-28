@@ -8,31 +8,12 @@
 <p class="muted">Chaque module Dolibarr porte un numéro unique. Les éditeurs réservent leur plage sur <a href="{{ source }}" rel="noopener">le wiki de Dolibarr</a> : 0 à 94 999 pour le cœur, 95 000 à 99 999 pour les modules communautaires, 100 000 à 499 999 pour les éditeurs, au-delà une plage commune non réservable. Les adresses e-mail parfois écrites dans le wiki ne sont pas reprises.</p>
 <form method="get" class="inline"><input type="search" name="q" value="{{ q }}" placeholder="numéro ou éditeur…"> <button>Chercher</button>{% if q %} <a href="{{ path('community_numbers') }}">tout afficher</a>{% endif %}</form>
 
-<h2>Plages ({{ ranges|filter(r => not r.free)|length }} réservées, {{ ranges|filter(r => r.free)|length }} libres)</h2>
-<table>
-    <thead><tr><th class="num">De</th><th class="num">À</th><th>Réservée par</th><th>Pays</th><th>Éditeur dans le catalogue</th><th class="num">Modules catalogués</th></tr></thead>
-    <tbody>
-    {% for r in ranges %}
-        <tr class="{{ r.free ? 'muted' }}">
-            <td class="num">{{ r.start }}</td><td class="num">{{ r.end }}</td>
-            <td>{% if r.free %}<em>libre</em>{% elseif r.url %}<a href="{{ r.url }}" rel="noopener nofollow">{{ r.owner }}</a>{% else %}{{ r.owner }}{% endif %}</td>
-            <td>{{ r.country ?? '' }}</td>
-            <td>{% if r.editor %}<a href="{{ path('editor_show', {slug: r.editor.slug}) }}">{{ r.editor.name }}</a>{% endif %}</td>
-            <td class="num">{% if used[r.id] is defined %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ used[r.id] }}</a>{% endif %}</td>
-        </tr>
-    {% else %}<tr><td colspan="6" class="muted">Aucune plage{{ q ? ' pour cette recherche' : ' : lancer bin/console app:collect:community' }}.</td></tr>{% endfor %}
-    </tbody>
-</table>
+<h2>Plages ({{ ranges.pager.total }})</h2>
+{% include '_list.html.twig' with ranges|merge({id: 'ranges', cells: 'community/cells/ranges.html.twig', label: 'plage(s)', empty: 'Aucune plage'}) %}
 
 {% if not q %}
-<h2 id="partages">Numéros déclarés par des modules d'éditeurs différents ({{ shared|length }})</h2>
+<h2 id="partages">Numéros déclarés par des modules d'éditeurs différents ({{ shared.pager.total }})</h2>
 <p class="muted">Deux modules de même numéro ne peuvent pas être activés ensemble.</p>
-<table>
-    <thead><tr><th class="num">Numéro</th><th class="num">Modules</th><th>Lesquels</th></tr></thead>
-    <tbody>
-    {% for s in shared %}<tr><td class="num"><a href="{{ path('module_index', {'f[numero]': s.numero, scope: 'all'}) }}">{{ s.numero }}</a></td><td class="num">{{ s.n }}</td><td>{{ s.modules }}</td></tr>
-    {% else %}<tr><td colspan="3" class="muted">Aucun.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with shared|merge({id: 'shared-numbers', cells: 'community/cells/shared.html.twig', label: 'numéro(s)', empty: 'Aucun'}) %}
 {% endif %}
 {% endblock %}

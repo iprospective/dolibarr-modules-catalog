@@ -1,0 +1,3 @@
+{% block c_feature %}<a href="{{ path('feature_show', {ref: item.feature.ref}) }}">{{ item.feature.labelFr }}</a> <span class="muted">{{ item.feature.ref }}</span>{% endblock %}
+{% block c_by %}{% if item.validated %}<span class="tag">validé</span>{% else %}<span class="tag warn" title="{{ item.evidence }}">classement auto · {{ (item.confidence * 100)|round }} %</span>{% endif %}{% endblock %}
+{% block c_confidence %}{{ (item.confidence * 100)|round }} %{% endblock %}

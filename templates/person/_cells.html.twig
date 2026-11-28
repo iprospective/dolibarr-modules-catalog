@@ -1,0 +1,11 @@
+{% block c_name %}<a href="{{ path('person_show', {id: item[0].id}) }}">{{ item[0].name }}</a>{% endblock %}
+{% block c_login %}{% set p = item[0] %}{% if p.githubUrl %}<a href="{{ p.githubUrl }}" rel="noopener nofollow">@{{ p.login }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_commits %}{{ item.commits ?: '' }}{% endblock %}
+{% block c_modules %}{{ item.modules ?: '' }}{% endblock %}
+{% block c_merged %}{{ item.merged ?: '' }}{% endblock %}
+{% block c_prs %}{{ item.prs ?: '' }}{% endblock %}
+{% block c_issues %}{{ item.issues ?: '' }}{% endblock %}
+{% block c_score %}{% set p = item[0] %}{% if p.qualityScore is not null %}<span class="score {{ score_class(p.qualityScore) }}" title="sur {{ p.scoredModules }} module(s)">{{ p.qualityScore }}</span>{% else %}—{% endif %}{% endblock %}
+{% block c_activity %}{{ activity_badge(item[0].activity, item[0].activityReason) }}{% endblock %}
+{% block c_last_activity %}{{ item[0].lastActivityAt ? item[0].lastActivityAt|date('Y-m-d') : '—' }}{% endblock %}
+{% block c_scored %}{{ item[0].scoredModules ?: '' }}{% endblock %}

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block page_tools %}<a href="{{ path('account_settings') }}#panneaux">⚙ Choisir les panneaux affichés</a>{% endblock %}
+{% block page_tools %}{% if app.user %}<a href="{{ path('account_settings') }}#panneaux">⚙ Choisir les panneaux affichés</a>{% endif %}{% endblock %}
 
 {% block body %}
 <h1>Catalogue des modules Dolibarr</h1>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    <meta name="robots" content="noindex, nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Catalogue des modules Dolibarr{% endblock %}</title>
@@ -58,6 +59,9 @@
         .page-tools { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin-left:auto; font-size:.9em; }
         .page-tools a, .page-tools button { display:inline-flex; align-items:center; gap:.3rem; padding:.3rem .7rem; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--fg); text-decoration:none; font-size:1em; cursor:pointer; }
         .page-tools a:hover, .page-tools button:hover { border-color:var(--accent); color:var(--accent); }
+        .page-tools a.active { border-color:var(--accent); color:var(--accent); background:#e8eef6; font-weight:600; }
+        header details.menu .items a.active { color:var(--accent); font-weight:600; background:#e8eef6; }
+        header details.menu summary.active { color:var(--accent); font-weight:600; }
         .page-tools form { display:inline-flex; gap:.4rem; margin:0; }
         .page-tools form.admin button { border-style:dashed; color:var(--muted); }
         form.settings p.help { margin:-.2rem 0 .5rem 1.6rem; font-size:.85em; }
@@ -157,6 +161,8 @@
         details.columns label { display:flex; gap:.45rem; align-items:center; padding:.15rem 0; white-space:nowrap; color:var(--fg); }
         details.columns .actions { display:flex; gap:.8rem; border-top:1px solid var(--line); margin-top:.4rem; padding-top:.4rem; }
         details.columns .actions a { cursor:pointer; }
+        .list.loading { opacity:.55; pointer-events:none; transition:opacity .15s; }
+        details.columns .more { margin-top:.4rem; padding-top:.4rem; border-top:1px solid var(--line); color:var(--muted); font-size:.85em; }
         .flash { padding:.6rem .9rem; border-radius:6px; margin:0 0 1rem; border:1px solid var(--line); background:#fff; }
         .flash-success { border-color:#9bc8a8; background:#eef7f0; }
         .flash-warning { border-color:#e3c48d; background:#fbf4e6; }
@@ -186,7 +192,6 @@
 <body>
 <header>
     <a class="brand" href="{{ path('home') }}">Catalogue des modules Dolibarr</a>
-    {% if app.user %}
     <nav>
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('home') }}" class="{{ route == 'home' ? 'active' }}">Dashboard</a>
@@ -198,13 +203,16 @@
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
         <a href="{{ path('community_partners') }}" class="{{ route starts with 'community_' ? 'active' }}">Communauté</a>
     </nav>
-    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
+    {% if app.user %}
+    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary class="{{ route starts with 'admin_' ? 'active' }}">Administration ▾</summary><div class="items">{% apply mark_current %}<a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a>{% endapply %}</div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
     <a class="logout-button" href="{{ path('app_logout') }}" title="Déconnexion" aria-label="Déconnexion"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></a></span>
+    {% else %}
+    <span class="user"><a class="account" href="{{ path('app_login') }}">Se connecter</a></span>
     {% endif %}
 </header>
 <main>
-    {% if app.user %}
     {% set route = app.request.attributes.get('_route') %}
+    {% if not (route starts with 'app_login' or route starts with 'register' or route starts with 'password_') %}
     {% set section = breadcrumb_section(route) %}
     {% set page = block('title') is defined ? block('title')|split(' — ')|first|trim : '' %}
     <div class="page-bar">
@@ -214,58 +222,127 @@
             {%- block breadcrumb_middle %}{% endblock %}
             {%- if page and (not section or page != section.label or block('breadcrumb_middle') is not empty) %}<span class="sep"> › </span><span aria-current="page">{{ page }}</span>{% endif %}{% endif %}
         </nav>
-        <div class="page-tools">{% block page_tools %}{% endblock %}</div>
+        <div class="page-tools">{% apply mark_current %}{% block page_tools %}{% endblock %}{% endapply %}</div>
     </div>
     {% endif %}
     {% for type, messages in app.flashes %}{% for message in messages %}<p class="flash flash-{{ type }}" role="status">{{ message }}</p>{% endfor %}{% endfor %}
     {% block body %}{% endblock %}
 </main>
 <script>
-/* Column chooser for the lists (<table data-columns="id">): a "Colonnes" menu of checkboxes. The choice is
+/* Column chooser for the lists (<table data-columns="id">, model templates/_list.html.twig): a "Colonnes"
+   menu of checkboxes. Columns marked data-optional are hidden until the reader adds them. The choice is
    kept per list in this browser, by column NAME (not position), so that adding a column later keeps it. */
-(() => {
-    for (const table of document.querySelectorAll('table[data-columns]')) {
+const initColumns = table => {
+    {
         const head = table.tHead && table.tHead.rows[0];
-        if (!head) continue;
+        if (!head) return;
         const key = 'columns:' + table.dataset.columns;
         const names = [...head.cells].map((c, i) => c.textContent.replace(/[▲▼]/g, '').trim() || ('#' + (i + 1)));
-        let hidden;
-        try { hidden = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch (e) { hidden = new Set(); }
+        const optional = new Set([...head.cells].filter(c => c.hasAttribute('data-optional')).map(c => names[c.cellIndex]));
+        // stored: {hide: [...], show: [...]} (an array = the former format, hidden columns only)
+        let hide = new Set(), show = new Set();
+        try {
+            const saved = JSON.parse(localStorage.getItem(key) || '{}');
+            if (Array.isArray(saved)) { hide = new Set(saved); } else { hide = new Set(saved.hide || []); show = new Set(saved.show || []); }
+        } catch (e) { /* defaults */ }
+        const visible = name => optional.has(name) ? show.has(name) : !hide.has(name);
+        const save = () => localStorage.setItem(key, JSON.stringify({hide: [...hide], show: [...show]}));
         const apply = () => {
             for (const row of table.rows) {
                 if ([...row.cells].some(c => c.colSpan > 1)) continue;   // "nothing found" rows
-                [...row.cells].forEach((c, i) => { c.hidden = hidden.has(names[i]); });
+                [...row.cells].forEach((c, i) => { c.hidden = !visible(names[i]); });
             }
         };
         const details = document.createElement('details');
         details.className = 'columns';
         details.innerHTML = '<summary>Colonnes ▾</summary><div class="panel"></div>';
         const panel = details.querySelector('.panel');
-        names.forEach(name => {
+        const boxes = [];
+        const addBox = name => {
             const label = document.createElement('label');
             const box = document.createElement('input');
             box.type = 'checkbox';
-            box.checked = !hidden.has(name);
+            box.checked = visible(name);
             box.addEventListener('change', () => {
-                box.checked ? hidden.delete(name) : hidden.add(name);
-                localStorage.setItem(key, JSON.stringify([...hidden]));
-                apply();
+                if (optional.has(name)) { box.checked ? show.add(name) : show.delete(name); } else { box.checked ? hide.delete(name) : hide.add(name); }
+                save(); apply();
             });
             label.append(box, document.createTextNode(name));
             panel.append(label);
-        });
+            boxes.push([name, box]);
+        };
+        names.filter(n => !optional.has(n)).forEach(addBox);
+        if (optional.size) {
+            const title = document.createElement('div');
+            title.className = 'more';
+            title.textContent = 'Colonnes à ajouter';
+            panel.append(title);
+            names.filter(n => optional.has(n)).forEach(addBox);
+        }
         const actions = document.createElement('div');
         actions.className = 'actions';
-        actions.innerHTML = '<a data-all>tout afficher</a>';
-        actions.querySelector('[data-all]').addEventListener('click', () => {
-            hidden.clear(); localStorage.removeItem(key);
-            panel.querySelectorAll('input').forEach(b => { b.checked = true; }); apply();
+        actions.innerHTML = '<a data-reset>colonnes par défaut</a>';
+        actions.querySelector('[data-reset]').addEventListener('click', () => {
+            hide.clear(); show.clear(); localStorage.removeItem(key);
+            boxes.forEach(([name, box]) => { box.checked = visible(name); }); apply();
         });
         panel.append(actions);
         document.addEventListener('click', e => { if (details.open && !details.contains(e.target)) details.open = false; });
         table.before(details);
         apply();
     }
+};
+document.querySelectorAll('table[data-columns]').forEach(initColumns);
+
+/* Lists (templates/_list.html.twig): sorting, filtering and paging replace only the list concerned,
+   fetched again from the server (the URL of the page is updated, the other lists keep their state). */
+(() => {
+    // the URL to load: the parameters of THIS list from the link or form, those of the other lists
+    // from the current address (their links were built before they changed)
+    const merge = (box, target) => {
+        const ns = box.dataset.ns || '';
+        const others = [...document.querySelectorAll('.list[data-ns]')].map(l => l.dataset.ns).filter(n => n && n !== ns);
+        const mine = key => ns ? key.startsWith(ns + '[') : !others.some(o => key.startsWith(o + '['));
+        const url = new URL(target, location.href);
+        const params = new URLSearchParams();
+        for (const [k, v] of new URLSearchParams(location.search)) if (!mine(k)) params.append(k, v);
+        for (const [k, v] of url.searchParams) if (mine(k)) params.append(k, v);
+        url.search = params.toString();
+        return url.toString();
+    };
+    const load = async (box, target) => {
+        const url = merge(box, target);
+        box.classList.add('loading');
+        try {
+            const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            if (!response.ok) throw new Error(response.status);
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const fresh = doc.querySelector('.list[data-list="' + box.dataset.list + '"]');
+            if (!fresh) throw new Error('liste absente');
+            box.replaceWith(fresh);
+            fresh.querySelectorAll('table[data-columns]').forEach(initColumns);
+            history.replaceState(null, '', url);
+        } catch (e) {
+            location.href = url;   // fall back to a full page
+        }
+    };
+    document.addEventListener('click', e => {
+        const a = e.target.closest('.list[data-list] a[href]');
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        if (!a.matches('a.sort, .pagination a, .table-filters a')) return;
+        e.preventDefault();
+        load(a.closest('.list[data-list]'), a.href);
+    });
+    document.addEventListener('submit', e => {
+        const form = e.target;
+        if (!form.matches('.table-filters, .per-page')) return;
+        const box = form.closest('.list[data-list]');
+        if (!box) return;
+        e.preventDefault();
+        const url = new URL(form.action || location.href, location.href);
+        url.search = new URLSearchParams(new FormData(form)).toString();
+        load(box, url.toString());
+    });
 })();
 </script>
 </body>

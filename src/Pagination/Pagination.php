@@ -20,23 +20,25 @@ final class Pagination
     public int $pages = 1;
     public array $items = [];
 
-    private function __construct(public int $page, public readonly int $perPage)
+    private function __construct(public int $page, public readonly int $perPage, public readonly ?string $ns = null)
     {
     }
 
-    public static function fromRequest(Request $request, int $defaultPerPage = self::DEFAULT_PER_PAGE): self
+    /** $ns: the namespace of the list in the query string (several lists on a page, see TableState). */
+    public static function fromRequest(Request $request, int $defaultPerPage = self::DEFAULT_PER_PAGE, ?string $ns = null): self
     {
-        $perPage = $request->query->getInt('per_page', $defaultPerPage);
+        $q = TableState::params($request, $ns);
+        $perPage = is_numeric($q['per_page'] ?? null) ? (int) $q['per_page'] : $defaultPerPage;
         if (!in_array($perPage, self::PER_PAGE_CHOICES, true)) {
             $perPage = $defaultPerPage;
         }
 
-        return new self(max(1, $request->query->getInt('page', 1)), $perPage);
+        return new self(max(1, is_numeric($q['page'] ?? null) ? (int) $q['page'] : 1), $perPage, $ns);
     }
 
-    public static function of(int $page, int $perPage): self
+    public static function of(int $page, int $perPage, ?string $ns = null): self
     {
-        return new self(max(1, $page), in_array($perPage, self::PER_PAGE_CHOICES, true) ? $perPage : self::DEFAULT_PER_PAGE);
+        return new self(max(1, $page), in_array($perPage, self::PER_PAGE_CHOICES, true) ? $perPage : self::DEFAULT_PER_PAGE, $ns);
     }
 
     /** Paginates a query; set $fetchJoinCollection when the query fetch-joins a collection. */

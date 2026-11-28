@@ -1,5 +1,5 @@
 # Forges explorées par app:collect:forges (RM3927), en plus de GitHub (app:collect:github).
-# type : gitlab (API v4), gitea (Gitea / Forgejo, API v1), sourceforge, packagist (découverte :
+# type : gitlab (API v4), gitea (Gitea / Forgejo, API v1), gogs (Gogs, même API de recherche), sourceforge, packagist (découverte :
 # les paquets dont le dépôt n'est pas sur GitHub). Une forge auto-hébergée s'ajoute ici.
 # Seuls les projets PUBLICS sont lus (aucun jeton) ; rien n'est jamais exécuté.
 schema: 1

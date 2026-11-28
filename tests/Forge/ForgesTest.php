@@ -39,6 +39,11 @@ final class ForgesTest extends DatabaseTestCase
                     'full_name' => 'fan/acmestock', 'html_url' => 'https://codeberg.org/fan/acmestock', 'clone_url' => 'https://codeberg.org/fan/acmestock.git',
                     'fork' => true, 'parent' => ['full_name' => 'doli/acmestock'], 'owner' => ['login' => 'fan'],
                 ]] : []]),
+                // Gogs: an old version ignores "page" (50 results, always the same), owner.username
+                str_starts_with($url, 'https://gogs.acme.example/api/v1/repos/search') => self::json(['ok' => true, 'data' => array_map(static fn ($i) => [
+                    'full_name' => 'acme/mod'.$i, 'html_url' => 'https://gogs.acme.example/acme/mod'.$i, 'clone_url' => 'https://gogs.acme.example/acme/mod'.$i.'.git',
+                    'owner' => ['username' => 'acme'], 'stars_count' => 1,
+                ], range(1, 50))]),
                 // Packagist: GitHub repositories are left to app:collect:github
                 str_starts_with($url, 'https://packagist.org/search.json') => self::json(['results' => [
                     ['name' => 'acme/onhub', 'repository' => 'https://github.com/acme/onhub'],
@@ -58,6 +63,9 @@ final class ForgesTest extends DatabaseTestCase
         $gitea = iterator_to_array($client->projects('codeberg', ['type' => 'gitea', 'name' => 'Codeberg', 'url' => 'https://codeberg.org'], ['dolibarr'], []), false);
         self::assertTrue($gitea[0]->payload()['fork']);
         self::assertSame('doli/acmestock', $gitea[0]->payload()['fork_parent']);
+        $gogs = iterator_to_array($client->projects('acme-gogs', ['type' => 'gogs', 'name' => 'Gogs Acme', 'url' => 'https://gogs.acme.example'], ['dolibarr'], []), false);
+        self::assertCount(50, $gogs, 'the same page served again ends the search');
+        self::assertSame('acme', $gogs[0]->payload()['owner']);
         $packagist = iterator_to_array($client->projects('packagist', ['type' => 'packagist', 'name' => 'Packagist', 'url' => 'https://packagist.org'], ['dolibarr'], []), false);
         self::assertSame(['https://git.acme.example/acme/acmebase.git'], array_map(static fn ($p) => $p->cloneUrl, $packagist));
         self::assertSame('git.acme.example', $packagist[0]->forgeName);

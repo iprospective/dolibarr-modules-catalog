@@ -31,7 +31,7 @@ class ForgeClient
         $seen = [];
         $all = match ($forge['type']) {
             'gitlab' => $this->gitlab($key, $forge, $queries, $topics),
-            'gitea' => $this->gitea($key, $forge, $queries, $topics),
+            'gitea', 'gogs' => $this->gitea($key, $forge, $queries, $topics),
             'sourceforge' => $this->sourceforge($key, $forge, $queries),
             'packagist' => $this->packagist($key, $forge, $queries),
             default => throw new \InvalidArgumentException("Type de forge inconnu : {$forge['type']}"),
@@ -70,15 +70,21 @@ class ForgeClient
         $base = rtrim($forge['url'], '/');
         $searches = [...array_map(static fn ($q) => ['q' => $q, 'includeDesc' => 'true'], $queries), ...array_map(static fn ($t) => ['q' => $t, 'topic' => 'true'], $topics)];
         foreach ($searches as $criteria) {
+            $seen = [];
             for ($page = 1; $page <= 50; ++$page) {
                 [$body] = $this->get($base.'/api/v1/repos/search', $criteria + ['limit' => 50, 'page' => $page]);
                 $items = $body['data'] ?? [];
+                // an old Gogs ignores "page": the same page again ends the search
+                if ([] !== $items && isset($seen[$items[0]['full_name'] ?? ''])) {
+                    break;
+                }
                 foreach ($items as $p) {
+                    $seen[$p['full_name'] ?? ''] = true;
                     yield new ForgeProject($key, $forge['name'], $p['full_name'], $p['html_url'], $p['clone_url'] ?? null,
                         stars: (int) ($p['stars_count'] ?? 0), forks: $p['forks_count'] ?? null,
                         fork: (bool) ($p['fork'] ?? false), forkParent: $p['parent']['full_name'] ?? null,
                         pushedAt: $p['updated_at'] ?? null, description: $p['description'] ?? null, archived: (bool) ($p['archived'] ?? false),
-                        owner: $p['owner']['login'] ?? null);
+                        owner: $p['owner']['login'] ?? $p['owner']['username'] ?? null);
                 }
                 if (\count($items) < 50) {
                     break;

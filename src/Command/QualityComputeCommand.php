@@ -53,7 +53,7 @@ final class QualityComputeCommand extends Command
                 $s = $score['total'];
                 ++$bands[match (true) { $s < 25 => '0-24', $s < 50 => '25-49', $s < 75 => '50-74', default => '75-100' }];
                 if (!$module->isTest() && !$module->isForkOnly()) {
-                    $facts[$module->getId()] = ReputationScorer::contribution($score, $status);
+                    $facts[$module->getId()] = ReputationScorer::contribution($score, $module);
                 }
             }
             $this->em->flush();

@@ -51,6 +51,8 @@ final class EditorController extends AbstractController
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
             'stats' => $this->editors->stats($editor),
+            'partner' => $this->em->getRepository(\App\Entity\Partner::class)->findOneBy(['editor' => $editor]),
+            'id_ranges' => $this->em->getRepository(\App\Entity\ModuleIdRange::class)->findBy(['editor' => $editor], ['start' => 'ASC']),
             'contributors' => $this->people->forEditor($editor),
             'forks' => $this->editors->forks($editor),
             'pager' => Pagination::fromRequest($request)->query($qb, true),

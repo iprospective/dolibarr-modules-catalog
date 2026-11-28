@@ -51,7 +51,7 @@
 
 <dl class="facts">
     <dt>Classe</dt><dd>{{ module.className }}</dd>
-    <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}</dd>
+    <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}{% if numbering %} <span class="status status-{{ numbering.tone }}">{{ numbering.text }}</span>{% if numbering.range and numbering.range.editor and numbering.range.editor != module.editor %} <a href="{{ path('editor_show', {slug: numbering.range.editor.slug}) }}">voir l'éditeur</a>{% endif %} <a class="muted small" href="{{ path('community_numbers', {q: module.numero}) }}">plages</a>{% endif %}</dd>
     <dt>Éditeur</dt><dd>{% if module.editor %}<a href="{{ path('editor_show', {slug: module.editor.slug}) }}">{{ module.editor.name }}</a>{% else %}{{ module.editorName ? module.editorName|striptags : '—' }}{% endif %}</dd>
     <dt>Famille</dt><dd>{{ module.family ?? '—' }}</dd>
     <dt>Catégorie</dt><dd>{% if module.category %}<a href="{{ path('module_index', {category: module.category}) }}">{{ module.category }}</a>{% else %}—{% endif %}</dd>

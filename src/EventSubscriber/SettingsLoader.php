@@ -4,6 +4,7 @@ namespace App\EventSubscriber;
 
 use App\Account\AppSettings;
 use Symfony\Component\Console\ConsoleEvents;
+use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -19,7 +20,15 @@ final class SettingsLoader implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
-        return [KernelEvents::REQUEST => ['load', 100], ConsoleEvents::COMMAND => ['load', 100]];
+        return [KernelEvents::REQUEST => ['load', 100], ConsoleEvents::COMMAND => ['loadForCommand', 100]];
+    }
+
+    /** Only the commands of the catalogue: cache:warmup must find Doctrine untouched (no query before it). */
+    public function loadForCommand(ConsoleCommandEvent $event): void
+    {
+        if (str_starts_with((string) $event->getCommand()?->getName(), 'app:')) {
+            $this->load();
+        }
     }
 
     public function load(): void

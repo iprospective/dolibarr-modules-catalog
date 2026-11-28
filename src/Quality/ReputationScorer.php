@@ -2,6 +2,7 @@
 
 namespace App\Quality;
 
+use App\Account\AppSettings;
 use App\Entity\Module;
 use App\Entity\StatusDecision;
 use Doctrine\DBAL\Connection;
@@ -22,22 +23,16 @@ use Doctrine\DBAL\Connection;
  * - The reviews of an editor count for 30 % of its quality when there are some.
  * - For an editor, the size of its catalogue gives up to 15 points (the quality up to 85): with the
  *   same average quality, an editor of 10 modules is ahead of an editor of one module.
+ * The figures above are the defaults: administration › Configuration › Qualité (AppSettings).
  */
 final class ReputationScorer
 {
-    /** prior: as if every editor had 2 modules of score 50 */
-    private const PRIOR_WEIGHT = 2.0;
+    /** prior: as if every editor had prior_weight (setting, 2 by default) modules of score 50 */
     private const PRIOR = 50.0;
 
     /** Lifecycles of a module that no longer lives: judged without their obsolescence. */
     public const OBSOLETE = [Activity::ABANDONED, Activity::REPLACED, Activity::CORE, Activity::WITHDRAWN];
-    /** The n-th best module weighs 1 / (1 + RANK_DECAY × n): the best modules make the score. */
-    private const RANK_DECAY = 0.25;
-
-    /** Points of an editor's score given by the size of its catalogue (the rest by its quality). */
-    public const VOLUME_MAX = 15;
-    /** Number of modules giving all the volume points. */
-    private const VOLUME_FULL = 30;
+    // the n-th best module weighs 1 / (1 + rank_decay × n) (setting): the best modules make the score
 
     public function __construct(private readonly Connection $db)
     {
@@ -66,15 +61,15 @@ final class ReputationScorer
         $value = (float) $score['total'];
         $obsolete = \in_array($lifecycle, self::OBSOLETE, true);
         if ($obsolete) {
-            $kept = QualityScorer::CRITERIA;
+            $kept = QualityScorer::weights();
             unset($kept['entretien'], $kept['compatibilite']);
-            $value = ($score['total'] - ($points['entretien'] ?? 0) - ($points['compatibilite'] ?? 0)) / array_sum(array_column($kept, 1)) * 100;
+            $value = array_sum($kept) > 0 ? ($score['total'] - ($points['entretien'] ?? 0) - ($points['compatibilite'] ?? 0)) / array_sum($kept) * 100 : 50.0;
         }
         $last = $module->getLastActivityAt();
         $months = null !== $last ? Activity::months($last, $now) : null;
         $recency = null === $months ? 0.6 : ($months < 24 ? 1.0 : ($months < 48 ? 0.75 : 0.5));
         $reviewed = 1 + min(1.0, $module->getRatingCount() / 3);
-        $weight = (1 + ($points['popularite'] ?? 0) / 5) * $recency * $reviewed * ($obsolete ? 0.5 : 1.0);
+        $weight = (1 + ($points['popularite'] ?? 0) / 5) * $recency * $reviewed * ($obsolete ? (float) AppSettings::value('obsolete_weight') : 1.0);
 
         return ['value' => $value, 'weight' => $weight, 'core' => Activity::CORE === $lifecycle];
     }
@@ -132,10 +127,11 @@ final class ReputationScorer
             if (null !== $score && isset($reviews[$id])) {
                 $rv = $reviews[$id];
                 $bayes = (3 * 3 + $rv['avg'] * $rv['n']) / (3 + $rv['n']);
-                $score = 0.7 * $score + 0.3 * (($bayes - 1) / 4 * 100);
+                $share = (int) AppSettings::value('editor_reviews_share') / 100;
+                $score = (1 - $share) * $score + $share * (($bayes - 1) / 4 * 100);
             }
             if (null !== $score) {
-                $score = min(100, (100 - self::VOLUME_MAX) / 100 * $score + self::volumePoints($n));
+                $score = min(100, (100 - self::volumeMax()) / 100 * $score + self::volumePoints($n));
             }
             [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
             $count[$status] = ($count[$status] ?? 0) + 1;
@@ -195,9 +191,16 @@ final class ReputationScorer
     }
 
     /** 1 module → 3 points, 5 → 7.8, 10 → 10.5, 30 and more → 15 (logarithmic: the first modules count most). */
+    public static function volumeMax(): int
+    {
+        return (int) AppSettings::value('volume_max');
+    }
+
     public static function volumePoints(int $modules): float
     {
-        return $modules <= 0 ? 0.0 : self::VOLUME_MAX * min(1.0, log(1 + $modules) / log(1 + self::VOLUME_FULL));
+        $full = max(2, (int) AppSettings::value('volume_full'));
+
+        return $modules <= 0 ? 0.0 : self::volumeMax() * min(1.0, log(1 + $modules) / log(1 + $full));
     }
 
     /**
@@ -214,7 +217,7 @@ final class ReputationScorer
         $weights = 0.0;
         $inCore = 0;
         foreach ($items as $rank => $i) {
-            $w = $i['c']['weight'] * (0.3 + 0.7 * min(1.0, $i['share'])) / (1 + self::RANK_DECAY * $rank);
+            $w = $i['c']['weight'] * (0.3 + 0.7 * min(1.0, $i['share'])) / (1 + (float) AppSettings::value('rank_decay') * $rank);
             $sum += $w * $i['c']['value'];
             $weights += $w;
             $inCore += $i['c']['core'] ? 1 : 0;
@@ -223,7 +226,8 @@ final class ReputationScorer
         if (0 === $n && 0 === $mergedInCore) {
             return [null, 0];
         }
-        $score = (self::PRIOR_WEIGHT * self::PRIOR + $sum) / (self::PRIOR_WEIGHT + $weights);
+        $prior = (float) AppSettings::value('prior_weight');
+        $score = ($prior * self::PRIOR + $sum) / ($prior + $weights);
         $score += min(9, 3 * $inCore) + min(10, 4 * log10(1 + $mergedInCore));
 
         return [max(0, min(100, $score)), $n];

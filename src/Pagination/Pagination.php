@@ -25,8 +25,9 @@ final class Pagination
     }
 
     /** $ns: the namespace of the list in the query string (several lists on a page, see TableState). */
-    public static function fromRequest(Request $request, int $defaultPerPage = self::DEFAULT_PER_PAGE, ?string $ns = null): self
+    public static function fromRequest(Request $request, ?int $defaultPerPage = null, ?string $ns = null): self
     {
+        $defaultPerPage ??= self::defaultPerPage();
         $q = TableState::params($request, $ns);
         $perPage = is_numeric($q['per_page'] ?? null) ? (int) $q['per_page'] : $defaultPerPage;
         if (!in_array($perPage, self::PER_PAGE_CHOICES, true)) {
@@ -36,9 +37,17 @@ final class Pagination
         return new self(max(1, is_numeric($q['page'] ?? null) ? (int) $q['page'] : 1), $perPage, $ns);
     }
 
+    /** Lines per page of a main list (administration › Configuration › Affichage). */
+    public static function defaultPerPage(): int
+    {
+        $n = (int) \App\Account\AppSettings::value('per_page_default');
+
+        return in_array($n, self::PER_PAGE_CHOICES, true) ? $n : self::DEFAULT_PER_PAGE;
+    }
+
     public static function of(int $page, int $perPage, ?string $ns = null): self
     {
-        return new self(max(1, $page), in_array($perPage, self::PER_PAGE_CHOICES, true) ? $perPage : self::DEFAULT_PER_PAGE, $ns);
+        return new self(max(1, $page), in_array($perPage, self::PER_PAGE_CHOICES, true) ? $perPage : self::defaultPerPage(), $ns);
     }
 
     /** Paginates a query; set $fetchJoinCollection when the query fetch-joins a collection. */

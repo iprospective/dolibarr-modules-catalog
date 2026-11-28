@@ -40,9 +40,9 @@ final class CollectDocsCommand extends Command
     {
         $this->addOption('offline', null, InputOption::VALUE_NONE, 'Ne rien télécharger : retraiter le magasin brut')
             ->addOption('fetch-only', null, InputOption::VALUE_NONE, 'Télécharger seulement (sans toucher à la base)')
-            ->addOption('workers', null, InputOption::VALUE_REQUIRED, 'Dépôts lus en parallèle', '6')
+            ->addOption('workers', null, InputOption::VALUE_REQUIRED, 'Dépôts lus en parallèle (défaut : configuration)')
             ->addOption('shard', null, InputOption::VALUE_REQUIRED, 'Part i/n des dépôts (usage interne des workers)')
-            ->addOption('older-than', null, InputOption::VALUE_REQUIRED, 'Ne revérifier que les dépôts vus il y a plus de N heures', '0')
+            ->addOption('older-than', null, InputOption::VALUE_REQUIRED, 'Ne revérifier que les dépôts vus il y a plus de N heures (défaut : configuration)')
             ->addOption('force', null, InputOption::VALUE_NONE, 'Relire même si le commit n\'a pas changé')
             ->addOption('module', null, InputOption::VALUE_REQUIRED, 'Un seul module (clé)')
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Au plus N dépôts (essai)');
@@ -57,7 +57,7 @@ final class CollectDocsCommand extends Command
         }
 
         if (!$input->getOption('offline')) {
-            $workers = max(1, (int) $input->getOption('workers'));
+            $workers = max(1, (int) ($input->getOption('workers') ?? \App\Account\AppSettings::value('docs_workers')));
             if (null !== $shard = $input->getOption('shard')) {
                 [$i, $n] = array_map('intval', explode('/', $shard));
                 $mine = array_filter(array_keys($repos), static fn ($url) => abs(crc32($url)) % $n === $i);
@@ -129,7 +129,7 @@ final class CollectDocsCommand extends Command
     private function fetch(array $repos, InputInterface $input, ?SymfonyStyle $io): array
     {
         $stats = ['same' => 0, 'recent' => 0, 'read' => 0, 'failed' => 0, 'files' => 0];
-        $olderThan = (int) $input->getOption('older-than') * 3600;
+        $olderThan = (int) ($input->getOption('older-than') ?? \App\Account\AppSettings::value('docs_recheck_hours')) * 3600;
         $force = (bool) $input->getOption('force');
         $io?->progressStart(\count($repos));
         foreach ($repos as $url => $info) {
@@ -167,7 +167,7 @@ final class CollectDocsCommand extends Command
         $console = \dirname(__DIR__, 2).'/bin/console';
         $processes = [];
         for ($i = 0; $i < $workers; ++$i) {
-            $args = [\PHP_BINARY, $console, 'app:collect:docs', '--shard='.$i.'/'.$workers, '--no-ansi', '--older-than='.$input->getOption('older-than')];
+            $args = [\PHP_BINARY, $console, 'app:collect:docs', '--shard='.$i.'/'.$workers, '--no-ansi', '--older-than='.($input->getOption('older-than') ?? \App\Account\AppSettings::value('docs_recheck_hours'))];
             foreach (['force', 'module', 'limit'] as $opt) {
                 $v = $input->getOption($opt);
                 if (true === $v) {

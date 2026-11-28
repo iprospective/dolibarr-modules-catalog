@@ -23,6 +23,7 @@ abstract class DatabaseTestCase extends WebTestCase
         // the cached pages and dashboard (RM3950) belong to the previous data
         static::getContainer()->get('cache.pages')->clear();
         static::getContainer()->get('cache.dashboard')->clear();
+        \App\Account\AppSettings::unload(); // the settings of the previous test
 
         return $em;
     }

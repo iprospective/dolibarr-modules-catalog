@@ -92,6 +92,6 @@ final class Activity
         }
         $m = self::months($last, $now);
 
-        return $m < 12 ? self::ACTIVE : ($m < 36 ? self::SLOWING : self::STOPPED);
+        return $m < (int) \App\Account\AppSettings::value('actor_active_months') ? self::ACTIVE : ($m < (int) \App\Account\AppSettings::value('actor_stopped_months') ? self::SLOWING : self::STOPPED);
     }
 }

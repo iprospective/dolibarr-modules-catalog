@@ -57,7 +57,7 @@ final class PageCacheSubscriber implements EventSubscriberInterface
     {
         $request = $event->getRequest();
         $tables = self::ROUTES[(string) $request->attributes->get('_route')] ?? null;
-        if (!$event->isMainRequest() || null === $tables || !$request->isMethod('GET') || $this->hasFlashes($request)) {
+        if (!$event->isMainRequest() || null === $tables || !\App\Account\AppSettings::value('page_cache') || !$request->isMethod('GET') || $this->hasFlashes($request)) {
             return;
         }
         $key = $this->key($request, $tables);
@@ -90,7 +90,7 @@ final class PageCacheSubscriber implements EventSubscriberInterface
         $user = $this->security->getUser();
         $who = null === $user ? 'anon' : hash('xxh128', $user->getUserIdentifier().'|'.implode(',', $user->getRoles()));
 
-        return 'page.'.hash('xxh128', implode("\n", [$request->attributes->get('_route'), http_build_query($query), $request->isXmlHttpRequest() ? 'xhr' : 'full', $who, $this->stamps->key($tables)]));
+        return 'page.'.hash('xxh128', implode("\n", [$request->attributes->get('_route'), http_build_query($query), $request->isXmlHttpRequest() ? 'xhr' : 'full', $who, $this->stamps->key([...$tables, 'setting'])])); // the settings change what pages show
     }
 
     private function hasFlashes(Request $request): bool

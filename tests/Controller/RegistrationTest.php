@@ -212,4 +212,40 @@ final class RegistrationTest extends DatabaseTestCase
     {
         return $this->client->request('GET', '/admin/comptes?status=active')->filter('input[name=_token]')->first()->attr('value');
     }
+
+    /** RM3951: the settings in tabs and sections; saving a tab leaves the others alone; the scores follow the weights. */
+    public function testTheSettingsAreInTabsAndDriveTheComputations(): void
+    {
+        $this->client->loginUser($this->user('admin@acme.example'));
+        $settings = static::getContainer()->get(AppSettings::class);
+        $crawler = $this->client->request('GET', '/admin/configuration');
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $form['s[registration_open]']->tick();
+        $this->client->submit($form, [], self::ORIGIN);
+
+        $crawler = $this->client->request('GET', '/admin/configuration?onglet=qualite');
+        self::assertSelectorTextContains('nav.tabs .current', 'Qualité');
+        self::assertSelectorTextContains('form.settings fieldset legend', 'Poids des critères');
+        self::assertSelectorNotExists('input[name="s[registration_open]"]', 'one tab at a time');
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $form['s[weight_avis]'] = '0';
+        $form['s[rank_decay]'] = '0,5';
+        $this->client->submit($form, [], self::ORIGIN);
+        self::assertResponseRedirects('/admin/configuration?onglet=qualite');
+        self::assertSame(0, $settings->get('weight_avis'));
+        self::assertSame(0.5, $settings->get('rank_decay'));
+        self::assertTrue($settings->get('registration_open'), 'the checkbox of another tab is kept');
+
+        $settings->load();
+        try {
+            $weights = \App\Quality\QualityScorer::weights();
+            self::assertSame(0.0, $weights['avis']);
+            self::assertEqualsWithDelta(100.0, array_sum($weights), 0.001, 'brought back to 100');
+            self::assertEqualsWithDelta(20 * 100 / 75, $weights['compatibilite'], 0.001);
+        } finally {
+            \App\Account\AppSettings::unload();
+        }
+        self::assertSame(25.0, \App\Quality\QualityScorer::weights()['avis'], 'the defaults without settings');
+        self::assertSame(50, \App\Pagination\Pagination::defaultPerPage());
+    }
 }

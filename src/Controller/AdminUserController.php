@@ -125,18 +125,24 @@ final class AdminUserController extends AbstractController
     #[Route('/admin/configuration', name: 'admin_settings', methods: ['GET', 'POST'])]
     public function settings(Request $request, AppSettings $settings): Response
     {
+        $tab = $request->query->getString('onglet', 'comptes');
+        if (!isset(AppSettings::TABS[$tab])) {
+            $tab = 'comptes';
+        }
         if ($request->isMethod('POST')) {
             if ($this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {
-                $changed = $settings->save($request->request->all('s'), $this->getUser() instanceof User ? $this->getUser() : null);
+                $changed = $settings->save($request->request->all('s'), $this->getUser() instanceof User ? $this->getUser() : null, AppSettings::tabSettings($tab));
                 $this->addFlash('success', [] === $changed ? 'Aucun changement.' : 'Configuration enregistrée : '.implode(', ', array_map(static fn ($n) => AppSettings::DEFINITIONS[$n][0], $changed)).'.');
             } else {
                 $this->addFlash('error', 'Formulaire expiré, recommence.');
             }
 
-            return $this->redirectToRoute('admin_settings');
+            return $this->redirectToRoute('admin_settings', ['onglet' => $tab]);
         }
 
         return $this->render('admin/settings.html.twig', [
+            'tabs' => AppSettings::TABS,
+            'tab' => $tab,
             'definitions' => AppSettings::DEFINITIONS,
             'values' => $settings->all(),
             'groups' => array_diff_key(User::GROUPS, ['ROLE_ADMIN' => true]),

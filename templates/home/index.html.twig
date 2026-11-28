@@ -84,5 +84,5 @@
 {% endfor %}
 </div>
 {% endif %}
-{{ include('home/_dolibear.html.twig') }}
+{% if setting('dolibear') %}{{ include('home/_dolibear.html.twig') }}{% endif %}
 {% endblock %}

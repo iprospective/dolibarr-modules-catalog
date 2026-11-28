@@ -4,24 +4,36 @@
 
 {% block body %}
 <h1>Configuration de l'outil</h1>
-<form method="post" class="settings">
+<nav class="tabs" aria-label="Onglets de la configuration">
+    {% for key, t in tabs %}<a href="{{ path('admin_settings', {onglet: key}) }}" class="{{ key == tab ? 'current' }}"{{ key == tab ? ' aria-current="page"' }}>{{ t[0] }}</a>{% endfor %}
+</nav>
+{% set current = tabs[tab] %}
+{% if current[2] %}<p class="notice">{{ current[2] }}</p>{% endif %}
+<form method="post" class="settings" action="{{ path('admin_settings', {onglet: tab}) }}">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    {% for section, names in current[1] %}
     <fieldset>
-        <legend>Inscription</legend>
-        {% for name, def in definitions %}
+        <legend>{{ section }}</legend>
+        {% if tab == 'qualite' and loop.first %}{% set total = 0 %}{% for n in names %}{% set total = total + values[n] %}{% endfor %}
+        <p class="muted help">Total actuel : {{ total }} point(s){{ total != 100 ? ' — ramené à 100 dans le calcul' }}.</p>{% endif %}
+        {% for name in names %}
+            {% set def = definitions[name] %}
             {% set value = values[name] %}
             {% if def[1] == 'bool' %}
                 <label class="check"><input type="checkbox" name="s[{{ name }}]" value="1" {{ value ? 'checked' }}> {{ def[0] }}</label>
             {% elseif def[1] == 'group' %}
                 <label>{{ def[0] }} <select name="s[{{ name }}]">{% for g, label in groups %}<option value="{{ g }}" {{ value == g ? 'selected' }}>{{ label }}</option>{% endfor %}</select></label>
-            {% elseif def[1] == 'int' %}
-                <label>{{ def[0] }} <input type="number" min="1" name="s[{{ name }}]" value="{{ value }}" style="width:6rem"></label>
+            {% elseif def[1] == 'choice' %}
+                <label>{{ def[0] }} <select name="s[{{ name }}]">{% for o in def[4] %}<option value="{{ o }}" {{ value == o ? 'selected' }}>{{ o }}</option>{% endfor %}</select></label>
+            {% elseif def[1] == 'int' or def[1] == 'float' %}
+                <label>{{ def[0] }} <input type="number" name="s[{{ name }}]" value="{{ value }}" min="{{ def[4][0] ?? '' }}" max="{{ def[4][1] ?? '' }}" step="{{ def[1] == 'float' ? 'any' : 1 }}" style="width:7rem">{% if value != def[2] %} <span class="muted small">(défaut : {{ def[2] }})</span>{% endif %}</label>
             {% else %}
                 <label>{{ def[0] }} <input type="text" name="s[{{ name }}]" value="{{ value }}" style="width:100%"></label>
             {% endif %}
-            <p class="muted help">{{ def[3] }}</p>
+            {% if def[3] %}<p class="muted help">{{ def[3] }}</p>{% endif %}
         {% endfor %}
     </fieldset>
-    <button type="submit">Enregistrer</button>
+    {% endfor %}
+    <button type="submit">Enregistrer l'onglet « {{ current[0] }} »</button>
 </form>
 {% endblock %}

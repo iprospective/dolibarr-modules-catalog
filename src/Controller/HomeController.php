@@ -19,12 +19,13 @@ final class HomeController extends AbstractController
     {
         // the figures and panels change only with a collection: kept 5 minutes (config/packages/cache.yaml)
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
-        $figures = $cache->get('figures.v2', static fn () => [
+        $figures = $cache->get('figures.v3', static fn () => [
             'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
             'editors' => $one('SELECT COUNT(DISTINCT editor_id) FROM module WHERE NOT core AND NOT fork_only AND editor_id IS NOT NULL AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'people' => $one('SELECT COUNT(*) FROM person'),
+            'module_authors' => $one('SELECT COUNT(DISTINCT person_id) FROM module_contribution'),
             // free = 0 € in a shop, or published only on public repositories (GitHub, local copies)
             'free' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND (m.price_eur = 0 OR (m.price_eur IS NULL AND NOT EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))))"),
             'price_unknown' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND m.price_eur IS NULL AND EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))"),

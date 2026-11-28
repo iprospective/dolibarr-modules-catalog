@@ -4,8 +4,9 @@
 
 {% macro origin(editor, field) %}{% set o = editor.origin(field) %}{% if o == 'llm' %} <span class="tag warn" title="Extrait automatiquement des descriptions de ses modules, à vérifier">extrait</span>{% elseif o == 'auto' %} <span class="tag" title="Déduit des données collectées">déduit</span>{% endif %}{% endmacro %}
 
+{% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
+
 {% block body %}
-<p class="muted"><a href="{{ path('editor_index') }}">Éditeurs</a> ›</p>
 <h1>{{ editor.name }}</h1>
 {% if editor.summary %}<p>{{ editor.summary }}{{ _self.origin(editor, 'summary') }}</p>{% endif %}
 

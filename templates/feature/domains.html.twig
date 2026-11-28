@@ -12,7 +12,6 @@
 {% endmacro %}
 
 {% block body %}
-<p class="muted"><a href="{{ path('feature_classes') }}">Fonctionnalités</a> ›</p>
 <h1>Domaines fonctionnels</h1>
 <p class="muted">Chaque fonctionnalité est rangée dans un domaine (taxonomie à deux niveaux, <code>config/catalog/domains.yaml</code>) ; les formulations d'une classe suivent leur classe. Classement établi par agents, à confirmer. Un domaine compte aussi ses sous-domaines.{% if unclassified %} {{ unclassified|number_format(0, ',', ' ') }} fonctionnalité(s) restent sans domaine.{% endif %}</p>
 <table>

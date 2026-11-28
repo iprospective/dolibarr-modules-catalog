@@ -15,8 +15,13 @@
     </tr>
 {% endmacro %}
 
+{% block breadcrumb_middle %}{% if feature.domain %}
+    {%- set root = feature.domain|split('/')|first -%}
+    <span class="sep"> › </span><a href="{{ path('feature_index', {f: {domain: root}}) }}">{{ domain_label(root, false) }}</a>
+    {%- if root != feature.domain %}<span class="sep"> › </span><a href="{{ path('feature_index', {f: {domain: feature.domain}}) }}">{{ domain_label(feature.domain, false) }}</a>{% endif %}
+{%- endif %}{% endblock %}
+
 {% block body %}
-<p class="muted"><a href="{{ path('feature_index') }}">Fonctionnalités</a>{% if feature.domain %} › <a href="{{ path('feature_index', {domain: feature.domain}) }}">{{ feature.domain }}</a>{% endif %} ›</p>
 <h1>{{ feature.labelFr }}</h1>
 {% if feature.canonical %}<p class="tag warn">Formulation regroupée dans la classe <a href="{{ path('feature_show', {ref: feature.canonical.ref}) }}">{{ feature.canonical.labelFr }}</a>{% if not feature.canonicalConfirmed %} (classement automatique, à confirmer){% endif %}</p>{% endif %}
 {% if feature.description %}<p>{{ feature.description }}</p>{% endif %}

@@ -18,7 +18,7 @@
         <p class="muted">Le navigateur demande l'image à gravatar.com à partir d'une empreinte de ton e-mail (SHA-256), jamais l'adresse elle-même. Décoché : une silhouette, sans aucun appel à gravatar.com.</p>
     </fieldset>
     <fieldset>
-        <legend>Panneaux du tableau de bord</legend>
+        <legend id="panneaux">Panneaux du tableau de bord</legend>
         {% for key, panel in panels %}
             <label class="check"><input type="checkbox" name="panels[]" value="{{ key }}" {{ key in shown ? 'checked' }}> {{ panel[0] }}</label>
         {% endfor %}

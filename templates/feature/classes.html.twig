@@ -3,10 +3,11 @@
 
 {% block title %}Classes de fonctionnalités — {{ parent() }}{% endblock %}
 
+{% block page_tools %}<a href="{{ path('feature_domains') }}">Par domaine</a><a href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités</a><a href="{{ path('feature_index') }}">Toutes les fonctionnalités, une par une</a><a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a>{% endblock %}
+
 {% block body %}
 <h1>Fonctionnalités par classe d'équivalence</h1>
 <p class="muted">Une classe réunit les formulations d'une même capacité, de même portée, lues dans les descriptions de modules différents. Chaque formulation est rattachée directement au libellé de la classe (pas de chaîne de ressemblances). Classes établies par agents, à confirmer.</p>
-<p class="links"><a class="button" href="{{ path('feature_domains') }}">Par domaine →</a> <a class="button" href="{{ path('feature_graph') }}">Dépendances entre fonctionnalités →</a> <a href="{{ path('feature_index') }}">Toutes les fonctionnalités, une par une</a> · <a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Non implémentées, les plus demandées d'abord</a></p>
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: 'classe(s)'} %}
 <table data-columns="feature-classes">

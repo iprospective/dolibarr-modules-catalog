@@ -90,6 +90,30 @@ class Module
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $qualityScore = null;
 
+    /**
+     * Lifecycle (App\Quality\Activity::MODULE: active, stable, dormant, abandoned, replaced, core,
+     * withdrawn, unknown), computed by app:quality:compute unless an administrator decided
+     * (StatusDecision, lifecycleDecided). Null = not computed yet.
+     */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $lifecycle = null;
+
+    /** Why: "dernière activité : 2019-03-02", the note of the administrator… */
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $lifecycleReason = null;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $lifecycleDecided = false;
+
+    /** For a replaced module: the module that replaces it (of the same editor or of a competitor). */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Module $replacedBy = null;
+
+    /** Last sign of life (release, push on its own repository, store update). */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastActivityAt = null;
+
     /** Average rating of the reviews (1-5) and their number, kept for the lists. */
     #[ORM\Column(nullable: true)]
     private ?float $ratingAvg = null;
@@ -211,6 +235,23 @@ class Module
     public function setForkOnly(bool $v): static { $this->forkOnly = $v; return $this; }
     public function getQualityScore(): ?int { return $this->qualityScore; }
     public function setQualityScore(?int $s): static { $this->qualityScore = $s; return $this; }
+    public function getLifecycle(): ?string { return $this->lifecycle; }
+    public function getLifecycleReason(): ?string { return $this->lifecycleReason; }
+    public function isLifecycleDecided(): bool { return $this->lifecycleDecided; }
+    public function getReplacedBy(): ?Module { return $this->replacedBy; }
+    public function getLastActivityAt(): ?\DateTimeImmutable { return $this->lastActivityAt; }
+    public function setLastActivityAt(?\DateTimeImmutable $d): static { $this->lastActivityAt = $d; return $this; }
+
+    public function setLifecycle(string $status, ?string $reason, bool $decided = false, ?Module $replacedBy = null): static
+    {
+        $this->lifecycle = $status;
+        $this->lifecycleReason = null !== $reason ? mb_substr($reason, 0, 500) : null;
+        $this->lifecycleDecided = $decided;
+        $this->replacedBy = $replacedBy;
+
+        return $this;
+    }
+
     public function getRatingAvg(): ?float { return $this->ratingAvg; }
     public function getRatingCount(): int { return $this->ratingCount; }
     public function setRating(?float $avg, int $count): static { $this->ratingAvg = $avg; $this->ratingCount = $count; return $this; }

@@ -4,10 +4,10 @@
 
 {% macro origin(editor, field) %}{% set o = editor.origin(field) %}{% if o == 'llm' %} <span class="tag warn" title="Extrait automatiquement des descriptions de ses modules, à vérifier">extrait</span>{% elseif o == 'auto' %} <span class="tag" title="Déduit des données collectées">déduit</span>{% endif %}{% endmacro %}
 
-{% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
+{% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#note">Note</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
 
 {% block body %}
-<h1>{{ editor.name }}</h1>
+<h1>{{ editor.name }} {{ activity_badge(editor.activity, editor.activityReason) }}</h1>
 {% if editor.summary %}<p>{{ editor.summary }}{{ _self.origin(editor, 'summary') }}</p>{% endif %}
 
 <dl class="facts">
@@ -18,6 +18,8 @@
     <dt>GitHub</dt><dd>{% for o in editor.githubOwners %}<a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% else %}—{% endfor %}</dd>
     <dt>Graphies rencontrées</dt><dd>{{ editor.aliases|join(' · ') }}</dd>
 </dl>
+
+{% include 'quality/_actor.html.twig' with {actor: editor, action: path('admin_editor_activity', {slug: editor.slug}), what: 'éditeur'} %}
 
 {% if is_granted('ROLE_ADMIN') %}
 <details class="admin-box" {{ new_token ? 'open' }}>

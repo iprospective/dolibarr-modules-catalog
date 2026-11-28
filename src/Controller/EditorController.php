@@ -30,6 +30,7 @@ final class EditorController extends AbstractController
             'country' => 'e.country',
             'modules' => 'n',
             'categories' => 'categories',
+            'score' => 'e.qualityScore',
         ], 'modules', 'desc');
         $pager = Pagination::fromRequest($request)->callback(
             $this->editors->countRanked($state),

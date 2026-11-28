@@ -36,13 +36,21 @@ final class CatalogFlagTestsCommand extends Command
         $dry = (bool) $input->getOption('dry-run');
         $rows = [];
         $changed = 0;
+        // decisions of the administrators, kept by key (they survive the reloads of the catalogue)
+        $decided = [];
+        foreach ($this->em->getRepository(\App\Entity\StatusDecision::class)->findBy(['targetType' => 'module', 'field' => 'test']) as $d) {
+            $decided[$d->getTargetKey()] = 'admin:'.$d->getValue();
+        }
         foreach ($this->em->createQuery('SELECT m, s FROM '.Module::class.' m LEFT JOIN m.sources s WHERE m.core = false')->getResult() as $module) {
             /** @var Module $module */
-            if ($module->isTestDecided()) {
+            if (isset($decided[$module->getModuleKey()])) {
+                $flag = $decided[$module->getModuleKey()];
+            } elseif ($module->isTestDecided()) {
                 continue;
+            } else {
+                $rule = $this->detector->detect($module);
+                $flag = null === $rule ? null : 'auto:'.$rule;
             }
-            $rule = $this->detector->detect($module);
-            $flag = null === $rule ? null : 'auto:'.$rule;
             if ($flag !== $module->getTestFlag()) {
                 ++$changed;
                 $rows[] = [$module->getModuleKey(), $module->getName(), $module->getTestFlag() ?? '—', $flag ?? '—', $module->getSources()->count()];

@@ -58,6 +58,9 @@
         .page-tools { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin-left:auto; font-size:.9em; }
         .page-tools a, .page-tools button { display:inline-flex; align-items:center; gap:.3rem; padding:.3rem .7rem; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--fg); text-decoration:none; font-size:1em; cursor:pointer; }
         .page-tools a:hover, .page-tools button:hover { border-color:var(--accent); color:var(--accent); }
+        .page-tools a.active { border-color:var(--accent); color:var(--accent); background:#e8eef6; font-weight:600; }
+        header details.menu .items a.active { color:var(--accent); font-weight:600; background:#e8eef6; }
+        header details.menu summary.active { color:var(--accent); font-weight:600; }
         .page-tools form { display:inline-flex; gap:.4rem; margin:0; }
         .page-tools form.admin button { border-style:dashed; color:var(--muted); }
         form.settings p.help { margin:-.2rem 0 .5rem 1.6rem; font-size:.85em; }
@@ -198,7 +201,7 @@
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
         <a href="{{ path('community_partners') }}" class="{{ route starts with 'community_' ? 'active' }}">Communauté</a>
     </nav>
-    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
+    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary class="{{ route starts with 'admin_' ? 'active' }}">Administration ▾</summary><div class="items">{% apply mark_current %}<a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a>{% endapply %}</div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
     <a class="logout-button" href="{{ path('app_logout') }}" title="Déconnexion" aria-label="Déconnexion"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></a></span>
     {% endif %}
 </header>
@@ -214,7 +217,7 @@
             {%- block breadcrumb_middle %}{% endblock %}
             {%- if page and (not section or page != section.label or block('breadcrumb_middle') is not empty) %}<span class="sep"> › </span><span aria-current="page">{{ page }}</span>{% endif %}{% endif %}
         </nav>
-        <div class="page-tools">{% block page_tools %}{% endblock %}</div>
+        <div class="page-tools">{% apply mark_current %}{% block page_tools %}{% endblock %}{% endapply %}</div>
     </div>
     {% endif %}
     {% for type, messages in app.flashes %}{% for message in messages %}<p class="flash flash-{{ type }}" role="status">{{ message }}</p>{% endfor %}{% endfor %}

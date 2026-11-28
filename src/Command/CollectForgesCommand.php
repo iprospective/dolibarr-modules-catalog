@@ -75,6 +75,11 @@ final class CollectForgesCommand extends Command
                 continue;
             }
             $stats['projets'] = \count($projects);
+            // a forge of an editor (a partner's self-hosted GitLab…): its modules are the editor's
+            $owner = isset($forge['editor']) ? $this->em->getRepository(\App\Entity\Editor::class)->findOneBy(['slug' => $forge['editor']]) : null;
+            if (isset($forge['editor']) && null === $owner) {
+                $io->warning(sprintf('%s : éditeur « %s » inconnu du catalogue (forges.yaml)', $forge['name'], $forge['editor']));
+            }
             if ($input->getOption('list')) {
                 $io->listing(array_map(static fn (ForgeProject $p) => $p->fullName.'  '.($p->cloneUrl ?? $p->archiveUrl).($p->fork ? '  (fork)' : ''), $projects));
                 continue;
@@ -123,6 +128,11 @@ final class CollectForgesCommand extends Command
                     }
                     $module = $result['module'];
                     $module->setUrl($module->getUrl() ?? $project->htmlUrl);
+                    if (null !== $owner && null === $module->getEditorName() && null === $module->getEditorUrl()) {
+                        // written as a descriptor would: app:editors:build finds the editor again
+                        $owner = $this->em->contains($owner) ? $owner : $this->em->getRepository(\App\Entity\Editor::class)->find($owner->getId());
+                        $module->setEditorName($owner->getName())->setEditorUrl($owner->getWebsite())->setEditor($owner);
+                    }
                     if (null === $module->getDescription() || !str_contains((string) $module->getDescription(), ' ')) {
                         $module->setDescription($project->description ?? $module->getDescription());
                     }

@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription fermée — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Inscription fermée</h1>
+<p>Les inscriptions ne sont pas ouvertes pour le moment. <a href="{{ path('app_login') }}">Retour à la connexion</a></p>
+{% endblock %}

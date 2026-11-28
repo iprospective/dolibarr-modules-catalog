@@ -1,0 +1,5 @@
+{% extends 'email/_layout.html.twig' %}
+{% block content %}
+<p>Un compte attend son activation : <strong>{{ account.displayName }}</strong> ({{ account.email }}), adresse confirmée le {{ account.emailVerifiedAt|date('d/m/Y à H:i') }}.</p>
+<p><a href="{{ url }}">Comptes à activer</a></p>
+{% endblock %}

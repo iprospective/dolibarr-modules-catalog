@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Configuration — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Configuration de l'outil</h1>
+<p class="links"><a href="{{ path('admin_users') }}">← Comptes</a></p>
+<form method="post" class="settings">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <fieldset>
+        <legend>Inscription</legend>
+        {% for name, def in definitions %}
+            {% set value = values[name] %}
+            {% if def[1] == 'bool' %}
+                <label class="check"><input type="checkbox" name="s[{{ name }}]" value="1" {{ value ? 'checked' }}> {{ def[0] }}</label>
+            {% elseif def[1] == 'group' %}
+                <label>{{ def[0] }} <select name="s[{{ name }}]">{% for g, label in groups %}<option value="{{ g }}" {{ value == g ? 'selected' }}>{{ label }}</option>{% endfor %}</select></label>
+            {% elseif def[1] == 'int' %}
+                <label>{{ def[0] }} <input type="number" min="1" name="s[{{ name }}]" value="{{ value }}" style="width:6rem"></label>
+            {% else %}
+                <label>{{ def[0] }} <input type="text" name="s[{{ name }}]" value="{{ value }}" style="width:100%"></label>
+            {% endif %}
+            <p class="muted help">{{ def[3] }}</p>
+        {% endfor %}
+    </fieldset>
+    <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Comptes — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Comptes</h1>
+<nav class="tabs">
+{% for key, label in statuses %}
+    <a class="{{ key == status ? 'current' }}" href="{{ path('admin_users', {status: key}) }}">{{ label }} ({{ counts[key] }})</a>
+{% endfor %}
+    <a class="aside" href="{{ path('admin_settings') }}">Configuration de l'inscription →</a>
+</nav>
+<table>
+    <thead><tr><th>Compte</th><th>Inscription</th><th>E-mail confirmé</th><th>Groupe</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+        <tr>
+            <td><img class="avatar" src="{{ avatar_url(u, 24) }}" width="24" height="24" alt=""> <strong>{{ u.displayName }}</strong> <span class="muted">{{ u.email }}</span></td>
+            <td class="nowrap">{{ u.registeredAt ? u.registeredAt|date('d/m/Y H:i') : 'créé par un admin' }}</td>
+            <td class="nowrap">{{ u.emailVerifiedAt ? u.emailVerifiedAt|date('d/m/Y H:i') : '—' }}</td>
+            <td>
+                <form method="post" action="{{ path('admin_user_update', {id: u.id}) }}" id="account-{{ u.id }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="back" value="{{ status }}">
+                    <select name="group" aria-label="Groupe" {% if u.active %}onchange="this.form.submit()"{% endif %}>
+                        {% for g, label in groups %}<option value="{{ g }}" {{ u.group == g ? 'selected' }}>{{ label }}</option>{% endfor %}
+                    </select>
+                    {% if u.active %}<input type="hidden" name="action" value="group">{% endif %}
+                </form>
+            </td>
+            <td class="nowrap">
+                {% if not u.active %}<button form="account-{{ u.id }}" name="action" value="activate">Activer</button>{% endif %}
+                {% if u.status != 'disabled' and u != app.user %}<button form="account-{{ u.id }}" name="action" value="disable" class="secondary">{{ u.status == 'active' ? 'Désactiver' : 'Refuser' }}</button>{% endif %}
+                {% if u == app.user %}<span class="muted">ton compte</span>{% endif %}
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="5" class="muted">Aucun compte.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+<p class="muted">Groupes : « Inscrits » est le groupe limité où arrivent les nouveaux comptes ; « Membres » pourront proposer des changements (V2) ; plusieurs administrateurs sont possibles.</p>
+{% endblock %}

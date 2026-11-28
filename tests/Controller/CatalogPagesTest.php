@@ -192,7 +192,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/login');
         $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'nope']);
         $this->client->followRedirect();
-        self::assertSelectorExists('.tag.warn');
+        self::assertSelectorExists('.flash-error');
         $this->client->request('GET', '/modules');
         self::assertResponseRedirects('/login');
     }

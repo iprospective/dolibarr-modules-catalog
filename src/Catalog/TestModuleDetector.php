@@ -32,7 +32,7 @@ final class TestModuleDetector
         }
         $refs = [];
         foreach ($module->getSources() as $source) {
-            if (\in_array($source->getType(), [SourceType::Github, SourceType::Local, SourceType::Git], true)) {
+            if (\in_array($source->getType(), [SourceType::Github, SourceType::Forge, SourceType::Local, SourceType::Git], true)) {
                 $refs[] = $source->getReference();
             } else {
                 return null; // sold or listed on a store: a real product

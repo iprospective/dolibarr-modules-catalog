@@ -52,7 +52,7 @@
     </tbody></table>
     {% elseif key == 'sources' %}
     <table><tbody>
-    {% for type, n in rows %}<tr><td><a href="{{ path('module_index', {f: {source: type}, scope: 'all'}) }}">{{ {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[type] ?? type }}</a></td><td class="num">{{ n|number_format(0, ',', ' ') }}</td></tr>{% endfor %}
+    {% for type, n in rows %}<tr><td><a href="{{ path('module_index', {f: {source: type}, scope: 'all'}) }}">{{ {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg, SourceForge…)', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[type] ?? type }}</a></td><td class="num">{{ n|number_format(0, ',', ' ') }}</td></tr>{% endfor %}
     </tbody></table>
     {% elseif key == 'categories' %}
     <table><tbody>

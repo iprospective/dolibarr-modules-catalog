@@ -36,6 +36,12 @@
     {% for w in rows %}<tr><td><a href="{{ path('feature_show', {ref: w.ref}) }}">{{ w.label_fr }}</a></td><td class="num">{{ w.modules }}</td></tr>
     {% else %}<tr><td colspan="2" class="muted">—</td></tr>{% endfor %}
     </tbody></table>
+    {% elseif key == 'quality' %}
+    <table><thead><tr><th>Module</th><th>Éditeur</th><th class="num">Score</th><th class="num">Avis</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}#qualite">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td class="num"><span class="score score-{{ r.score >= 75 ? 'a' : (r.score >= 50 ? 'b' : (r.score >= 25 ? 'c' : 'd')) }}">{{ r.score }}</span></td><td class="num">{{ r.rating_count ? '★ ' ~ r.rating_avg|number_format(1, ',') ~ ' (' ~ r.rating_count ~ ')' : '—' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="links"><a href="{{ path('module_index', {sort: 'quality', dir: 'desc'}) }}">Tous les modules par score →</a> · <a href="{{ path('quality_help') }}">comment il est calculé</a></p>
     {% elseif key == 'forked' %}
     <table><thead><tr><th>Module</th><th>Éditeur</th><th class="num">Dépôts</th><th class="num">dont forks</th></tr></thead><tbody>
     {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td class="num">{{ r.repos }}</td><td class="num">{{ r.forks ?: '—' }}</td></tr>

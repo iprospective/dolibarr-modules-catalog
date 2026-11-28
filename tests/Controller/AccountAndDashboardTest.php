@@ -101,8 +101,10 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         $crawler = $this->client->request('GET', '/');
         $img = $crawler->filter('header img.avatar')->attr('src');
         self::assertSame('https://gravatar.com/avatar/'.hash('sha256', 'user@acme.example').'?s=48&d=mp', $img);
-        self::assertCount(1, $crawler->filter('header a.account[href="/compte"]'));
-        self::assertCount(7, $crawler->filter('.grid2 > section'), 'all panels by default');
+        self::assertCount(1, $crawler->filter('header details.account-menu a[href="/compte"]'));
+        self::assertCount(1, $crawler->filter('header details.account-menu a[href="/logout"]'), 'logout in the menu of the pill');
+        self::assertSame('Déconnexion', $crawler->filter('header a.logout-button[href="/logout"]')->attr('title'), 'and as an icon next to it');
+        self::assertCount(8, $crawler->filter('.grid2 > section'), 'all panels by default');
 
         $crawler = $this->client->request('GET', '/compte');
         self::assertResponseIsSuccessful();

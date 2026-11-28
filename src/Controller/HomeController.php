@@ -72,6 +72,13 @@ final class HomeController extends AbstractController
                 WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND r.released_at IS NOT NULL AND r.released_at <= CURRENT_DATE
                 GROUP BY m.id, m.module_key, m.name, e.name ORDER BY released DESC LIMIT 10
                 SQL),
+            // the best quality scores (see /qualite)
+            'quality' => static fn () => $db->fetchAllAssociative(<<<'SQL'
+                SELECT m.module_key, m.name, e.name AS editor, m.quality_score AS score, m.rating_avg, m.rating_count
+                FROM module m LEFT JOIN editor e ON e.id = m.editor_id
+                WHERE NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND m.quality_score IS NOT NULL
+                ORDER BY m.quality_score DESC, m.rating_count DESC, m.name LIMIT 10
+                SQL),
             // the most forked: modules published by the most repositories (copies and forks)
             'forked' => static fn () => $db->fetchAllAssociative(<<<'SQL'
                 SELECT m.module_key, m.name, e.name AS editor,

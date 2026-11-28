@@ -18,6 +18,25 @@
     <dt>Graphies rencontrées</dt><dd>{{ editor.aliases|join(' · ') }}</dd>
 </dl>
 
+{% if is_granted('ROLE_ADMIN') %}
+<details class="admin-box" {{ new_token ? 'open' }}>
+<summary>Administration — jetons d'API de l'éditeur ({{ tokens|filter(t => t.active)|length }} actif(s))</summary>
+{% if new_token %}<p class="flash flash-warning">Jeton créé, à transmettre à l'éditeur par un canal sûr — <strong>il ne sera plus affiché</strong> :<br><code class="token">{{ new_token }}</code></p>{% endif %}
+<p class="muted">Avec ce jeton, l'éditeur envoie les chiffres de SES modules (téléchargements, installations, ventes par mois) : <code>POST {{ url('api_stats') }}</code> — <a href="{{ path('quality_help') }}#api">documentation</a>. Les chiffres restent privés : ils nourrissent le score, et ne s'affichent qu'en fourchette si l'éditeur le choisit.</p>
+<table><thead><tr><th>Libellé</th><th>Visibilité par défaut</th><th>Créé</th><th>Dernier usage</th><th></th></tr></thead><tbody>
+{% for t in tokens %}<tr class="{{ t.active ? '' : 'muted' }}"><td>{{ t.label }}</td><td>{{ t.visibility == 'range' ? 'fourchette publique' : 'privé' }}</td><td>{{ t.createdAt|date('Y-m-d') }} par {{ t.createdBy }}</td><td>{{ t.lastUsedAt ? t.lastUsedAt|date('Y-m-d H:i') : '—' }}</td>
+<td>{% if t.active %}<form method="post" action="{{ path('admin_editor_token_revoke', {slug: editor.slug, id: t.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><button class="secondary" onclick="return confirm('Révoquer ce jeton ?')">Révoquer</button></form>{% else %}révoqué le {{ t.revokedAt|date('Y-m-d') }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Aucun jeton.</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="{{ path('admin_editor_token_new', {slug: editor.slug}) }}" class="inline">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <input type="text" name="label" placeholder="libellé (ex. export Dolistore)" maxlength="100" required>
+    <select name="visibility"><option value="private">chiffres privés</option><option value="range">fourchette publique</option></select>
+    <button type="submit">Créer un jeton</button>
+</form>
+</details>
+{% endif %}
+
 <h2>En chiffres</h2>
 <dl class="facts">
     <dt>Modules</dt><dd>{{ stats.modules }}{% if stats.paid or stats.free %} — {{ stats.paid }} payant(s), {{ stats.free }} gratuit(s){% endif %}</dd>
@@ -68,6 +87,8 @@
     {% else %}<tr><td colspan="2" class="muted">Aucune fonctionnalité du référentiel rattachée pour l'instant.</td></tr>{% endfor %}
     </tbody>
 </table>
+
+{% include 'review/_section.html.twig' with {target_kind: 'editor', action: path('review_editor', {slug: editor.slug}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::EDITOR_CRITERIA'), can_review: can_review} %}
 
 <h2>Modules</h2>
 {% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}

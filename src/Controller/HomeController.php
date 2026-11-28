@@ -15,11 +15,13 @@ use Symfony\Contracts\Cache\CacheInterface;
 final class HomeController extends AbstractController
 {
     #[Route('/', name: 'home')]
-    public function index(Connection $db, #[Target('cache.dashboard')] CacheInterface $cache): Response
+    public function index(Connection $db, #[Target('cache.dashboard')] CacheInterface $cache, \App\Cache\Stamps $stamps): Response
     {
-        // the figures and panels change only with a collection: kept 5 minutes (config/packages/cache.yaml)
+        // the keys carry the stamps of the tables shown (RM3950): a collection refreshes them at once
+        $v = $stamps->key(\App\Cache\PageCacheSubscriber::ROUTES['home']);
+        // the figures and panels change only with a collection: kept until a table they show changes (5 minutes at most)
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
-        $figures = $cache->get('figures.v3', static fn () => [
+        $figures = $cache->get('figures.v3.'.$v, static fn () => [
             'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
@@ -98,10 +100,10 @@ final class HomeController extends AbstractController
         ];
         $panels = [];
         foreach ($shown as $key) {
-            $panels[$key] = $cache->get('panel.v2.'.$key, $queries[$key]);
+            $panels[$key] = $cache->get('panel.v2.'.$key.'.'.$v, $queries[$key]);
         }
 
-        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db, $cache), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db, $cache, $stamps), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
     }
 
     /**
@@ -110,10 +112,10 @@ final class HomeController extends AbstractController
      *
      * @return array<string, list<array{0: string, 1: string}>> block => [[name, url], …]
      */
-    private function bearWords(Connection $db, CacheInterface $cache): array
+    private function bearWords(Connection $db, CacheInterface $cache, \App\Cache\Stamps $stamps): array
     {
         // a pool of names kept with the figures, 30 drawn from it at each visit
-        $pool = $cache->get('bear_words', fn () => $this->bearPool($db));
+        $pool = $cache->get('bear_words.'.$stamps->key(['module', 'editor', 'person', 'feature', 'core_proposal']), fn () => $this->bearPool($db));
 
         return array_map(static function (array $names) {
             shuffle($names);

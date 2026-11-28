@@ -20,6 +20,9 @@ abstract class DatabaseTestCase extends WebTestCase
         $metadata = $em->getMetadataFactory()->getAllMetadata();
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
+        // the cached pages and dashboard (RM3950) belong to the previous data
+        static::getContainer()->get('cache.pages')->clear();
+        static::getContainer()->get('cache.dashboard')->clear();
 
         return $em;
     }

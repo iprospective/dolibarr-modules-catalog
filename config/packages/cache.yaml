@@ -20,10 +20,18 @@ framework:
             cache.dashboard:
                 adapter: cache.app
                 default_lifetime: 300
+            # the pages of the main menu (RM3950): keys carry the stamps of their tables, a day at most
+            cache.pages:
+                adapter: cache.app
+                default_lifetime: 86400
 
 when@test:
     framework:
         cache:
             pools:
+                # on disk: an array cache is emptied after each request (kernel reset); emptied with the
+                # test database instead (tests/DatabaseTestCase.php)
                 cache.dashboard:
-                    adapter: cache.adapter.array
+                    adapter: cache.adapter.filesystem
+                cache.pages:
+                    adapter: cache.adapter.filesystem

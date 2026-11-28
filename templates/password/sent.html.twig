@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mot de passe oublié — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Demande enregistrée</h1>
+<p>Si cette adresse correspond à un compte qui peut changer son mot de passe par e-mail, un lien vient d'y partir (valable une heure ; pense aux indésirables).</p>
+<p><a href="{{ path('app_login') }}">Retour à la connexion</a></p>
+{% endblock %}

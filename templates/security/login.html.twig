@@ -4,9 +4,13 @@
 
 {% block body %}
 <h1>Connexion</h1>
+{% if registration_open %}
+<p class="muted">Pas encore de compte ? <a href="{{ path('register') }}">Créer un compte</a> — un administrateur l'activera.</p>
+{% else %}
 <p class="muted">Le catalogue est en préparation : l'accès est réservé aux comptes existants jusqu'à son ouverture.</p>
+{% endif %}
 {% if error %}
-    <p class="tag warn">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+    <p class="flash flash-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
 {% endif %}
 <form method="post" style="display:grid; gap:.6rem; max-width:340px;">
     <label>E-mail <input type="email" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus style="width:100%"></label>
@@ -14,4 +18,5 @@
     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
     <button type="submit">Se connecter</button>
 </form>
+<p><a href="{{ path('password_forgotten') }}">Mot de passe oublié ?</a></p>
 {% endblock %}

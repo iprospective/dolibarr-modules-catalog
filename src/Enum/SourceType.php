@@ -11,4 +11,6 @@ enum SourceType: string
     case Github = 'github';
     /** Another marketplace (WooCommerce shop of an editor…); the site is in the payload. */
     case Marketplace = 'marketplace';
+    /** Another public forge: GitLab.com, Framagit, Codeberg, SourceForge… (config/catalog/forges.yaml; forge in the payload). */
+    case Forge = 'forge';
 }

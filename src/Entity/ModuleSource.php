@@ -64,6 +64,7 @@ class ModuleSource
             SourceType::Marketplace => ucfirst((string) ($this->payload['site'] ?? parse_url($this->reference, PHP_URL_HOST) ?? 'Place de marché')),
             SourceType::Local => 'Dépôt local',
             SourceType::Git => 'Dépôt git',
+            SourceType::Forge => ($this->payload['forge_name'] ?? 'Forge').' · '.($this->payload['repository'] ?? preg_replace('#^https?://[^/]+/|\#.*$#', '', $this->reference)).($this->isFork() ? ' (fork)' : ''),
         };
     }
 
@@ -84,7 +85,7 @@ class ModuleSource
     {
         return match ($this->type) {
             SourceType::Dolistore, SourceType::Marketplace => $this->reference,
-            SourceType::Github => $this->payload['html_url'] ?? strtok($this->reference, '#'),
+            SourceType::Github, SourceType::Forge => $this->payload['html_url'] ?? strtok($this->reference, '#'),
             default => null,
         };
     }

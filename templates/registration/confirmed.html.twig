@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Confirmation de l'adresse — {{ parent() }}{% endblock %}
+
+{% block body %}
+{% if state == 'invalid' %}
+<h1>Lien invalide ou expiré</h1>
+<p>Ce lien n'est plus valable. <a href="{{ path('register') }}">Inscris-toi de nouveau</a> avec la même adresse pour en recevoir un autre.</p>
+{% elseif state == 'pending' %}
+<h1>Adresse confirmée</h1>
+<p>Merci ! Ton compte attend maintenant son activation par un administrateur : tu recevras un e-mail.</p>
+{% elseif state == 'active' %}
+<h1>Adresse confirmée</h1>
+<p>Ton compte est actif : <a href="{{ path('app_login') }}">connecte-toi</a>.</p>
+{% else %}
+<h1>Compte désactivé</h1>
+<p>Ce compte a été désactivé par un administrateur.</p>
+{% endif %}
+{% endblock %}

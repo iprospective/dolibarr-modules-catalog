@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mot de passe oublié — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Mot de passe oublié</h1>
+<p class="muted">Indique l'adresse de ton compte : un lien pour choisir un nouveau mot de passe y sera envoyé (valable une heure). Les comptes communs et les administrateurs ne changent pas leur mot de passe par ce moyen.</p>
+<form method="post" class="auth">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <label>E-mail <input type="email" name="email" autocomplete="email" required autofocus></label>
+    <button type="submit">Envoyer le lien</button>
+</form>
+<p><a href="{{ path('app_login') }}">Retour à la connexion</a></p>
+{% endblock %}

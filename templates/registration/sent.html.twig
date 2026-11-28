@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Inscription enregistrée</h1>
+{% if verification %}
+<p>Si l'adresse peut être inscrite, un e-mail vient d'y partir : <strong>clique sur le lien qu'il contient</strong> pour la confirmer (pense aux indésirables).</p>
+{% endif %}
+{% if approval %}<p>Un administrateur activera ensuite ton compte ; tu recevras un e-mail à ce moment-là.</p>{% endif %}
+<p><a href="{{ path('app_login') }}">Retour à la connexion</a></p>
+{% endblock %}

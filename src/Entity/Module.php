@@ -77,6 +77,15 @@ class Module
     #[ORM\Column(options: ['default' => false])]
     private bool $forkOnly = false;
 
+    /**
+     * Test or template module, not a real module (copies of the ModuleBuilder template "myModule",
+     * "Test", module skeletons…): listed apart and never counted. "auto:<rule>" = set by
+     * app:catalog:flag-tests; "admin:test" / "admin:real" = decided by an administrator (the
+     * detection never overrides a decision). Null = a real module.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $testFlag = null;
+
     /** Evaluated `module_parts` of the descriptor (hooks, triggers, css…). */
     #[ORM\Column(type: Types::JSON)]
     private array $moduleParts = [];
@@ -167,10 +176,33 @@ class Module
         return '' === $this->className;
     }
 
+    /** Number of repositories (GitHub copies and forks) publishing the module. */
+    public function getRepositoryCount(): int
+    {
+        $repos = [];
+        foreach ($this->sources as $s) {
+            if (\App\Enum\SourceType::Github === $s->getType()) {
+                $repos[strtok($s->getReference(), '#')] = true;
+            }
+        }
+
+        return \count($repos);
+    }
+
+    public function getForkCount(): int
+    {
+        return \count(array_filter($this->sources->toArray(), static fn (ModuleSource $s) => $s->isFork()));
+    }
+
     public function isCore(): bool { return $this->core; }
     public function setCore(bool $core): static { $this->core = $core; return $this; }
     public function isForkOnly(): bool { return $this->forkOnly; }
     public function setForkOnly(bool $v): static { $this->forkOnly = $v; return $this; }
+    public function getTestFlag(): ?string { return $this->testFlag; }
+    public function setTestFlag(?string $flag): static { $this->testFlag = $flag; return $this; }
+    /** A test or template module (detected, or decided by an administrator). */
+    public function isTest(): bool { return null !== $this->testFlag && 'admin:real' !== $this->testFlag; }
+    public function isTestDecided(): bool { return null !== $this->testFlag && str_starts_with($this->testFlag, 'admin:'); }
     public function getModuleParts(): array { return $this->moduleParts; }
     public function setModuleParts(array $moduleParts): static { $this->moduleParts = $moduleParts; return $this; }
     public function getRightsCount(): int { return $this->rightsCount; }

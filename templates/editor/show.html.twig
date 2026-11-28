@@ -24,7 +24,7 @@
     <dt>Prix HT</dt><dd>{% if stats.maxPrice %}{{ stats.minPrice|number_format(2, ',', ' ') }} € à {{ stats.maxPrice|number_format(2, ',', ' ') }} €{% else %}—{% endif %}</dd>
     <dt>Versions de Dolibarr</dt><dd>{% if stats.dolibarrMin %}{{ stats.dolibarrMin }}{% if stats.dolibarrMax and stats.dolibarrMax != stats.dolibarrMin %} → {{ stats.dolibarrMax }}{% endif %}{% else %}—{% endif %}</dd>
     <dt>Dernière sortie connue</dt><dd>{{ stats.lastRelease ? stats.lastRelease|date('Y-m-d') : '—' }}</dd>
-    <dt>Où trouver ses modules</dt><dd>{% for s in stats.sources %}<span class="tag src src-{{ s.type.value }}">{{ {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[s.type.value] }} : {{ s.n }}</span> {% endfor %}</dd>
+    <dt>Où trouver ses modules</dt><dd>{% for s in stats.sources %}<span class="tag src src-{{ s.type.value }}">{{ {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg, SourceForge…)', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[s.type.value] }} : {{ s.n }}</span> {% endfor %}</dd>
     <dt>Catégories</dt><dd>{% for c in stats.categories %}<a class="tag" href="{{ path('module_index', {editor: editor.slug, category: c.label, scope: 'all'}) }}">{{ c.label }} ({{ c.n }})</a> {% else %}—{% endfor %}</dd>
 </dl>
 

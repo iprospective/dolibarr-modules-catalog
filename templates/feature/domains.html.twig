@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Domaines fonctionnels — {{ parent() }}{% endblock %}
+
+{% macro figures(path, f, top) %}
+    <td class="num">{% if f %}<a href="{{ path('feature_classes', {f: {domain: path}}) }}">{{ f.classes|number_format(0, ',', ' ') }}</a>{% else %}0{% endif %}</td>
+    <td class="num">{% if f %}<a href="{{ path('feature_index', {f: {domain: path}}) }}">{{ f.features|number_format(0, ',', ' ') }}</a>{% else %}0{% endif %}</td>
+    <td class="num">{{ f ? f.modules|number_format(0, ',', ' ') : 0 }}</td>
+    <td class="num">{{ f ? f.editors|number_format(0, ',', ' ') : 0 }}</td>
+    <td class="num">{{ f ? f.items|number_format(0, ',', ' ') : 0 }}</td>
+    <td>{% if f %}<a href="{{ path('who_worked_on', {domain: path}) }}">qui y travaille ?</a>{% endif %}</td>
+{% endmacro %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('feature_classes') }}">Fonctionnalités</a> ›</p>
+<h1>Domaines fonctionnels</h1>
+<p class="muted">Chaque fonctionnalité est rangée dans un domaine (taxonomie à deux niveaux, <code>config/catalog/domains.yaml</code>) ; les formulations d'une classe suivent leur classe. Classement établi par agents, à confirmer. Un domaine compte aussi ses sous-domaines.{% if unclassified %} {{ unclassified|number_format(0, ',', ' ') }} fonctionnalité(s) restent sans domaine.{% endif %}</p>
+<table>
+    <thead><tr><th>Domaine</th><th class="num">Classes</th><th class="num">Fonctionnalités</th><th class="num">Modules</th><th class="num">Éditeurs</th><th class="num">PR / tickets du cœur</th><th></th></tr></thead>
+    <tbody>
+    {% for d in tree %}
+        <tr id="d-{{ d.path }}" style="background:#f3f6fa">
+            <td><strong>{{ domain_label(d.path, false) }}</strong></td>
+            {{ _self.figures(d.path, d.figures, true) }}
+        </tr>
+        {% for c in d.children %}
+            <tr id="d-{{ c.path|replace({'/': '-'}) }}">
+                <td style="padding-left:1.6rem">{{ domain_label(c.path, false) }}</td>
+                {{ _self.figures(c.path, c.figures, false) }}
+            </tr>
+        {% endfor %}
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -14,7 +14,38 @@
         header nav a { color:var(--muted); text-decoration:none; padding:.3rem .65rem; border-radius:5px; border-bottom:2px solid transparent; transition:background .15s, color .15s; }
         header nav a:hover { color:var(--accent); background:#f0f4f9; }
         header nav a.active { color:var(--accent); font-weight:600; background:#e8eef6; border-bottom-color:var(--accent); }
-        header .user { margin-left:auto; color:var(--muted); font-size:.9em; }
+        header .user { margin-left:auto; color:var(--muted); font-size:.9em; white-space:nowrap; }
+        header .user a.account { display:inline-flex; align-items:center; gap:.35rem; color:var(--fg); text-decoration:none; padding:.15rem .5rem .15rem .2rem; border:1px solid var(--line); border-radius:999px; }
+        header .user a.account:hover, header .user a.account.active { border-color:var(--accent); color:var(--accent); }
+        img.avatar { border-radius:50%; vertical-align:middle; background:#c9d3df; }
+        form.settings fieldset { border:1px solid var(--line); border-radius:6px; margin:0 0 1rem; padding:.6rem 1rem; max-width:44rem; background:#fff; }
+        form.settings label { display:block; margin:.35rem 0; }
+        form.settings label.check { display:flex; gap:.4rem; align-items:center; }
+        form.settings fieldset.plain { border:0; padding:0; margin:0; background:none; max-width:none; }
+        form.settings p.help { margin:-.2rem 0 .5rem 1.6rem; font-size:.85em; }
+        form.auth { display:grid; gap:.6rem; max-width:420px; }
+        form.auth input { width:100%; }
+        form.auth fieldset.captcha { border:1px solid var(--line); border-radius:8px; background:#fff; padding:.5rem .8rem; }
+        form.auth fieldset.captcha legend { font-weight:600; }
+        form.auth .dolibear svg { width:100%; height:auto; display:block; }
+        form.auth fieldset.captcha input { width:5rem; }
+        form.auth .hp { position:absolute; left:-9999px; }
+        form.inline { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
+        nav.tabs { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; margin:.5rem 0 1rem; }
+        nav.tabs a { padding:.35rem .8rem; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--fg); text-decoration:none; }
+        nav.tabs a:hover { border-color:var(--accent); color:var(--accent); }
+        nav.tabs a.current { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+        nav.tabs .aside { margin-left:auto; }
+        button.secondary { background:#fff; color:var(--fg); border:1px solid var(--line); }
+        button.secondary:hover { border-color:#b54848; color:#b54848; background:#fff; }
+        header details.menu { position:relative; display:inline-block; }
+        header details.menu summary { cursor:pointer; list-style:none; display:inline; }
+        header details.menu summary::-webkit-details-marker { display:none; }
+        header details.menu[open] summary, header details.menu summary:hover { color:var(--accent); }
+        header details.menu .items { position:absolute; right:0; top:1.6rem; z-index:20; background:#fff; border:1px solid var(--line); border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.08); padding:.3rem 0; min-width:12rem; }
+        header details.menu .items a { display:block; padding:.4rem .9rem; color:var(--fg); text-decoration:none; }
+        header details.menu .items a:hover { background:#f0f4f9; color:var(--accent); }
+        form.settings .identity { display:flex; gap:.6rem; align-items:center; }
         main { max-width:1200px; margin:1.5rem auto; padding:0 1.5rem; }
         h1 { font-size:1.5rem; margin:.2rem 0 1rem; }
         h2 { font-size:1.1rem; margin:1.6rem 0 .6rem; }
@@ -32,6 +63,7 @@
         a.tag { text-decoration:none; }
         .tag.src-dolistore { background:#e6f1ea; color:#2c6b40; }
         .tag.src-github { background:#ececf3; color:#3b3b5c; }
+        .tag.src-forge { background:#f3ece6; color:#6b4423; }
         .tag.src-marketplace { background:#f3e9f6; color:#6b3a7d; }
         .tag.src-local { background:#f1f1f1; color:#555; }
         dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; background:#fff; border:1px solid var(--line); padding:1rem; margin:0; }
@@ -84,6 +116,7 @@
         .flash { padding:.6rem .9rem; border-radius:6px; margin:0 0 1rem; border:1px solid var(--line); background:#fff; }
         .flash-success { border-color:#9bc8a8; background:#eef7f0; }
         .flash-warning { border-color:#e3c48d; background:#fbf4e6; }
+        .flash-error { border-color:#e0a0a0; background:#fbeeee; }
         .dup { background:#fff; border:1px solid var(--line); border-radius:8px; margin:0 0 1rem; }
         .dup-head { display:flex; gap:.8rem; align-items:center; padding:.55rem .9rem; border-bottom:1px solid var(--line); background:#fafbfd; border-radius:8px 8px 0 0; }
         .dup-head .score { margin-left:auto; color:var(--muted); font-size:.85em; }
@@ -120,7 +153,7 @@
         <a href="{{ path('who_worked_on') }}" class="{{ route == 'who_worked_on' ? 'active' }}">Qui a travaillé sur… ?</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
     </nav>
-    <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin · <a href="{{ path('admin_duplicates') }}">doublons</a>{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
+    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details> · {% endif %}<a class="account{{ route == 'account_settings' ? ' active' }}" href="{{ path('account_settings') }}" title="Paramètres du compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">⚙</span></a> · <a href="{{ path('app_logout') }}">déconnexion</a></span>
     {% endif %}
 </header>
 <main>

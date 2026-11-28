@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Account\Preferences;
+use App\Entity\User;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,15 +17,15 @@ final class HomeController extends AbstractController
     {
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
         $figures = [
-            'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only'),
+            'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
-            'editors' => $one('SELECT COUNT(DISTINCT editor_id) FROM module WHERE NOT core AND NOT fork_only AND editor_id IS NOT NULL'),
+            'editors' => $one('SELECT COUNT(DISTINCT editor_id) FROM module WHERE NOT core AND NOT fork_only AND editor_id IS NOT NULL AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'people' => $one('SELECT COUNT(*) FROM person'),
             // free = 0 € in a shop, or published only on public repositories (GitHub, local copies)
-            'free' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.price_eur = 0 OR (m.price_eur IS NULL AND NOT EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))))"),
-            'price_unknown' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND m.price_eur IS NULL AND EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))"),
-            'paid' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND price_eur > 0'),
+            'free' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND (m.price_eur = 0 OR (m.price_eur IS NULL AND NOT EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))))"),
+            'price_unknown' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND m.price_eur IS NULL AND EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))"),
+            'paid' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND price_eur > 0 AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'features' => $one("SELECT COUNT(*) FROM feature WHERE origin <> 'grouped'"),
             'classes' => $one('SELECT COUNT(DISTINCT canonical_id) FROM feature WHERE canonical_id IS NOT NULL'),
             'requested' => $one("SELECT COUNT(*) FROM feature WHERE origin = 'requested'"),
@@ -32,42 +34,60 @@ final class HomeController extends AbstractController
             'issues' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'issue'"),
             'issues_open' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'issue' AND state = 'open'"),
         ];
-        $sources = $db->fetchAllKeyValue("SELECT type, COUNT(DISTINCT module_id) FROM module_source s JOIN module m ON m.id = s.module_id WHERE NOT m.core GROUP BY type ORDER BY 2 DESC");
-        $categories = $db->fetchAllKeyValue('SELECT category, COUNT(*) FROM module WHERE NOT core AND category IS NOT NULL GROUP BY category ORDER BY 2 DESC LIMIT 12');
-        // most demanded features implemented by no module (tickets / PR of the core, 👍).
-        // Grouped by class representative (COALESCE(canonical_id, id)): an OR in the join
-        // (feature itself OR its members) defeats the indexes and took ~6 s.
-        $gaps = $db->fetchAllAssociative(<<<'SQL'
-            WITH links AS (
-              SELECT DISTINCT COALESCE(x.canonical_id, x.id) AS rid, l.item_id
-              FROM feature_core_link l JOIN feature x ON x.id = l.feature_id
-            ), covered AS (
-              SELECT DISTINCT COALESCE(x.canonical_id, x.id) AS rid
-              FROM coverage c JOIN feature x ON x.id = c.feature_id WHERE c.degree IN ('complete', 'partial')
-            )
-            SELECT f.ref, f.label_fr, COUNT(*) AS items, COALESCE(SUM(p.thumbs_up), 0) AS thumbs
-            FROM links k JOIN feature f ON f.id = k.rid JOIN core_proposal p ON p.id = k.item_id
-            WHERE NOT EXISTS (SELECT 1 FROM covered v WHERE v.rid = k.rid)
-            GROUP BY f.id, f.ref, f.label_fr
-            ORDER BY thumbs DESC, items DESC, f.ref
-            LIMIT 12
-            SQL);
-        // the most widespread capabilities (classes implemented by the most modules)
-        $widespread = $db->fetchAllAssociative(<<<'SQL'
-            SELECT f.ref, f.label_fr, COUNT(DISTINCT c.module_id) AS modules
-            FROM coverage c JOIN feature x ON x.id = c.feature_id JOIN feature f ON f.id = COALESCE(x.canonical_id, x.id)
-            WHERE c.degree IN ('complete', 'partial') AND f.canonical_id IS NULL
-              AND EXISTS (SELECT 1 FROM feature y WHERE y.canonical_id = f.id)
-            GROUP BY f.id, f.ref, f.label_fr ORDER BY modules DESC, f.ref LIMIT 12
-            SQL);
-        $editors = $db->fetchAllAssociative('SELECT e.slug, e.name, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only GROUP BY e.id ORDER BY n DESC LIMIT 10');
-        $recent = $db->fetchAllAssociative(<<<'SQL'
-            SELECT m.module_key, m.name, MAX(r.released_at) AS released, e.name AS editor
-            FROM module m JOIN module_release r ON r.module_id = m.id LEFT JOIN editor e ON e.id = m.editor_id
-            WHERE NOT m.core AND r.released_at IS NOT NULL AND r.released_at <= CURRENT_DATE
-            GROUP BY m.id, m.module_key, m.name, e.name ORDER BY released DESC LIMIT 10
-            SQL);
+        $shown = Preferences::panels($this->getUser() instanceof User ? $this->getUser() : null);
+        // each panel is computed only when the user shows it (account settings)
+        $queries = [
+            'sources' => static fn () => $db->fetchAllKeyValue("SELECT type, COUNT(DISTINCT module_id) FROM module_source s JOIN module m ON m.id = s.module_id WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') GROUP BY type ORDER BY 2 DESC"),
+            'categories' => static fn () => $db->fetchAllKeyValue('SELECT category, COUNT(*) FROM module WHERE NOT core AND (test_flag IS NULL OR test_flag = \'admin:real\') AND category IS NOT NULL GROUP BY category ORDER BY 2 DESC LIMIT 12'),
+            // most demanded features implemented by no module (tickets / PR of the core, 👍).
+            // Grouped by class representative (COALESCE(canonical_id, id)): an OR in the join
+            // (feature itself OR its members) defeats the indexes and took ~6 s.
+            'gaps' => static fn () => $db->fetchAllAssociative(<<<'SQL'
+                WITH links AS (
+                  SELECT DISTINCT COALESCE(x.canonical_id, x.id) AS rid, l.item_id
+                  FROM feature_core_link l JOIN feature x ON x.id = l.feature_id
+                ), covered AS (
+                  SELECT DISTINCT COALESCE(x.canonical_id, x.id) AS rid
+                  FROM coverage c JOIN feature x ON x.id = c.feature_id WHERE c.degree IN ('complete', 'partial')
+                )
+                SELECT f.ref, f.label_fr, COUNT(*) AS items, COALESCE(SUM(p.thumbs_up), 0) AS thumbs
+                FROM links k JOIN feature f ON f.id = k.rid JOIN core_proposal p ON p.id = k.item_id
+                WHERE NOT EXISTS (SELECT 1 FROM covered v WHERE v.rid = k.rid)
+                GROUP BY f.id, f.ref, f.label_fr
+                ORDER BY thumbs DESC, items DESC, f.ref
+                LIMIT 12
+                SQL),
+            // the most widespread capabilities (classes implemented by the most modules)
+            'widespread' => static fn () => $db->fetchAllAssociative(<<<'SQL'
+                SELECT f.ref, f.label_fr, COUNT(DISTINCT c.module_id) AS modules
+                FROM coverage c JOIN feature x ON x.id = c.feature_id JOIN feature f ON f.id = COALESCE(x.canonical_id, x.id)
+                WHERE c.degree IN ('complete', 'partial') AND f.canonical_id IS NULL
+                  AND EXISTS (SELECT 1 FROM feature y WHERE y.canonical_id = f.id)
+                GROUP BY f.id, f.ref, f.label_fr ORDER BY modules DESC, f.ref LIMIT 12
+                SQL),
+            'editors' => static fn () => $db->fetchAllAssociative('SELECT e.slug, e.name, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = \'admin:real\') GROUP BY e.id ORDER BY n DESC LIMIT 10'),
+            'recent' => static fn () => $db->fetchAllAssociative(<<<'SQL'
+                SELECT m.module_key, m.name, MAX(r.released_at) AS released, e.name AS editor
+                FROM module m JOIN module_release r ON r.module_id = m.id LEFT JOIN editor e ON e.id = m.editor_id
+                WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND r.released_at IS NOT NULL AND r.released_at <= CURRENT_DATE
+                GROUP BY m.id, m.module_key, m.name, e.name ORDER BY released DESC LIMIT 10
+                SQL),
+            // the most forked: modules published by the most repositories (copies and forks)
+            'forked' => static fn () => $db->fetchAllAssociative(<<<'SQL'
+                SELECT m.module_key, m.name, e.name AS editor,
+                       COUNT(DISTINCT split_part(s.reference, '#', 1)) AS repos,
+                       COUNT(DISTINCT split_part(s.reference, '#', 1)) FILTER (WHERE (s.payload->>'fork')::boolean IS TRUE) AS forks
+                FROM module m JOIN module_source s ON s.module_id = m.id AND s.type = 'github' LEFT JOIN editor e ON e.id = m.editor_id
+                WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real')
+                GROUP BY m.id, m.module_key, m.name, e.name HAVING COUNT(*) > 1
+                ORDER BY repos DESC, forks DESC, m.name LIMIT 10
+                SQL),
+        ];
+        $panels = [];
+        foreach ($shown as $key) {
+            $panels[$key] = $queries[$key]();
+        }
 
-        return $this->render('home/index.html.twig', compact('figures', 'sources', 'categories', 'gaps', 'widespread', 'editors', 'recent'));
+        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
     }
 }

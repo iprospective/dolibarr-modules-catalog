@@ -37,6 +37,8 @@ final class UserCreateCommand extends Command
             ->addArgument('email', InputArgument::REQUIRED)
             ->addOption('name', null, InputOption::VALUE_REQUIRED, 'Nom affiché')
             ->addOption('admin', null, InputOption::VALUE_NONE, 'Donner le rôle administrateur')
+            ->addOption('shared', null, InputOption::VALUE_NONE, 'Compte commun : ni réglages ni mot de passe modifiables depuis le site')
+            ->addOption('not-shared', null, InputOption::VALUE_NONE, 'Ce n\'est plus un compte commun')
             ->addOption('ask-password', null, InputOption::VALUE_NONE, 'Demander le mot de passe (saisie masquée)')
             ->addOption('password-stdin', null, InputOption::VALUE_NONE, 'Lire le mot de passe sur l\'entrée standard');
     }
@@ -63,6 +65,17 @@ final class UserCreateCommand extends Command
             $user->setRoles([...$user->getRoles(), 'ROLE_ADMIN']);
         }
 
+        if ($input->getOption('shared')) {
+            if ($user->isAdmin()) {
+                $io->error('Un administrateur ne peut pas être un compte commun.');
+
+                return Command::FAILURE;
+            }
+            $user->setShared(true);
+        } elseif ($input->getOption('not-shared')) {
+            $user->setShared(false);
+        }
+
         $password = null;
         if ($input->getOption('password-stdin')) {
             $password = rtrim((string) stream_get_contents(STDIN), "\r\n");
@@ -85,7 +98,7 @@ final class UserCreateCommand extends Command
 
         $this->em->flush();
         $io->success(sprintf('%s %s%s%s.', $created ? 'Compte créé :' : 'Compte mis à jour :', $user->getEmail(),
-            $user->isAdmin() ? ' (admin)' : '',
+            ($user->isAdmin() ? ' (admin)' : '').($user->isShared() ? ' (compte commun)' : ''),
             $user->hasPassword() ? '' : ' — sans mot de passe : lancer app:user:create '.$user->getEmail().' --ask-password'));
 
         return Command::SUCCESS;

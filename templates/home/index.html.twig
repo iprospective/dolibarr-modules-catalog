@@ -19,44 +19,49 @@
     <span class="arrow" aria-hidden="true">→</span>
 </a>
 
+{% if panels is empty %}
+<p class="muted">Aucun panneau affiché : <a href="{{ path('account_settings') }}">choisir les panneaux</a>.</p>
+{% else %}
 <div class="grid2">
+{% for key, rows in panels %}
 <section>
-    <h2>Les plus demandées, sans aucun module</h2>
+    <h2>{{ titles[key] }}</h2>
+    {% if key == 'gaps' %}
     <table><thead><tr><th>Fonctionnalité</th><th class="num">PR / tickets</th><th class="num">👍</th></tr></thead><tbody>
-    {% for g in gaps %}<tr><td><a href="{{ path('feature_show', {ref: g.ref}) }}">{{ g.label_fr }}</a></td><td class="num">{{ g.items }}</td><td class="num">{{ g.thumbs }}</td></tr>
+    {% for g in rows %}<tr><td><a href="{{ path('feature_show', {ref: g.ref}) }}">{{ g.label_fr }}</a></td><td class="num">{{ g.items }}</td><td class="num">{{ g.thumbs }}</td></tr>
     {% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
     </tbody></table>
-</section>
-<section>
-    <h2>Les capacités les plus répandues</h2>
+    {% elseif key == 'widespread' %}
     <table><thead><tr><th>Classe de fonctionnalités</th><th class="num">Modules</th></tr></thead><tbody>
-    {% for w in widespread %}<tr><td><a href="{{ path('feature_show', {ref: w.ref}) }}">{{ w.label_fr }}</a></td><td class="num">{{ w.modules }}</td></tr>
+    {% for w in rows %}<tr><td><a href="{{ path('feature_show', {ref: w.ref}) }}">{{ w.label_fr }}</a></td><td class="num">{{ w.modules }}</td></tr>
     {% else %}<tr><td colspan="2" class="muted">—</td></tr>{% endfor %}
     </tbody></table>
-</section>
-<section>
-    <h2>Éditeurs les plus prolifiques</h2>
+    {% elseif key == 'forked' %}
+    <table><thead><tr><th>Module</th><th>Éditeur</th><th class="num">Dépôts</th><th class="num">dont forks</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td class="num">{{ r.repos }}</td><td class="num">{{ r.forks ?: '—' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="links"><a href="{{ path('module_index', {sort: 'repos', dir: 'desc'}) }}">Tous les modules par nombre de dépôts →</a></p>
+    {% elseif key == 'editors' %}
     <table><thead><tr><th>Éditeur</th><th class="num">Modules</th></tr></thead><tbody>
-    {% for e in editors %}<tr><td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a></td><td class="num">{{ e.n }}</td></tr>{% endfor %}
+    {% for e in rows %}<tr><td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a></td><td class="num">{{ e.n }}</td></tr>{% endfor %}
     </tbody></table>
-</section>
-<section>
-    <h2>Dernières sorties</h2>
+    {% elseif key == 'recent' %}
     <table><thead><tr><th>Module</th><th>Éditeur</th><th>Sortie</th></tr></thead><tbody>
-    {% for r in recent %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td>{{ r.released|date('Y-m-d') }}</td></tr>{% endfor %}
+    {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td>{{ r.released|date('Y-m-d') }}</td></tr>{% endfor %}
     </tbody></table>
-</section>
-<section>
-    <h2>Où trouver les modules</h2>
+    {% elseif key == 'sources' %}
     <table><tbody>
-    {% for type, n in sources %}<tr><td><a href="{{ path('module_index', {f: {source: type}, scope: 'all'}) }}">{{ {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[type] ?? type }}</a></td><td class="num">{{ n|number_format(0, ',', ' ') }}</td></tr>{% endfor %}
+    {% for type, n in rows %}<tr><td><a href="{{ path('module_index', {f: {source: type}, scope: 'all'}) }}">{{ {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg, SourceForge…)', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[type] ?? type }}</a></td><td class="num">{{ n|number_format(0, ',', ' ') }}</td></tr>{% endfor %}
     </tbody></table>
-</section>
-<section>
-    <h2>Catégories principales</h2>
+    {% elseif key == 'categories' %}
     <table><tbody>
-    {% for c, n in categories %}<tr><td><a href="{{ path('module_index', {f: {category: c}}) }}">{{ c }}</a></td><td class="num">{{ n }}</td></tr>{% endfor %}
+    {% for c, n in rows %}<tr><td><a href="{{ path('module_index', {f: {category: c}}) }}">{{ c }}</a></td><td class="num">{{ n }}</td></tr>{% endfor %}
     </tbody></table>
+    {% endif %}
 </section>
+{% endfor %}
 </div>
+{% endif %}
+<p class="muted panels-hint"><a href="{{ path('account_settings') }}">⚙ Choisir les panneaux affichés</a></p>
 {% endblock %}

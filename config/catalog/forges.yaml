@@ -1,0 +1,16 @@
+# Forges explorées par app:collect:forges (RM3927), en plus de GitHub (app:collect:github).
+# type : gitlab (API v4), gitea (Gitea / Forgejo, API v1), sourceforge, packagist (découverte :
+# les paquets dont le dépôt n'est pas sur GitHub). Une forge auto-hébergée s'ajoute ici.
+# Seuls les projets PUBLICS sont lus (aucun jeton) ; rien n'est jamais exécuté.
+schema: 1
+queries: [dolibarr, doli]          # recherche de projets (nom, chemin, description)
+topics: [dolibarr, dolibarr-module, dolibarr-modules]
+forges:
+  gitlab-com:   { type: gitlab, name: "GitLab.com", url: "https://gitlab.com" }
+  framagit:     { type: gitlab, name: "Framagit", url: "https://framagit.org" }
+  iprospective: { type: gitlab, name: "GitLab iProspective", url: "https://gitlab.iprospective.fr" }
+  codeberg:     { type: gitea, name: "Codeberg", url: "https://codeberg.org" }
+  gitea-com:    { type: gitea, name: "Gitea.com", url: "https://gitea.com" }
+  bugness:      { type: gitea, name: "code.bugness.org", url: "https://code.bugness.org" }
+  sourceforge:  { type: sourceforge, name: "SourceForge", url: "https://sourceforge.net" }
+  packagist:    { type: packagist, name: "Packagist", url: "https://packagist.org" }

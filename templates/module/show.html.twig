@@ -9,7 +9,15 @@
 
 {% block body %}
 <p class="muted"><a href="{{ path('module_index') }}">Modules</a> ›</p>
-<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}</h1>
+<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}{% if module.test %} <span class="tag warn">module de test ou modèle</span>{% endif %}</h1>
+{% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
+{% if is_granted('ROLE_ADMIN') and not module.core %}
+<form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="dup-actions">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    {% if module.test %}<button name="verdict" value="real">C'est un vrai module</button>{% else %}<button name="verdict" value="test">C'est un module de test / un modèle</button>{% endif %}
+    {% if module.testDecided %}<button name="verdict" value="auto" class="distinct">Revenir à la détection automatique</button>{% endif %}
+</form>
+{% endif %}
 <p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
 
 <dl class="facts">
@@ -82,18 +90,26 @@
 </table>
 
 <h2>Sources — où ce module a été trouvé</h2>
+<p class="muted">Chaque source garde ce qu'elle déclare ; la fiche les fusionne : la version la plus récente fait foi, une source plus ancienne ne fait que compléter ce qui manque.</p>
+{% set best = module.latestRelease ? module.latestRelease.version : null %}
 <table>
-    <thead><tr><th>Source</th><th>Lien</th><th>Collecté le</th></tr></thead>
+    <thead><tr><th>Source</th><th>Version</th><th>Dolibarr</th><th>Éditeur déclaré</th><th class="num">★</th><th>Activité</th><th>Lien</th><th>Collecté le</th></tr></thead>
     <tbody>
     {% for s in module.sources|sort((a, b) => a.label <=> b.label) %}
         {% if s.type.value != 'local' or is_granted('ROLE_ADMIN') %}
+        {% set p = s.payload %}
         <tr>
-            <td><span class="tag src src-{{ s.type.value }}">{{ s.label }}</span></td>
-            <td>{% if s.publicUrl %}<a href="{{ s.publicUrl }}" rel="noopener nofollow">{{ s.publicUrl }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ s.reference }}</span>{% else %}—{% endif %}</td>
-            <td>{{ s.fetchedAt|date('Y-m-d H:i') }}</td>
+            <td><span class="tag src src-{{ s.type.value }}">{{ s.label }}</span>{% if best and p.version is defined and p.version == best and not s.fork %} <span class="tag" title="La version la plus récente : c'est elle qui décrit le module">fait foi</span>{% endif %}</td>
+            <td>{{ p.version ?? '—' }}</td>
+            <td>{{ p.dolibarrMin ?? '—' }}</td>
+            <td>{{ p.editorName is defined and p.editorName ? p.editorName|striptags : '—' }}</td>
+            <td class="num">{{ p.stars is defined and p.stars ? p.stars : '—' }}</td>
+            <td class="nowrap">{{ p.pushed_at is defined and p.pushed_at ? p.pushed_at|date('Y-m-d') : '—' }}</td>
+            <td>{% if s.publicUrl %}<a href="{{ s.publicUrl }}" rel="noopener nofollow">{{ s.publicUrl|replace({'https://': ''})|u.truncate(60, '…') }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ s.reference }}</span>{% else %}—{% endif %}</td>
+            <td class="nowrap">{{ s.fetchedAt|date('Y-m-d') }}</td>
         </tr>
         {% endif %}
-    {% else %}<tr><td colspan="3" class="muted">Aucune source.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8" class="muted">Aucune source.</td></tr>{% endfor %}
     </tbody>
 </table>
 {% endblock %}

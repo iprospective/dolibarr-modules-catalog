@@ -68,7 +68,7 @@ class ModuleRepository extends ServiceEntityRepository
     {
         $rows = $this->createQueryBuilder('m')
             ->select('m.category AS category, COUNT(m.id) AS n')
-            ->where('m.category IS NOT NULL')->andWhere('m.core = false')
+            ->where('m.category IS NOT NULL')->andWhere('m.core = false')->andWhere("(m.testFlag IS NULL OR m.testFlag = 'admin:real')")
             ->groupBy('m.category')->orderBy('m.category', 'ASC')
             ->getQuery()->getArrayResult();
 

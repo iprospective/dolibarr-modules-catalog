@@ -26,7 +26,7 @@ final class ModuleController extends AbstractController
         $core = match ($scope) {
             'core' => true,
             'all' => null,
-            default => false,
+            default => false, // external, tests
         };
         $state = TableState::fromRequest($request, [
             'name' => 'm.name',
@@ -36,12 +36,21 @@ final class ModuleController extends AbstractController
             'price' => 'm.priceEur',
             'deps' => 'SIZE(m.dependencies)',
             'features' => 'SIZE(m.coverages)',
+            'repos' => 'repoCount',
             'seen' => 'm.lastSeenAt',
         ], 'name');
 
         $qb = $this->modules->searchQuery($query, null, $core, $state->filter('category'), '' !== $editor ? $editor : null, $state->filter('source'))
             ->leftJoin('m.releases', 'r')->addSelect('r')
-            ->leftJoin('m.sources', 's')->addSelect('s');
+            ->leftJoin('m.sources', 's')->addSelect('s')
+            // repositories publishing the module (GitHub copies and forks): the most forked first
+            ->addSelect("(SELECT COUNT(rc.id) FROM App\\Entity\\ModuleSource rc WHERE rc.module = m AND rc.type = 'github') AS HIDDEN repoCount");
+        // test and template modules (myModule, Test…) are listed apart
+        match ($scope) {
+            'tests' => $qb->andWhere("m.testFlag IS NOT NULL AND m.testFlag <> 'admin:real'"),
+            'external' => $qb->andWhere("m.testFlag IS NULL OR m.testFlag = 'admin:real'"),
+            default => null,
+        };
         if (null !== $v = $state->like('name')) {
             $qb->andWhere('LOWER(m.name) LIKE :fname OR LOWER(m.moduleKey) LIKE :fname')->setParameter('fname', $v);
         }

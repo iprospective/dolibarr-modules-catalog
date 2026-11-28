@@ -54,6 +54,10 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertSelectorTextContains('table', 'AcmeStock');
         self::assertSelectorTextNotContains('table', 'Product', 'core modules hidden by default');
 
+        $this->client->request('GET', '/modules?sort=repos&dir=desc');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/modules?scope=tests');
+        self::assertResponseIsSuccessful();
         $this->client->request('GET', '/modules?scope=core');
         self::assertSelectorTextContains('table', 'Product');
 
@@ -188,7 +192,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/login');
         $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'nope']);
         $this->client->followRedirect();
-        self::assertSelectorExists('.tag.warn');
+        self::assertSelectorExists('.flash-error');
         $this->client->request('GET', '/modules');
         self::assertResponseRedirects('/login');
     }

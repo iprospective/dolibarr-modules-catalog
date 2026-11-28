@@ -53,6 +53,22 @@ final class FeatureController extends AbstractController
         return $this->render('feature/classes.html.twig', ['pager' => $pager, 'state' => $state, 'domains' => $this->features->domains()]);
     }
 
+    #[Route('/features/domains', name: 'feature_domains', priority: 10)]
+    public function domains(\App\Catalog\DomainTaxonomy $taxonomy): Response
+    {
+        $figures = $this->features->domainFigures();
+        $tree = [];
+        foreach ($taxonomy->roots() as $root) {
+            $tree[] = ['path' => $root, 'figures' => $figures[$root] ?? null, 'children' => array_map(
+                static fn (string $c) => ['path' => $c, 'figures' => $figures[$c] ?? null],
+                $taxonomy->children($root),
+            )];
+        }
+        $unclassified = (int) $this->features->createQueryBuilder('f')->select('COUNT(f.id)')->where('f.domain IS NULL')->getQuery()->getSingleScalarResult();
+
+        return $this->render('feature/domains.html.twig', ['tree' => $tree, 'unclassified' => $unclassified]);
+    }
+
     #[Route('/features/graph', name: 'feature_graph', priority: 10)]
     public function graph(Request $request): Response
     {

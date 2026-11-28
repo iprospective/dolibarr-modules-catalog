@@ -1,0 +1,7 @@
+{{TemplateDocDevEn}}
+=ID 100000 - 499999=
+*ID 104000 - 104999: Acme Consulting (https://www.acme.example) - Belgium
+*ID 105000 - 105019: '''Dupont Informatique''' ([http://dupont.example dupont.example]) - France
+*'''ID 210371 - 210379: Free (take ranges of 10 only please at once, ask us for more)'''
+*ID 230750 - 230769  Someone Else / contact@someone.example
+*ID 424020 - 424039<span> </span>: Studio ([[User:Studio|Studio]])

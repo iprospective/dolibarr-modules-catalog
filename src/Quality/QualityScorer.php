@@ -229,7 +229,9 @@ class QualityScorer
         }
         $s = $this->reviews->summary($editor);
         if (0 === $s['n']) {
-            return $this->item('editeur', 5, sprintf('pas encore d\'avis sur %s', $editor->getName()), false);
+            return $editor->isPreferredPartner()
+                ? $this->item('editeur', 7, sprintf('%s est partenaire privilégié de Dolibarr (pas encore d\'avis)', $editor->getName()))
+                : $this->item('editeur', 5, sprintf('pas encore d\'avis sur %s', $editor->getName()), false);
         }
         $bayes = (3 * 3 + $s['avg'] * $s['n']) / (3 + $s['n']);
 

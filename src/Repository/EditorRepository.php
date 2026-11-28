@@ -60,6 +60,11 @@ class EditorRepository extends ServiceEntityRepository
         if (null !== $v = $state->filter('country')) {
             $qb->andWhere('e.country = :fcountry')->setParameter('fcountry', $v);
         }
+        match ($state->filter('partner')) {
+            'yes' => $qb->andWhere('e.preferredPartner = true'),
+            'no' => $qb->andWhere('e.preferredPartner = false'),
+            default => null,
+        };
         if (null !== $v = $state->filter('activity')) {
             $qb->andWhere('e.activity = :factivity')->setParameter('factivity', $v);
         }

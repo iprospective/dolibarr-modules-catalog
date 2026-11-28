@@ -144,7 +144,7 @@ final class ModuleController extends AbstractController
     }
 
     #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
-    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle): Response
+    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();
 
@@ -166,6 +166,7 @@ final class ModuleController extends AbstractController
             'conflictsIncoming' => $this->modules->findIncoming($key, DependencyType::ConflictWith),
             'similar' => $this->modules->similarTo($module),
             'quality' => $this->scorer->score($module),
+            'numbering' => $numbering->describe($module),
             'replaces' => $this->modules->findBy(['replacedBy' => $module], ['name' => 'ASC']),
             'lifecycle_hints' => $this->isGranted('ROLE_ADMIN') ? $lifecycle->hints($module) : [],
             'usage_range' => $this->publicUsageRange($module),

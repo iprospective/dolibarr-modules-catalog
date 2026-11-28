@@ -15,7 +15,7 @@
             <td>{{ p.country ?? '—' }}</td>
             <td>{% if p.website %}<a href="{{ p.website }}" rel="noopener nofollow">{{ p.website|replace({'https://': '', 'http://': ''})|trim('/') }}</a>{% else %}—{% endif %}</td>
             <td>{% for s in p.services %}<span class="tag">{{ s }}</span>{% endfor %}</td>
-            <td>{% if p.editor %}<a href="{{ path('editor_show', {slug: p.editor.slug}) }}">{{ p.editor.name }}</a> {{ activity_badge(p.editor.activity, p.editor.activityReason) }}{% else %}<span class="muted">aucun module connu</span>{% endif %}</td>
+            <td>{% if p.editor %}<a href="{{ path('editor_show', {slug: p.editor.slug}) }}">{{ p.editor.name }}</a>{% for f in forges|filter(f => (f.editor ?? null) == p.editor.slug) %} <a class="tag src src-forge" href="{{ f.url }}" rel="noopener" title="Forge du partenaire, explorée par le catalogue">{{ f.name }}</a>{% endfor %} {{ activity_badge(p.editor.activity, p.editor.activityReason) }}{% else %}<span class="muted">aucun module connu</span>{% endif %}</td>
             <td class="num">{{ p.editor ? (modules[p.editor.id] ?? 0) : '' }}</td>
             <td class="num">{% if p.editor and p.editor.qualityScore is not null %}<span class="score {{ score_class(p.editor.qualityScore) }}">{{ p.editor.qualityScore }}</span>{% endif %}</td>
         </tr>

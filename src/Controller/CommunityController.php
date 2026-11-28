@@ -23,7 +23,7 @@ final class CommunityController extends AbstractController
     }
 
     #[Route('/partenaires', name: 'community_partners')]
-    public function partners(): Response
+    public function partners(\App\Forge\ForgeConfig $forgeConfig): Response
     {
         $partners = $this->em->createQuery('SELECT p, e FROM '.Partner::class.' p LEFT JOIN p.editor e ORDER BY p.country, p.name')->getResult();
         $modules = [];
@@ -31,7 +31,7 @@ final class CommunityController extends AbstractController
             $modules[$r['editor_id']] = (int) $r['n'];
         }
 
-        return $this->render('community/partners.html.twig', ['partners' => $partners, 'modules' => $modules, 'source' => PartnerParser::URL]);
+        return $this->render('community/partners.html.twig', ['partners' => $partners, 'modules' => $modules, 'forges' => $forgeConfig->all(), 'source' => PartnerParser::URL]);
     }
 
     #[Route('/numeros', name: 'community_numbers')]
@@ -73,6 +73,16 @@ final class CommunityController extends AbstractController
     {
         $groups = Yaml::parseFile($dir.'/sources.yaml')['groups'] ?? [];
         $forges = Yaml::parseFile($dir.'/forges.yaml')['forges'] ?? [];
+        $slugs = array_filter(array_column($forges, 'editor'));
+        $owners = [] === $slugs ? [] : $this->em->getRepository(\App\Entity\Editor::class)->findBy(['slug' => array_values($slugs)]);
+        foreach ($forges as &$f) {
+            foreach ($owners as $e) {
+                if ($e->getSlug() === ($f['editor'] ?? null)) {
+                    $f['owner'] = $e;
+                }
+            }
+        }
+        unset($f);
         foreach ($groups as &$group) {
             foreach ($group['sources'] as &$source) {
                 $source['n'] = null;

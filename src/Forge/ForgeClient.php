@@ -47,7 +47,10 @@ class ForgeClient
     private function gitlab(string $key, array $forge, array $queries, array $topics): iterable
     {
         $base = rtrim($forge['url'], '/');
-        $searches = [...array_map(static fn ($q) => ['search' => $q], $queries), ...array_map(static fn ($t) => ['topic' => $t], $topics)];
+        // "all: true": every public project of the forge (the forge of an editor, whose modules do
+        // not all say "dolibarr" in their name or description)
+        $searches = !empty($forge['all']) ? [['visibility' => 'public']]
+            : [...array_map(static fn ($q) => ['search' => $q], $queries), ...array_map(static fn ($t) => ['topic' => $t], $topics)];
         foreach ($searches as $criteria) {
             for ($page = 1; $page <= 50; ++$page) {
                 [$items, $headers] = $this->get($base.'/api/v4/projects', $criteria + ['per_page' => 100, 'page' => $page, 'order_by' => 'id', 'sort' => 'asc']);
@@ -68,7 +71,8 @@ class ForgeClient
     private function gitea(string $key, array $forge, array $queries, array $topics): iterable
     {
         $base = rtrim($forge['url'], '/');
-        $searches = [...array_map(static fn ($q) => ['q' => $q, 'includeDesc' => 'true'], $queries), ...array_map(static fn ($t) => ['q' => $t, 'topic' => 'true'], $topics)];
+        $searches = !empty($forge['all']) ? [['q' => '']]
+            : [...array_map(static fn ($q) => ['q' => $q, 'includeDesc' => 'true'], $queries), ...array_map(static fn ($t) => ['q' => $t, 'topic' => 'true'], $topics)];
         foreach ($searches as $criteria) {
             $seen = [];
             for ($page = 1; $page <= 50; ++$page) {

@@ -102,7 +102,12 @@ final class CommunityTest extends DatabaseTestCase
         $this->client->request('GET', '/numeros');
         self::assertSelectorTextContains('table', 'Acme Consulting');
         self::assertSelectorTextContains('#partages + p + table', '500010');
+        // the tool of the page being shown is highlighted, not the others
+        self::assertSelectorExists('.page-tools a.active[aria-current="page"][href="/numeros"]');
+        self::assertSelectorNotExists('.page-tools a.active[href="/partenaires"]');
+        self::assertSelectorExists('.page-tools a.active[href="/numeros"]', 'still with a search');
         $this->client->request('GET', '/numeros?q=104500');
+        self::assertSelectorExists('.page-tools a.active[href="/numeros"]', 'a link without parameters matches the page whatever its filters');
         self::assertSelectorTextNotContains('table', 'Dupont');
         $this->client->request('GET', '/forges');
         self::assertResponseIsSuccessful();

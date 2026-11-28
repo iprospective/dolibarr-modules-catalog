@@ -14,7 +14,7 @@
 {% if is_granted('ROLE_ADMIN') and not module.core %}
 <form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="dup-actions">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-    {% if module.test %}<button name="verdict" value="real">C'est un vrai module</button>{% else %}<button name="verdict" value="test">C'est un module de test / un modèle</button>{% endif %}
+    {% if module.test %}<button name="verdict" value="real" class="secondary small">Admin : c'est un vrai module</button>{% else %}<button name="verdict" value="test" class="secondary small">Admin : marquer comme module de test / modèle</button>{% endif %}
     {% if module.testDecided %}<button name="verdict" value="auto" class="distinct">Revenir à la détection automatique</button>{% endif %}
 </form>
 {% endif %}

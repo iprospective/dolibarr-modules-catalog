@@ -60,6 +60,9 @@ class EditorRepository extends ServiceEntityRepository
         if (null !== $v = $state->filter('country')) {
             $qb->andWhere('e.country = :fcountry')->setParameter('fcountry', $v);
         }
+        if (null !== $v = $state->filter('activity')) {
+            $qb->andWhere('e.activity = :factivity')->setParameter('factivity', $v);
+        }
         if (null !== $v = $state->filter('min')) {
             $qb->having('COUNT(m.id) >= :fmin')->setParameter('fmin', max(1, (int) $v));
         }

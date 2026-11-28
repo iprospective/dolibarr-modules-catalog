@@ -18,6 +18,27 @@
 </table>
 <p>Les avis sont donnés par les membres (pas par les comptes communs), un par membre et par module ou éditeur ; un administrateur peut retirer un avis abusif.</p>
 
+<h2 id="cycle-de-vie">Cycle de vie des modules</h2>
+<p>Chaque module a un statut, calculé d'après son dernier signe de vie (sortie, activité de son dépôt, mise à jour sur une boutique), sa compatibilité déclarée et ce qu'annonce sa description. Un administrateur peut le corriger : sa décision est conservée et réappliquée à chaque recalcul.</p>
+<table><tbody>
+{% for k, s in lifecycle_all() %}<tr><th>{{ lifecycle_badge(k) }}</th><td>{{ s.why }}</td></tr>{% endfor %}
+</tbody></table>
+<p>« Remplacé » et « Intégré au cœur » ne sont jamais posés automatiquement : un administrateur les décide (la fiche lui signale une description qui parle d'intégration au cœur).</p>
+
+<h2 id="reputation">Note des éditeurs et des intervenants</h2>
+<p>La note (sur 100) suit la qualité des modules qu'ils ont faits :</p>
+<ul>
+    <li>chaque module compte avec son score, pondéré par sa popularité (un module utilisé pèse plus qu'un dépôt d'essai) et, pour un intervenant, par sa part des commits ;</li>
+    <li><strong>une fin honorable n'est pas un abandon</strong> : un module intégré au cœur de Dolibarr, ou remplacé par un meilleur module (le leur ou celui d'un concurrent), est compté sans son entretien ni sa compatibilité. Un module intégré au cœur donne même un petit bonus, comme les contributions acceptées dans le cœur pour un intervenant ;</li>
+    <li>avec peu de modules, la note reste proche de 50 : le nombre de modules notés est affiché comme indice de confiance ;</li>
+    <li>pour un éditeur, les avis des membres comptent pour 30 % quand il y en a.</li>
+</ul>
+<p>L'activité d'un éditeur ou d'un intervenant :</p>
+<table><tbody>
+{% for k, s in activity_all() %}<tr><th>{{ activity_badge(k) }}</th><td>{{ s.why }}</td></tr>{% endfor %}
+</tbody></table>
+<p>Un éditeur arrêté n'est pas mal noté pour autant : sa note garde la qualité de ce qu'il a fait.</p>
+
 <h2 id="api">Éditeurs : transmettre vos chiffres sans les rendre publics</h2>
 <p>Un administrateur du catalogue vous remet un jeton d'API, propre à votre société. Avec lui, vous envoyez les chiffres de <strong>vos</strong> modules, mois par mois. Ils restent <strong>privés</strong> : ils comptent dans le score, et ne s'affichent qu'en fourchette (« 100 à 1 000 sur 12 mois ») si vous le choisissez (<code>"visibility": "range"</code>).</p>
 <pre><code>curl -X POST {{ url('api_stats') }} \

@@ -16,6 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: EditorRepository::class)]
 class Editor
 {
+    use ActorStatusTrait;
+
     public const ORIGIN_AUTO = 'auto';
     public const ORIGIN_LLM = 'llm';
     public const ORIGIN_HUMAN = 'human';

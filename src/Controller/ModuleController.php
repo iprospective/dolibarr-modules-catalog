@@ -64,6 +64,9 @@ final class ModuleController extends AbstractController
                 $qb->andWhere('m.qualityScore >= :fquality')->setParameter('fquality', (int) $v);
             }
         }
+        if (null !== $v = $state->filter('lifecycle')) {
+            $qb->andWhere('m.lifecycle = :flifecycle')->setParameter('flifecycle', $v);
+        }
         match ($state->filter('rating')) {
             'yes' => $qb->andWhere('m.ratingCount > 0'),
             '4' => $qb->andWhere('m.ratingAvg >= 4'),
@@ -141,7 +144,7 @@ final class ModuleController extends AbstractController
     }
 
     #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
-    public function show(string $key): Response
+    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();
 
@@ -163,6 +166,8 @@ final class ModuleController extends AbstractController
             'conflictsIncoming' => $this->modules->findIncoming($key, DependencyType::ConflictWith),
             'similar' => $this->modules->similarTo($module),
             'quality' => $this->scorer->score($module),
+            'replaces' => $this->modules->findBy(['replacedBy' => $module], ['name' => 'ASC']),
+            'lifecycle_hints' => $this->isGranted('ROLE_ADMIN') ? $lifecycle->hints($module) : [],
             'usage_range' => $this->publicUsageRange($module),
             'reviews' => $this->reviews->forTarget($module),
             'review_summary' => $this->reviews->summary($module),

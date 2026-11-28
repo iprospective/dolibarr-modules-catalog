@@ -3,6 +3,14 @@
 namespace App\Controller;
 
 use App\Catalog\TestModuleDetector;
+use App\Entity\Editor;
+use App\Entity\Module;
+use App\Entity\Person;
+use App\Entity\StatusDecision;
+use App\Entity\User;
+use App\Quality\Activity;
+use App\Quality\LifecycleResolver;
+use App\Quality\QualityScorer;
 use App\Repository\ModuleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -11,12 +19,21 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Decisions of an administrator on a module: test / template module, or a real one. */
+/**
+ * Decisions of an administrator: test / template module or a real one; lifecycle of a module
+ * (replaced by…, integrated into the core…); activity of an editor or a contributor (RM3941).
+ * Every decision is kept by key in StatusDecision, so that it survives the reloads of the
+ * catalogue; "auto" removes it and gives the computed status back.
+ */
 #[IsGranted('ROLE_ADMIN')]
 final class AdminModuleController extends AbstractController
 {
+    public function __construct(private readonly EntityManagerInterface $em)
+    {
+    }
+
     #[Route('/admin/modules/{key}/test', name: 'admin_module_test', methods: ['POST'], requirements: ['key' => '[a-z0-9_-]+'])]
-    public function test(string $key, Request $request, ModuleRepository $modules, TestModuleDetector $detector, EntityManagerInterface $em): Response
+    public function test(string $key, Request $request, ModuleRepository $modules, TestModuleDetector $detector): Response
     {
         $module = $modules->findOneByKey($key) ?? throw $this->createNotFoundException();
         if ($this->isCsrfTokenValid('submit', $request->request->getString('_token')) && !$module->isCore()) {
@@ -27,10 +44,104 @@ final class AdminModuleController extends AbstractController
                 'auto' => $module->setTestFlag(null !== ($rule = $detector->detect($module)) ? 'auto:'.$rule : null),
                 default => null,
             };
-            $em->flush();
+            if (\in_array($verdict, ['test', 'real', 'auto'], true)) {
+                $this->record(StatusDecision::MODULE, $key, 'test', 'auto' === $verdict ? null : $verdict);
+            }
+            $this->em->flush();
             $this->addFlash('success', $module->isTest() ? 'Classé comme module de test : il n\'est plus compté.' : 'Classé comme vrai module.');
         }
 
         return $this->redirectToRoute('module_show', ['key' => $key]);
+    }
+
+    #[Route('/admin/modules/{key}/cycle-de-vie', name: 'admin_module_lifecycle', methods: ['POST'], requirements: ['key' => '[a-z0-9_-]+'])]
+    public function lifecycle(string $key, Request $request, ModuleRepository $modules, LifecycleResolver $resolver, QualityScorer $scorer): Response
+    {
+        $module = $modules->findOneByKey($key) ?? throw $this->createNotFoundException();
+        if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token')) || $module->isCore()) {
+            return $this->redirectToRoute('module_show', ['key' => $key]);
+        }
+        $value = $request->request->getString('lifecycle');
+        $successor = null;
+        if (Activity::REPLACED === $value) {
+            $ref = trim($request->request->getString('replaced_by'));
+            // a module key, or the URL of its page
+            $ref = (string) preg_replace('#^.*/modules/([a-z0-9_-]+).*$#', '$1', mb_strtolower($ref));
+            $successor = '' !== $ref ? $modules->findOneByKey($ref) : null;
+            if (null === $successor || $successor === $module) {
+                $this->addFlash('error', 'Module de remplacement introuvable : indiquez sa clé (ou l\'adresse de sa fiche).');
+
+                return $this->redirectToRoute('module_show', ['key' => $key, '_fragment' => 'cycle-de-vie']);
+            }
+        }
+        if ('auto' !== $value && !\in_array($value, Activity::MODULE_DECIDABLE, true)) {
+            return $this->redirectToRoute('module_show', ['key' => $key]);
+        }
+        $decision = $this->record(StatusDecision::MODULE, $key, 'lifecycle', 'auto' === $value ? null : $value, $request->request->getString('note'), $successor?->getModuleKey());
+        $resolver->apply($module, $decision, $successor);
+        $scorer->refresh($module);
+        $this->em->flush();
+        $this->addFlash('success', sprintf('Cycle de vie : %s%s.', Activity::moduleLabel($module->getLifecycle()), 'auto' === $value ? ' (calculé)' : ''));
+
+        return $this->redirectToRoute('module_show', ['key' => $key, '_fragment' => 'cycle-de-vie']);
+    }
+
+    #[Route('/admin/editors/{slug}/activite', name: 'admin_editor_activity', methods: ['POST'], requirements: ['slug' => '[a-z0-9-]+'])]
+    public function editorActivity(string $slug, Request $request): Response
+    {
+        $editor = $this->em->getRepository(Editor::class)->findOneBy(['slug' => $slug]) ?? throw $this->createNotFoundException();
+        $this->actor($editor, StatusDecision::EDITOR, $slug, $request);
+
+        return $this->redirectToRoute('editor_show', ['slug' => $slug]);
+    }
+
+    #[Route('/admin/people/{id}/activite', name: 'admin_person_activity', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function personActivity(int $id, Request $request): Response
+    {
+        $person = $this->em->getRepository(Person::class)->find($id) ?? throw $this->createNotFoundException();
+        $this->actor($person, StatusDecision::PERSON, StatusDecision::personKey($person), $request);
+
+        return $this->redirectToRoute('person_show', ['id' => $id]);
+    }
+
+    private function actor(Editor|Person $actor, string $type, string $key, Request $request): void
+    {
+        if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {
+            return;
+        }
+        $value = $request->request->getString('activity');
+        if ('auto' !== $value && !\in_array($value, Activity::ACTOR_DECIDABLE, true)) {
+            return;
+        }
+        $decision = $this->record($type, $key, 'activity', 'auto' === $value ? null : $value, $request->request->getString('note'));
+        $last = $actor->getLastActivityAt();
+        if (null !== $decision) {
+            $actor->setActivity($decision->getValue(), $decision->getNote() ?? 'décision d\'un administrateur', true, $last);
+        } else {
+            $actor->setActivity(Activity::actor($last, new \DateTimeImmutable()), null !== $last ? 'dernier signe de vie : '.$last->format('Y-m-d') : 'aucune date connue', false, $last);
+        }
+        $this->em->flush();
+        $this->addFlash('success', 'Activité : '.Activity::actorLabel($actor->getActivity()).('auto' === $value ? ' (calculée)' : '').'.');
+    }
+
+    /** Writes (or removes, when $value is null) the decision on a target. */
+    private function record(string $type, string $key, string $field, ?string $value, ?string $note = null, ?string $related = null): ?StatusDecision
+    {
+        $repo = $this->em->getRepository(StatusDecision::class);
+        $decision = $repo->findOneBy(['targetType' => $type, 'targetKey' => $key, 'field' => $field]);
+        if (null === $value) {
+            if (null !== $decision) {
+                $this->em->remove($decision);
+            }
+
+            return null;
+        }
+        $by = $this->getUser() instanceof User ? $this->getUser()->getUserIdentifier() : 'admin';
+        if (null === $decision) {
+            $decision = new StatusDecision($type, $key, $field, $value, $by);
+            $this->em->persist($decision);
+        }
+
+        return $decision->decide($value, $note, $related, $by);
     }
 }

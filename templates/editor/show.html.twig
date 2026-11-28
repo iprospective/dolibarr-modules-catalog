@@ -99,7 +99,7 @@
 <h2>Modules</h2>
 {% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
 <table>
-    <thead><tr><th>Module</th><th>Sources</th><th>Catégorie</th><th class="num">Prix HT</th><th>Version</th><th>Dolibarr</th></tr></thead>
+    <thead><tr><th>Module</th><th>Sources</th><th>Catégorie</th><th class="num">Prix HT</th><th>Version</th><th>Dolibarr</th><th class="num">Score</th><th>Cycle de vie</th></tr></thead>
     <tbody>
     {% for m in pager.items %}
         {% set rel = m.latestRelease %}
@@ -110,6 +110,8 @@
             <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
             <td>{{ rel ? rel.version : '—' }}</td>
             <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}</td>
+            <td class="num">{% if m.qualityScore is not null %}<a class="score {{ score_class(m.qualityScore) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite">{{ m.qualityScore }}</a>{% else %}—{% endif %}</td>
+            <td>{{ lifecycle_badge(m.lifecycle, m.lifecycleReason) }}</td>
         </tr>
     {% endfor %}
     </tbody>

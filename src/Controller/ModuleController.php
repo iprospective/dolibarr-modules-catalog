@@ -43,6 +43,7 @@ final class ModuleController extends AbstractController
             'repos' => 'repoCount',
             'quality' => 'qualitySort',
             'rating' => 'ratingSort',
+            'editor_score' => 'editorScoreSort',
             'seen' => 'm.lastSeenAt',
         ], 'name');
 
@@ -51,7 +52,10 @@ final class ModuleController extends AbstractController
             ->leftJoin('m.sources', 's')->addSelect('s')
             // repositories publishing the module (GitHub copies and forks): the most forked first
             ->addSelect("(SELECT COUNT(rc.id) FROM App\\Entity\\ModuleSource rc WHERE rc.module = m AND rc.type = 'github') AS HIDDEN repoCount")
-            ->addSelect('COALESCE(m.qualityScore, -1) AS HIDDEN qualitySort', 'COALESCE(m.ratingAvg, 0) AS HIDDEN ratingSort');
+            ->addSelect('COALESCE(m.qualityScore, -1) AS HIDDEN qualitySort', 'COALESCE(m.ratingAvg, 0) AS HIDDEN ratingSort')
+            // the score of the editor (RM3941), shown and sortable in the list
+            ->leftJoin('m.editor', 'me')->addSelect('me')
+            ->addSelect('COALESCE(me.qualityScore, -1) AS HIDDEN editorScoreSort');
         // test and template modules (myModule, Test…) are listed apart
         match ($scope) {
             'tests' => $qb->andWhere("m.testFlag IS NOT NULL AND m.testFlag <> 'admin:real'"),

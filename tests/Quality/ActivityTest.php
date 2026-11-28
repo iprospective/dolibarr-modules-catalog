@@ -151,6 +151,12 @@ final class ActivityTest extends DatabaseTestCase
         $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['email' => 'admin@x.org']));
         $this->client->request('GET', '/editors/many');
         self::assertSelectorTextContains('#note h2', '10,5/15 pour le nombre de modules');
+        self::assertSelectorExists('#note + * table, main table a.score', 'its modules with their score');
+        // the score of the editor in the list of modules, and sorted by it
+        $this->client->request('GET', '/modules?sort=editor_score&dir=desc&scope=all');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table[data-columns=modules] tbody tr:first-child', 'Same many');
+        self::assertSelectorExists('table[data-columns=modules] tbody tr:first-child a.score[href$="/editors/many#note"]');
     }
 
     public function testAGoodEndDoesNotPenaliseTheEditor(): void

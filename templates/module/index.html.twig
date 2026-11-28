@@ -28,6 +28,7 @@
         <th>Sources</th>
         {{ t.th(state, 'repos', 'Dépôts', 'num') }}
         {{ t.th(state, 'editor', 'Éditeur') }}
+        {{ t.th(state, 'editor_score', 'Note éd.', 'num') }}
         {{ t.th(state, 'category', 'Catégorie') }}
         {{ t.th(state, 'price', 'Prix HT', 'num') }}
         <th>Version</th>
@@ -44,6 +45,7 @@
         {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg…)', marketplace: 'Autres places', local: 'Dépôts locaux', fork: 'avec des forks', fork_only: 'connus par un fork seulement'}) }}
         <td></td>
         {{ t.text(state, 'editor', 'éditeur…') }}
+        <td></td>
         {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}
         {{ t.select(state, 'category', cats) }}
         {{ t.select(state, 'price', {free: 'gratuit', paid: 'payant', unknown: 'inconnu'}) }}
@@ -64,7 +66,8 @@
             <td class="num">{{ m.numero ?? '—' }}</td>
             <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
             {% set nf = m.forkCount %}<td class="num">{{ m.repositoryCount ?: '—' }}{% if nf %} <span class="muted" title="dont forks">({{ nf }} f.)</span>{% endif %}</td>
-            <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
+            <td>{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% if m.editor.preferredPartner %} <span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}</td>
+            <td class="num">{% if m.editor and m.editor.qualityScore is not null %}<a class="score {{ score_class(m.editor.qualityScore) }}" href="{{ path('editor_show', {slug: m.editor.slug}) }}#note" title="Note de l'éditeur ({{ m.editor.scoredModules }} module(s)) : voir le détail">{{ m.editor.qualityScore }}</a>{% else %}—{% endif %}</td>
             <td>{{ m.category ?? m.family ?? '—' }}</td>
             <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
             <td>{{ rel ? rel.version : '—' }}</td>
@@ -76,7 +79,7 @@
             <td>{{ lifecycle_badge(m.lifecycle, m.lifecycleReason) }}</td>
         </tr>
     {% else %}
-        <tr><td colspan="14" class="muted">Aucun module.</td></tr>
+        <tr><td colspan="15" class="muted">Aucun module.</td></tr>
     {% endfor %}
     </tbody>
 </table>

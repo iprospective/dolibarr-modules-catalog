@@ -8,6 +8,8 @@ use App\Entity\Feature;
 use App\Entity\FeatureCoreLink;
 use App\Entity\ModuleContribution;
 use App\Entity\Person;
+use App\ListView\ArrayList;
+use App\ListView\Column;
 use App\Repository\FeatureRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -164,14 +166,77 @@ final class WhoController extends AbstractController
             'mode' => $mode,
             'q' => $q,
             'suggestions' => $suggestions,
-            'modules' => array_slice($modules, 0, 300, true),
-            'moduleCount' => count($modules),
-            'items' => array_slice($items, 0, 300, true),
-            'itemCount' => count($items),
-            'editors' => $editors,
-            'people' => array_slice($people, 0, 300, true),
-            'peopleCount' => count($people),
+            'lists' => $this->lists($request, $editors, $people, $modules, $items),
         ]);
+    }
+
+    /** The four lists of the results (model templates/_list.html.twig), each with its own sort, filters and page. */
+    private function lists(Request $request, array $editors, array $people, array $modules, array $items): array
+    {
+        $covered = static fn ($r) => \count($r['covered']);
+
+        return [
+            'editors' => ArrayList::build($request, 'editors', array_values($editors), [
+                'name' => static fn ($r) => $r['name'],
+                'covered' => $covered,
+                'modules' => static fn ($r) => \count($r['modules']),
+                'score' => static fn ($r) => $r['editor']?->getQualityScore(),
+                'partner' => static fn ($r) => [$r['editor']?->isPreferredPartner() ? 'yes' : 'no'],
+            ], 'covered', 'desc') + ['columns' => [
+                new Column('name', 'Éditeur', true, Column::text('name', 'éditeur…')),
+                new Column('contact', 'Contact'),
+                new Column('covered', 'Fonctionnalités couvertes', true),
+                new Column('modules', 'Modules', true),
+                new Column('score', 'Note', true, null, 'num', true),
+                new Column('partner', 'Partenaire', false, Column::select('partner', ['yes' => 'partenaire privilégié', 'no' => 'non']), '', true),
+            ]],
+            'people' => ArrayList::build($request, 'people', array_values($people), [
+                'name' => static fn ($r) => $r['person']->getLabel(),
+                'covered' => $covered,
+                'modules' => static fn ($r) => $r['commits'],
+                'items' => static fn ($r) => \count($r['items']),
+                'activity' => static fn ($r) => [$r['person']->getActivity()],
+            ], 'covered', 'desc') + ['columns' => [
+                new Column('name', 'Personne', true, Column::text('name', 'nom…')),
+                new Column('covered', 'Fonctionnalités', true),
+                new Column('modules', 'Modules (commits)', true),
+                new Column('items', 'PR / tickets du cœur', true),
+                new Column('activity', 'Activité', false, Column::select('activity', array_map(static fn ($d) => $d[0], \App\Quality\Activity::ACTOR)), '', true),
+            ]],
+            'modules' => ArrayList::build($request, 'modules', array_values($modules), [
+                'module' => static fn ($r) => $r['module']->getName(),
+                'editor' => static fn ($r) => $r['module']->getEditor()?->getName() ?? $r['module']->getEditorName(),
+                'covered' => $covered,
+                'price' => static fn ($r) => $r['module']->getPriceEur(),
+                'quality' => static fn ($r) => $r['module']->getQualityScore(),
+                'lifecycle' => static fn ($r) => [$r['module']->getLifecycle()],
+            ], 'covered', 'desc') + ['columns' => [
+                new Column('module', 'Module', true, Column::text('module', 'module…')),
+                new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+                new Column('sources', 'Sources'),
+                new Column('covered', 'Couvre', true),
+                new Column('price', 'Prix HT', true, null, 'num'),
+                new Column('quality', 'Qualité', true, null, 'num', true),
+                new Column('lifecycle', 'Cycle de vie', false, Column::select('lifecycle', array_map(static fn ($d) => $d[0], \App\Quality\Activity::MODULE)), '', true),
+            ]],
+            'items' => ArrayList::build($request, 'items', array_values($items), [
+                'number' => static fn ($r) => $r['item']->getNumber(),
+                'title' => static fn ($r) => $r['item']->getTitle(),
+                'nature' => static fn ($r) => ['issue' === $r['item']->getKind() ? 'issue' : $r['item']->getState()],
+                'author' => static fn ($r) => $r['item']->getAuthorLogin(),
+                'covered' => $covered,
+                'thumbs' => static fn ($r) => $r['item']->getThumbsUp(),
+                'created' => static fn ($r) => $r['item']->getCreatedAt()->format('Y-m-d'),
+            ], 'covered', 'desc') + ['columns' => [
+                new Column('number', '#', true),
+                new Column('title', 'Titre', true, Column::text('title', 'titre…')),
+                new Column('nature', 'Nature', false, Column::select('nature', ['merged' => 'PR mergée', 'open' => 'PR ouverte', 'closed_unmerged' => 'PR non mergée', 'issue' => 'ticket'])),
+                new Column('author', 'Auteur', true, Column::text('author', 'pseudo…')),
+                new Column('covered', 'Couvre', true),
+                new Column('thumbs', '👍', true, null, 'num'),
+                new Column('created', 'Créé', true, null, 'nowrap'),
+            ]],
+        ];
     }
 
     private function csv(array $selected, array $editors, array $people): Response

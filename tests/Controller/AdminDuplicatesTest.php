@@ -90,6 +90,9 @@ final class AdminDuplicatesTest extends DatabaseTestCase
         self::assertNotNull($modules->findOneByKey('propagatedocument'));
         self::assertSelectorTextContains('table', 'modules distincts');
         self::assertSelectorTextContains('table', 'même module (fusionné)');
+        $this->client->request('GET', '/admin/doublons?decisions[f][verdict]=distinct');
+        self::assertSelectorTextContains('.list[data-list="duplicate-decisions"] tbody', 'modules distincts');
+        self::assertSelectorTextNotContains('.list[data-list="duplicate-decisions"] tbody', 'même module (fusionné)');
 
         // the sure merges, in one click
         $crawler = $this->client->request('GET', '/admin/doublons');

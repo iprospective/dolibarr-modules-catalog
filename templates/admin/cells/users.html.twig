@@ -1,0 +1,15 @@
+{% block c_account %}{% set u = item %}<img class="avatar" src="{{ avatar_url(u, 24) }}" width="24" height="24" alt=""> <strong>{{ u.displayName }}</strong> <span class="muted">{{ u.email }}</span>{% if u.shared %} <span class="tag" title="Ni réglages ni mot de passe modifiables depuis le site">compte commun</span>{% endif %}{% endblock %}
+{% block c_registered %}{{ item.registeredAt ? item.registeredAt|date('d/m/Y H:i') : 'créé par un admin' }}{% endblock %}
+{% block c_verified %}{{ item.emailVerifiedAt ? item.emailVerifiedAt|date('d/m/Y H:i') : '—' }}{% endblock %}
+{% block c_group %}{% set u = item %}<form method="post" action="{{ path('admin_user_update', {id: u.id}) }}" id="account-{{ u.id }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="back" value="{{ status }}">
+    <select name="group" aria-label="Groupe" {% if u.active %}onchange="this.form.submit()"{% endif %}>
+        {% for g, label in groups %}<option value="{{ g }}" {{ u.group == g ? 'selected' }}>{{ label }}</option>{% endfor %}
+    </select>
+    {% if u.active %}<input type="hidden" name="action" value="group">{% endif %}
+</form>{% endblock %}
+{% block c_actions %}{% set u = item %}{% if not u.active %}<button form="account-{{ u.id }}" name="action" value="activate">Activer</button>{% endif %}
+{% if u.status != 'disabled' and u != app.user %}<button form="account-{{ u.id }}" name="action" value="disable" class="secondary">{{ u.status == 'active' ? 'Désactiver' : 'Refuser' }}</button>{% endif %}
+{% if u.active and not u.admin %}<button form="account-{{ u.id }}" name="action" value="{{ u.shared ? 'not_shared' : 'shared' }}" class="secondary">{{ u.shared ? 'Plus commun' : 'Compte commun' }}</button>{% endif %}
+{% if u == app.user %}<span class="muted">ton compte</span>{% endif %}{% endblock %}
+{% block c_created %}{{ item.createdAt|date('d/m/Y H:i') }}{% endblock %}

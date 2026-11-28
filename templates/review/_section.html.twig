@@ -10,7 +10,8 @@
 {% endif %}
 {% for rv in reviews %}
 <article class="review">
-    <header><img class="avatar" src="{{ avatar_url(rv.user, 24) }}" width="24" height="24" alt=""> <strong>{{ rv.user.displayName }}</strong> {{ r.stars(rv.rating) }}
+    {# the author is shown to the signed-in members only: the site is public (RM3925) #}
+    <header>{% if app.user %}<img class="avatar" src="{{ avatar_url(rv.user, 24) }}" width="24" height="24" alt=""> <strong>{{ rv.user.displayName }}</strong>{% else %}<strong>Un membre</strong>{% endif %} {{ r.stars(rv.rating) }}
         <span class="muted">{{ rv.updatedAt|date('Y-m-d') }}{% if rv.version %} · version {{ rv.version }}{% endif %}</span>
         {% if is_granted('ROLE_ADMIN') and rv.user != app.user %}
         <form method="post" action="{{ action }}" class="inline-form"><input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="review" value="{{ rv.id }}"><button class="link" onclick="return confirm('Retirer cet avis ?')">retirer</button></form>
@@ -36,7 +37,7 @@
         {% endfor %}
         {% if target_kind == 'module' %}<label>Version utilisée <input type="text" name="version" value="{{ mine ? mine.version }}" maxlength="32" style="width:8rem"></label>{% endif %}
         <label>Commentaire <textarea name="comment" rows="4" maxlength="2000" style="width:100%">{{ mine ? mine.comment }}</textarea></label>
-        <p class="muted help">Ton nom et ton avatar sont affichés avec l'avis, visible de tous les comptes connectés.</p>
+        <p class="muted help">L'avis est public ; ton nom et ton avatar ne sont montrés qu'aux comptes connectés.</p>
     </fieldset>
     <button type="submit">Enregistrer mon avis</button>
     {% if mine %}<button type="submit" name="action" value="delete" class="secondary" formnovalidate>Retirer mon avis</button>{% endif %}
@@ -45,6 +46,6 @@
 {% elseif app.user and app.user.shared %}
 <p class="muted">Compte commun : les avis se donnent depuis un compte personnel.</p>
 {% else %}
-<p class="muted">Les avis sont réservés aux membres.</p>
+<p class="muted">Les avis sont donnés par les membres{% if not app.user %} : <a href="{{ path('app_login') }}">se connecter</a>{% endif %}.</p>
 {% endif %}
 </section>

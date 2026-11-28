@@ -86,6 +86,11 @@ final class SearchAndPeopleTest extends DatabaseTestCase
         self::assertStringContainsString('Ann Dev', $body, 'committer of a matching module');
         self::assertStringContainsString('John Doe', $body, 'author of a matching merged PR');
         self::assertStringContainsString('PR mergée', $body);
+        self::assertSelectorExists('.list[data-list="who-modules"]');
+        // each list of the results is filtered on its own, the selection is kept
+        $client->request('GET', '/who?features[]=g.dark_theme&features[]=g.sms&mode=any&modules[f][module]=alpha');
+        self::assertSelectorTextContains('.list[data-list="who-modules"] .count', '1 module(s)');
+        self::assertStringContainsString('Ann Dev', $client->getCrawler()->filter('.list[data-list="who-people"]')->text());
         $client->request('GET', '/who?features[]=g.dark_theme&features[]=g.sms&mode=all');
         self::assertStringContainsString('Modules (1)', $client->getCrawler()->filter('body')->text(), 'only alpha has both');
         // a member picked stands for its class

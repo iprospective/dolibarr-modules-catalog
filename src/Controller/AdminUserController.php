@@ -34,8 +34,24 @@ final class AdminUserController extends AbstractController
         $status = $request->query->getString('status', $counts[User::STATUS_PENDING] > 0 ? User::STATUS_PENDING : User::STATUS_ACTIVE);
         $status = isset(self::STATUSES[$status]) ? $status : User::STATUS_ACTIVE;
 
+        $list = \App\ListView\ArrayList::build($request, null, $users->findBy(['status' => $status], ['createdAt' => 'DESC']), [
+            'account' => static fn (User $u) => $u->getDisplayName().' '.$u->getEmail(),
+            'registered' => static fn (User $u) => $u->getRegisteredAt()?->format('Y-m-d H:i'),
+            'verified' => static fn (User $u) => $u->getEmailVerifiedAt()?->format('Y-m-d H:i'),
+            'group' => static fn (User $u) => [$u->getGroup()],
+            'shared' => static fn (User $u) => [$u->isShared() ? 'yes' : 'no'],
+            'created' => static fn (User $u) => $u->getCreatedAt()->format('Y-m-d H:i'),
+        ], 'created', 'desc') + ['columns' => [
+            new \App\ListView\Column('account', 'Compte', true, \App\ListView\Column::text('account', 'nom ou e-mail…')),
+            new \App\ListView\Column('registered', 'Inscription', true, \App\ListView\Column::select('shared', ['yes' => 'comptes communs', 'no' => 'comptes personnels']), 'nowrap'),
+            new \App\ListView\Column('verified', 'E-mail confirmé', true, null, 'nowrap'),
+            new \App\ListView\Column('group', 'Groupe', true, \App\ListView\Column::select('group', User::GROUPS)),
+            new \App\ListView\Column('actions', 'Actions', false, null, 'nowrap'),
+            new \App\ListView\Column('created', 'Créé le', true, null, 'nowrap', true),
+        ]];
+
         return $this->render('admin/users.html.twig', [
-            'users' => $users->findBy(['status' => $status], ['createdAt' => 'DESC']),
+            'list' => $list,
             'status' => $status,
             'statuses' => self::STATUSES,
             'counts' => $counts,

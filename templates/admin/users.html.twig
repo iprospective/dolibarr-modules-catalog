@@ -10,34 +10,6 @@
 {% endfor %}
     <a class="aside" href="{{ path('admin_settings') }}">Configuration de l'inscription →</a>
 </nav>
-<table>
-    <thead><tr><th>Compte</th><th>Inscription</th><th>E-mail confirmé</th><th>Groupe</th><th>Actions</th></tr></thead>
-    <tbody>
-    {% for u in users %}
-        <tr>
-            <td><img class="avatar" src="{{ avatar_url(u, 24) }}" width="24" height="24" alt=""> <strong>{{ u.displayName }}</strong> <span class="muted">{{ u.email }}</span>{% if u.shared %} <span class="tag" title="Ni réglages ni mot de passe modifiables depuis le site">compte commun</span>{% endif %}</td>
-            <td class="nowrap">{{ u.registeredAt ? u.registeredAt|date('d/m/Y H:i') : 'créé par un admin' }}</td>
-            <td class="nowrap">{{ u.emailVerifiedAt ? u.emailVerifiedAt|date('d/m/Y H:i') : '—' }}</td>
-            <td>
-                <form method="post" action="{{ path('admin_user_update', {id: u.id}) }}" id="account-{{ u.id }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="back" value="{{ status }}">
-                    <select name="group" aria-label="Groupe" {% if u.active %}onchange="this.form.submit()"{% endif %}>
-                        {% for g, label in groups %}<option value="{{ g }}" {{ u.group == g ? 'selected' }}>{{ label }}</option>{% endfor %}
-                    </select>
-                    {% if u.active %}<input type="hidden" name="action" value="group">{% endif %}
-                </form>
-            </td>
-            <td class="nowrap">
-                {% if not u.active %}<button form="account-{{ u.id }}" name="action" value="activate">Activer</button>{% endif %}
-                {% if u.status != 'disabled' and u != app.user %}<button form="account-{{ u.id }}" name="action" value="disable" class="secondary">{{ u.status == 'active' ? 'Désactiver' : 'Refuser' }}</button>{% endif %}
-                {% if u.active and not u.admin %}<button form="account-{{ u.id }}" name="action" value="{{ u.shared ? 'not_shared' : 'shared' }}" class="secondary">{{ u.shared ? 'Plus commun' : 'Compte commun' }}</button>{% endif %}
-                {% if u == app.user %}<span class="muted">ton compte</span>{% endif %}
-            </td>
-        </tr>
-    {% else %}
-        <tr><td colspan="5" class="muted">Aucun compte.</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with list|merge({id: 'admin-users', cells: 'admin/cells/users.html.twig', label: 'compte(s)', empty: 'Aucun compte'}) %}
 <p class="muted">Groupes : « Inscrits » est le groupe limité où arrivent les nouveaux comptes ; « Membres » pourront proposer des changements (V2) ; plusieurs administrateurs sont possibles. Un compte commun (accès partagé) ne change ni ses réglages ni son mot de passe ; les autres comptes changent leur mot de passe par un lien e-mail, les administrateurs en ligne de commande seulement.</p>
 {% endblock %}

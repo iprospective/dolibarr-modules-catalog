@@ -1,0 +1,5 @@
+{% block c_source %}<a href="{{ path('feature_show', {ref: item.source.ref}) }}">{{ item.source.labelFr }}</a> <span class="muted">{{ item.source.ref }}</span>{% endblock %}
+{% block c_type %}{{ item.type.label }}{% if item.origin == 'llm' %} <span class="tag warn" title="établie par agent">auto · {{ (item.confidence * 100)|round }} %</span>{% endif %}{% endblock %}
+{% block c_target %}<a href="{{ path('feature_show', {ref: item.target.ref}) }}">{{ item.target.labelFr }}</a> <span class="muted">{{ item.target.ref }}</span>{% endblock %}
+{% block c_origin %}{{ item.origin }}{% endblock %}
+{% block c_confidence %}{{ (item.confidence * 100)|round }} %{% endblock %}

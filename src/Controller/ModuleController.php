@@ -61,7 +61,20 @@ final class ModuleController extends AbstractController
             ];
         }
 
-        return $this->render('module/graph.html.twig', ['pager' => Pagination::fromRequest($request)->array($lines), 'includeCore' => $includeCore]);
+        $list = ArrayList::build($request, null, $lines, [
+            'from' => static fn ($e) => $e['from']->getName(),
+            'from_editor' => static fn ($e) => $e['from']->getEditor()?->getName() ?? $e['from']->getEditorName(),
+            'to' => static fn ($e) => ($e['to']?->getName() ?? '').' '.$e['toKey'],
+            'target' => static fn ($e) => [null === $e['to'] ? 'missing' : ($e['to']->isCore() ? 'core' : 'external')],
+        ], 'from', 'asc', 50) + ['columns' => [
+            new Column('from', 'Module', true, Column::text('from', 'module…')),
+            new Column('arrow', ''),
+            new Column('to', 'Dépend de', true, Column::text('to', 'module…')),
+            new Column('target', 'Nature', false, Column::select('target', ['external' => 'module externe', 'core' => 'module du cœur', 'missing' => 'non catalogué'])),
+            new Column('from_editor', 'Éditeur', true, Column::text('from_editor', 'éditeur…'), '', true),
+        ]];
+
+        return $this->render('module/graph.html.twig', ['list' => $list, 'includeCore' => $includeCore]);
     }
 
     #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]

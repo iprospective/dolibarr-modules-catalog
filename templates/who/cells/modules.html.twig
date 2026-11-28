@@ -1,0 +1,7 @@
+{% block c_module %}<a href="{{ path('module_show', {key: item.module.moduleKey}) }}">{{ item.module.name }}</a>{% endblock %}
+{% block c_editor %}{% set m = item.module %}{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% else %}{{ m.editorName ? m.editorName|striptags : '—' }}{% endif %}{% endblock %}
+{% block c_sources %}{% include 'module/_sources.html.twig' with {sources: item.module.sources} %}{% endblock %}
+{% block c_covered %}{% for i in item.covered|keys|sort %}<span class="tag" title="{{ selected[i].labelFr ?? "" }}">{{ i + 1 }}</span>{% endfor %}{% endblock %}
+{% block c_price %}{% set m = item.module %}{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}{% endblock %}
+{% block c_quality %}{% if item.module.qualityScore is not null %}<span class="score {{ score_class(item.module.qualityScore) }}">{{ item.module.qualityScore }}</span>{% endif %}{% endblock %}
+{% block c_lifecycle %}{{ lifecycle_badge(item.module.lifecycle, item.module.lifecycleReason) }}{% endblock %}

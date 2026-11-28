@@ -1,0 +1,5 @@
+{% block c_from %}<a href="{{ path('module_show', {key: item.from.moduleKey}) }}">{{ item.from.name }}</a>{% endblock %}
+{% block c_arrow %}<span class="muted">→</span>{% endblock %}
+{% block c_to %}{% if item.to %}<a href="{{ path('module_show', {key: item.toKey}) }}">{{ item.to.name }}</a>{% if item.to.core %} <span class="tag">cœur</span>{% endif %}{% else %}<span class="muted">{{ item.toKey }}</span> <span class="tag warn">non catalogué</span>{% endif %}{% endblock %}
+{% block c_target %}{{ item.to ? (item.to.core ? 'cœur' : 'externe') : 'non catalogué' }}{% endblock %}
+{% block c_from_editor %}{{ item.from.editor ? item.from.editor.name : (item.from.editorName ? item.from.editorName|striptags : '—') }}{% endblock %}

@@ -107,8 +107,22 @@ final class FeatureController extends AbstractController
         $type = \App\Enum\FeatureLinkType::tryFrom($request->query->getString('type'));
         $domain = $request->query->getString('domain');
 
+        $list = ArrayList::build($request, null, $this->features->linksQuery($type, $domain)->getQuery()->getResult(), [
+            'source' => static fn ($l) => $l->getSource()->getLabelFr().' '.$l->getSource()->getRef(),
+            'type' => static fn ($l) => [$l->getType()->value],
+            'target' => static fn ($l) => $l->getTarget()->getLabelFr().' '.$l->getTarget()->getRef(),
+            'origin' => static fn ($l) => [$l->getOrigin()],
+            'confidence' => static fn ($l) => $l->getConfidence(),
+        ], 'source', 'asc', 50) + ['columns' => [
+            new Column('source', 'Fonctionnalité', true, Column::text('source', 'fonctionnalité…')),
+            new Column('type', 'Relation', true, Column::select('type', array_combine(array_map(static fn ($t) => $t->value, \App\Enum\FeatureLinkType::cases()), array_map(static fn ($t) => $t->label(), \App\Enum\FeatureLinkType::cases())))),
+            new Column('target', 'Fonctionnalité', true, Column::text('target', 'fonctionnalité…')),
+            new Column('origin', 'Origine', false, Column::select('origin', ['llm' => 'établie par agent', 'human' => 'humaine', 'auto' => 'automatique']), '', true),
+            new Column('confidence', 'Confiance', true, null, 'num', true),
+        ]];
+
         return $this->render('feature/graph.html.twig', [
-            'pager' => Pagination::fromRequest($request)->query($this->features->linksQuery($type, $domain)),
+            'list' => $list,
             'types' => \App\Enum\FeatureLinkType::cases(),
             'type' => $type,
             'domains' => $this->features->domains(),

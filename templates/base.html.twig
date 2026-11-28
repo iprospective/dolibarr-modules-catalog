@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    <meta name="robots" content="noindex, nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Catalogue des modules Dolibarr{% endblock %}</title>
@@ -188,7 +189,6 @@
 <body>
 <header>
     <a class="brand" href="{{ path('home') }}">Catalogue des modules Dolibarr</a>
-    {% if app.user %}
     <nav>
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('home') }}" class="{{ route == 'home' ? 'active' }}">Dashboard</a>
@@ -200,13 +200,16 @@
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
         <a href="{{ path('community_partners') }}" class="{{ route starts with 'community_' ? 'active' }}">Communauté</a>
     </nav>
+    {% if app.user %}
     <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
     <a class="logout-button" href="{{ path('app_logout') }}" title="Déconnexion" aria-label="Déconnexion"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></a></span>
+    {% else %}
+    <span class="user"><a class="account" href="{{ path('app_login') }}">Se connecter</a></span>
     {% endif %}
 </header>
 <main>
-    {% if app.user %}
     {% set route = app.request.attributes.get('_route') %}
+    {% if not (route starts with 'app_login' or route starts with 'register' or route starts with 'password_') %}
     {% set section = breadcrumb_section(route) %}
     {% set page = block('title') is defined ? block('title')|split(' — ')|first|trim : '' %}
     <div class="page-bar">

@@ -1,0 +1,5 @@
+{% block c_name %}<a href="{{ path('person_show', {id: item.person.id}) }}">{{ item.person.label }}</a>{% if item.person.githubUrl %} <a class="tag src src-github" href="{{ item.person.githubUrl }}" rel="noopener nofollow">GitHub</a>{% endif %}{% endblock %}
+{% block c_covered %}{% for i in item.covered|keys|sort %}<span class="tag" title="{{ selected[i].labelFr ?? "" }}">{{ i + 1 }}</span>{% endfor %}{% endblock %}
+{% block c_modules %}{% for m in item.modules|slice(0, 4) %}{{ m.name }}{% if not loop.last %} · {% endif %}{% endfor %}{% if item.commits %} <span class="muted">({{ item.commits }})</span>{% endif %}{% endblock %}
+{% block c_items %}{% for p in item.items|slice(0, 5) %}<a href="{{ path('core_proposal_show', {number: p.number}) }}">#{{ p.number }}</a> {% endfor %}{% endblock %}
+{% block c_activity %}{{ activity_badge(item.person.activity, item.person.activityReason) }}{% endblock %}

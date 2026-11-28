@@ -1,0 +1,6 @@
+{% block c_name %}{% if item.editor %}<a href="{{ path('editor_show', {slug: item.editor.slug}) }}">{{ item.editor.name }}</a>{% else %}{{ item.name ?: '—' }}{% endif %}{% endblock %}
+{% block c_contact %}{% set e = item.editor %}{% if e and e.website %}<a href="{{ e.website }}" rel="noopener nofollow">site</a>{% endif %}{% if e %}{% for o in e.githubOwners %} <a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% endfor %}{% endif %}{% endblock %}
+{% block c_covered %}{% for i in item.covered|keys|sort %}<span class="tag" title="{{ selected[i].labelFr ?? "" }}">{{ i + 1 }}</span>{% endfor %}{% endblock %}
+{% block c_modules %}{% for m in item.modules|slice(0, 6) %}<a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% if item.modules|length > 6 %} … (+{{ item.modules|length - 6 }}){% endif %}{% endblock %}
+{% block c_score %}{% if item.editor and item.editor.qualityScore is not null %}<span class="score {{ score_class(item.editor.qualityScore) }}">{{ item.editor.qualityScore }}</span>{% endif %}{% endblock %}
+{% block c_partner %}{{ item.editor and item.editor.preferredPartner ? 'oui' : '' }}{% endblock %}

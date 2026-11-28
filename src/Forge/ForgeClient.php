@@ -48,21 +48,27 @@ class ForgeClient
     {
         $base = rtrim($forge['url'], '/');
         // "all: true": every public project of the forge (the forge of an editor, whose modules do
-        // not all say "dolibarr" in their name or description)
-        $searches = !empty($forge['all']) ? [['visibility' => 'public']]
+        // not all say "dolibarr"); "groups: [owner/group]": every public project of these groups and
+        // their subgroups (the space of an editor on a shared instance, never read as a whole)
+        $searches = !empty($forge['all']) || !empty($forge['groups']) ? [['visibility' => 'public']]
             : [...array_map(static fn ($q) => ['search' => $q], $queries), ...array_map(static fn ($t) => ['topic' => $t], $topics)];
-        foreach ($searches as $criteria) {
-            for ($page = 1; $page <= 50; ++$page) {
-                [$items, $headers] = $this->get($base.'/api/v4/projects', $criteria + ['per_page' => 100, 'page' => $page, 'order_by' => 'id', 'sort' => 'asc']);
-                foreach ($items as $p) {
-                    yield new ForgeProject($key, $forge['name'], $p['path_with_namespace'], $p['web_url'], $p['http_url_to_repo'] ?? null,
-                        stars: (int) ($p['star_count'] ?? 0), forks: $p['forks_count'] ?? null,
-                        fork: isset($p['forked_from_project']), forkParent: $p['forked_from_project']['path_with_namespace'] ?? null,
-                        pushedAt: $p['last_activity_at'] ?? null, description: $p['description'] ?? null, archived: (bool) ($p['archived'] ?? false),
-                        owner: $p['namespace']['full_path'] ?? null);
-                }
-                if (\count($items) < 100 || '' === ($headers['x-next-page'][0] ?? '')) {
-                    break;
+        $endpoints = !empty($forge['groups'])
+            ? array_map(static fn (string $g) => [$base.'/api/v4/groups/'.rawurlencode($g).'/projects', ['include_subgroups' => 'true']], (array) $forge['groups'])
+            : [[$base.'/api/v4/projects', []]];
+        foreach ($endpoints as [$endpoint, $extra]) {
+            foreach ($searches as $criteria) {
+                for ($page = 1; $page <= 50; ++$page) {
+                    [$items, $headers] = $this->get($endpoint, $criteria + $extra + ['per_page' => 100, 'page' => $page, 'order_by' => 'id', 'sort' => 'asc']);
+                    foreach ($items as $p) {
+                        yield new ForgeProject($key, $forge['name'], $p['path_with_namespace'], $p['web_url'], $p['http_url_to_repo'] ?? null,
+                            stars: (int) ($p['star_count'] ?? 0), forks: $p['forks_count'] ?? null,
+                            fork: isset($p['forked_from_project']), forkParent: $p['forked_from_project']['path_with_namespace'] ?? null,
+                            pushedAt: $p['last_activity_at'] ?? null, description: $p['description'] ?? null, archived: (bool) ($p['archived'] ?? false),
+                            owner: $p['namespace']['full_path'] ?? null);
+                    }
+                    if (\count($items) < 100 || '' === ($headers['x-next-page'][0] ?? '')) {
+                        break;
+                    }
                 }
             }
         }

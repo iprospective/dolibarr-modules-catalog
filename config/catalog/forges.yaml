@@ -4,7 +4,8 @@
 # editor : slug de l'éditeur du catalogue à qui appartient la forge (ex. le GitLab d'un partenaire) :
 # ses modules sans éditeur déclaré lui sont attribués, et la forge s'affiche sur sa fiche.
 # all : true pour lire TOUS les projets publics de la forge (ceux d'un éditeur ne disent pas tous
-# « dolibarr ») au lieu de la recherche par mots-clés.
+# « dolibarr ») au lieu de la recherche par mots-clés ; groups : [groupe/sous-groupe] pour ne lire
+# que l'espace d'un éditeur sur une instance partagée (GitLab).
 # Seuls les projets PUBLICS sont lus (aucun jeton) ; rien n'est jamais exécuté.
 schema: 1
 queries: [dolibarr, doli]          # recherche de projets (nom, chemin, description)
@@ -14,6 +15,8 @@ forges:
   framagit:     { type: gitlab, name: "Framagit", url: "https://framagit.org" }
   iprospective: { type: gitlab, name: "GitLab iProspective", url: "https://gitlab.iprospective.fr", editor: mmi-mathieu-moulin-iprospective }
   open-dsi:     { type: gitlab, name: "GitLab Open-DSI / Easya", url: "https://git.open-dsi.fr", editor: easya-solutions, all: true }
+  atm:          { type: gitlab, name: "GitLab ATM Consulting", url: "https://gitlab.atm-consulting.fr", editor: atm-consulting-services, all: true }
+  cap-rel:      { type: gitlab, name: "inligit.fr — CAP-REL", url: "https://inligit.fr", editor: cap-rel, groups: [cap-rel/dolibarr] }
   codeberg:     { type: gitea, name: "Codeberg", url: "https://codeberg.org" }
   gitea-com:    { type: gitea, name: "Gitea.com", url: "https://gitea.com" }
   bugness:      { type: gitea, name: "code.bugness.org", url: "https://code.bugness.org" }

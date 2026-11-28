@@ -29,7 +29,7 @@ final class FeaturesExtractExportCommand extends Command
     {
         $this->addArgument('dir', InputArgument::REQUIRED, 'Dossier de sortie')
             ->addOption('batch-size', null, InputOption::VALUE_REQUIRED, 'Modules par lot', '150')
-            ->addOption('chars', null, InputOption::VALUE_REQUIRED, 'Longueur maximale du texte exporté', '2000')
+            ->addOption('chars', null, InputOption::VALUE_REQUIRED, 'Longueur maximale du texte exporté', '4000')
             ->addOption('all', null, InputOption::VALUE_NONE, 'Inclure les modules déjà traités');
     }
 

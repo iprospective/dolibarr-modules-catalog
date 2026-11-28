@@ -40,8 +40,32 @@ final class CoverageWriter
                 break;
             }
         }
+        // README and changelog of its repository (RM3947): what a short description does not say
+        if (null !== $module->getReadme() && '' !== $readme = self::plainText($module->getReadme())) {
+            $parts[] = 'README: '.mb_substr($readme, 0, 3000);
+        }
+        if (null !== $module->getChangelog() && '' !== $changelog = self::plainText($module->getChangelog())) {
+            $parts[] = 'Changelog (latest first, as written): '.mb_substr($changelog, 0, 1200);
+        }
 
         return implode("\n", $parts);
+    }
+
+    /** Markdown (or text) reduced to its words: no code, HTML, images, badges, URLs nor table rules. */
+    public static function plainText(string $markdown): string
+    {
+        $t = preg_replace('/```.*?(```|$)/s', ' ', $markdown);
+        $t = preg_replace('/<!--.*?-->/s', ' ', $t);
+        $t = preg_replace('/!\[[^\]]*\]\([^)]*\)/', ' ', $t);                 // images, badges
+        $t = preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $t);                // links: their text
+        $t = preg_replace('/<[^>]+>/', ' ', $t);
+        $t = preg_replace('#https?://\S+#', ' ', $t);
+        $t = preg_replace('/^\s*[|:\- ]{3,}\s*$/m', ' ', $t);                    // table rules
+        $t = preg_replace('/^#+\s*|[*_`|>]+/m', ' ', $t);
+        $t = preg_replace('/[ \t]+/', ' ', $t);
+        $t = preg_replace('/\n\s*\n+/', "\n", $t);
+
+        return trim($t);
     }
 
     public static function hasLlmCoverage(Module $module): bool

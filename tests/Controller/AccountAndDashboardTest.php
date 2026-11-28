@@ -105,6 +105,13 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         self::assertCount(1, $crawler->filter('header details.account-menu a[href="/logout"]'), 'logout in the menu of the pill');
         self::assertSame('Déconnexion', $crawler->filter('header a.logout-button[href="/logout"]')->attr('title'), 'and as an icon next to it');
         self::assertCount(8, $crawler->filter('.grid2 > section'), 'all panels by default');
+        // RM3946: a link to the whole list under the panels, the Dolibear and his words, the menu button
+        self::assertGreaterThanOrEqual(8, $crawler->filter('.grid2 > section p.links')->count(), 'every panel links to its full list');
+        self::assertCount(1, $crawler->filter('header button.nav-toggle[aria-controls="main-nav"]'));
+        self::assertCount(1, $crawler->filter('#dolibear[aria-hidden="true"]'));
+        $words = json_decode($crawler->filter('#dolibear-words')->text(), true);
+        self::assertSame(['modules', 'editors', 'people', 'features', 'proposals'], array_keys($words));
+        self::assertGreaterThan(0, $crawler->filter('[data-bear="modules"]')->count());
         // breadcrumb on the left, tools of the page on the right
         self::assertSame('Dashboard', $crawler->filter('nav.breadcrumb [aria-current]')->text());
         self::assertSame('/compte#panneaux', $crawler->filter('.page-tools a')->attr('href'));

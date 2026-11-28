@@ -190,12 +190,42 @@
         tr.filter-row td { background:#fafbfd; padding:.25rem .4rem; }
         tr.filter-row input, tr.filter-row select { width:100%; min-width:4rem; font-size:.85em; padding:.2rem .3rem; }
         form.table-filters { display:flex; gap:.8rem; align-items:center; margin:.3rem 0; font-size:.9em; }
+        h1.home-title { display:flex; align-items:center; gap:.9rem; font-size:1.9rem; margin:.4rem 0 .8rem; min-height:84px; }
+        h1.home-title img { width:64px; height:64px; flex:none; }
+        header .nav-toggle { display:none; align-items:center; justify-content:center; width:2.3rem; height:2.3rem; padding:0; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--fg); font-size:1.3rem; line-height:1; }
+        header .nav-toggle:hover, header.nav-open .nav-toggle { border-color:var(--accent); color:var(--accent); }
+        @media (max-width: 900px) {
+            header { flex-wrap:wrap; gap:.5rem .8rem; padding:.5rem 1rem; }
+            header .brand { font-size:.95rem; min-width:0; }
+            header .nav-toggle { display:inline-flex; order:-1; }
+            header nav { display:none; order:10; flex-basis:100%; flex-direction:column; gap:0; border-top:1px solid var(--line); padding-top:.3rem; }
+            header.nav-open nav { display:flex; }
+            header nav a { padding:.55rem .6rem; border-bottom:0; border-left:3px solid transparent; border-radius:0; }
+            header nav a.active { border-left-color:var(--accent); }
+            header .user .account-menu summary.account { max-width:11rem; overflow:hidden; text-overflow:ellipsis; }
+            main { margin:1rem auto; padding:0 .8rem; }
+            .grid2 { grid-template-columns:1fr; }
+            table { display:block; overflow-x:auto; }
+            h1.home-title { font-size:1.4rem; }
+            h1.home-title img { width:48px; height:48px; }
+            .dup-pair { grid-template-columns:1fr; }
+            .dup-pair > div + div { border-left:0; border-top:1px solid var(--line); }
+        }
+        @media (max-width: 420px) { header .brand span.tiny { display:none; } }
+        @media (max-width: 520px) {
+            header .brand span.long { display:none; }
+            header { gap:.5rem; }
+            header .user .account-menu summary.account .name { display:none; }
+            a.cta { padding:.8rem 1rem; }
+            .kpis { grid-template-columns:repeat(2, 1fr); gap:.5rem; }
+        }
     </style>
 </head>
 <body>
 <header>
-    <a class="brand" href="{{ path('home') }}"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="28" height="28" title="Dolibarr® est une marque de l'association Dolibarr">Catalogue des modules Dolibarr</a>
-    <nav>
+    <button type="button" class="nav-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Menu" title="Menu">☰</button>
+    <a class="brand" href="{{ path('home') }}"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="28" height="28" title="Dolibarr® est une marque de l'association Dolibarr"><span>Catalogue <span class="long">des modules </span><span class="tiny">Dolibarr</span></span></a>
+    <nav id="main-nav">
         {% set route = app.request.attributes.get('_route') %}
         <a href="{{ path('home') }}" class="{{ route == 'home' ? 'active' }}">Dashboard</a>
         <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' ? 'active' }}">Modules</a>
@@ -207,7 +237,7 @@
         <a href="{{ path('community_partners') }}" class="{{ route starts with 'community_' ? 'active' }}">Communauté</a>
     </nav>
     {% if app.user %}
-    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary class="{{ route starts with 'admin_' ? 'active' }}">Administration ▾</summary><div class="items">{% apply mark_current %}<a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a>{% endapply %}</div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
+    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary class="{{ route starts with 'admin_' ? 'active' }}">Administration ▾</summary><div class="items">{% apply mark_current %}<a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a>{% endapply %}</div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> <span class="name">{{ app.user.displayName }}</span> <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
     <a class="logout-button" href="{{ path('app_logout') }}" title="Déconnexion" aria-label="Déconnexion"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></a></span>
     {% else %}
     <span class="user"><a class="account" href="{{ path('app_login') }}">Se connecter</a></span>
@@ -232,6 +262,14 @@
     {% block body %}{% endblock %}
 </main>
 <script>
+/* Main menu on small screens: the ☰ button opens and closes it. */
+(() => {
+    const header = document.querySelector('body > header'), toggle = header && header.querySelector('.nav-toggle');
+    if (!toggle) return;
+    const set = open => { header.classList.toggle('nav-open', open); toggle.setAttribute('aria-expanded', open ? 'true' : 'false'); toggle.textContent = open ? '✕' : '☰'; };
+    toggle.addEventListener('click', () => set(!header.classList.contains('nav-open')));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();
 /* Column chooser for the lists (<table data-columns="id">, model templates/_list.html.twig): a "Colonnes"
    menu of checkboxes. Columns marked data-optional are hidden until the reader adds them. The choice is
    kept per list in this browser, by column NAME (not position), so that adding a column later keeps it. */

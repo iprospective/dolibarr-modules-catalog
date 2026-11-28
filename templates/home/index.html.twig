@@ -3,20 +3,20 @@
 {% block page_tools %}{% if app.user %}<a href="{{ path('account_settings') }}#panneaux">⚙ Choisir les panneaux affichés</a>{% endif %}{% endblock %}
 
 {% block body %}
-<h1>Catalogue des modules Dolibarr</h1>
+<h1 class="home-title"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="64" height="64" title="Dolibarr® est une marque de l'association Dolibarr"><span class="title-end">Catalogue des modules Dolibarr</span></h1>
 <p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>
 
 <div class="kpis">
-    <a class="kpi" href="{{ path('module_index') }}"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid|number_format(0, ',', ' ') }} payants · {{ figures.free|number_format(0, ',', ' ') }} gratuits{% if figures.price_unknown %} · {{ figures.price_unknown|number_format(0, ',', ' ') }} prix inconnu{% endif %}{% if figures.forks %} · {{ figures.forks|number_format(0, ',', ' ') }} forks suivis{% endif %}</small></a>
-    <a class="kpi" href="{{ path('editor_index') }}"><strong>{{ figures.editors|number_format(0, ',', ' ') }}</strong><span>éditeurs</span></a>
-    <a class="kpi" href="{{ path('person_index') }}"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>intervenants</span><small>committers et contributeurs du cœur</small></a>
-    <a class="kpi" href="{{ path('feature_classes') }}"><strong>{{ figures.features|number_format(0, ',', ' ') }}</strong><span>fonctionnalités</span><small>{{ figures.classes }} classes d'équivalence</small></a>
-    <a class="kpi" href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}"><strong>{{ figures.requested|number_format(0, ',', ' ') }}</strong><span>demandées au cœur</span><small>la plupart sans module</small></a>
-    <a class="kpi" href="{{ path('core_proposal_index', {f: {nature: 'pr_unmerged'}}) }}"><strong>{{ figures.prs_unmerged|number_format(0, ',', ' ') }}</strong><span>PR non mergées</span><small>{{ figures.prs_merged|number_format(0, ',', ' ') }} mergées</small></a>
-    <a class="kpi" href="{{ path('core_proposal_index', {f: {nature: 'issue'}}) }}"><strong>{{ figures.issues|number_format(0, ',', ' ') }}</strong><span>tickets du cœur</span><small>{{ figures.issues_open|number_format(0, ',', ' ') }} ouverts</small></a>
+    <a class="kpi" href="{{ path('module_index') }}" data-bear="modules"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid|number_format(0, ',', ' ') }} payants · {{ figures.free|number_format(0, ',', ' ') }} gratuits{% if figures.price_unknown %} · {{ figures.price_unknown|number_format(0, ',', ' ') }} prix inconnu{% endif %}{% if figures.forks %} · {{ figures.forks|number_format(0, ',', ' ') }} forks suivis{% endif %}</small></a>
+    <a class="kpi" href="{{ path('editor_index') }}" data-bear="editors"><strong>{{ figures.editors|number_format(0, ',', ' ') }}</strong><span>éditeurs</span></a>
+    <a class="kpi" href="{{ path('person_index') }}" data-bear="people"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>intervenants</span><small>committers et contributeurs du cœur</small></a>
+    <a class="kpi" href="{{ path('feature_classes') }}" data-bear="features"><strong>{{ figures.features|number_format(0, ',', ' ') }}</strong><span>fonctionnalités</span><small>{{ figures.classes }} classes d'équivalence</small></a>
+    <a class="kpi" href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}" data-bear="features"><strong>{{ figures.requested|number_format(0, ',', ' ') }}</strong><span>demandées au cœur</span><small>la plupart sans module</small></a>
+    <a class="kpi" href="{{ path('core_proposal_index', {f: {nature: 'pr_unmerged'}}) }}" data-bear="proposals"><strong>{{ figures.prs_unmerged|number_format(0, ',', ' ') }}</strong><span>PR non mergées</span><small>{{ figures.prs_merged|number_format(0, ',', ' ') }} mergées</small></a>
+    <a class="kpi" href="{{ path('core_proposal_index', {f: {nature: 'issue'}}) }}" data-bear="proposals"><strong>{{ figures.issues|number_format(0, ',', ' ') }}</strong><span>tickets du cœur</span><small>{{ figures.issues_open|number_format(0, ',', ' ') }} ouverts</small></a>
 </div>
 
-<a class="cta" href="{{ path('who_worked_on') }}">
+<a class="cta" href="{{ path('who_worked_on') }}" data-bear="people">
     <div><strong>Qui a travaillé sur… ?</strong><span>Trouver les modules, PR et personnes autour de fonctionnalités choisies</span></div>
     <span class="arrow" aria-hidden="true">→</span>
 </a>
@@ -33,11 +33,13 @@
     {% for g in rows %}<tr><td><a href="{{ path('feature_show', {ref: g.ref}) }}">{{ g.label_fr }}</a></td><td class="num">{{ g.items }}</td><td class="num">{{ g.thumbs }}</td></tr>
     {% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
     </tbody></table>
+    <p class="links"><a href="{{ path('feature_index', {f: {implemented: 'no', class: 'not_member'}, sort: 'core', dir: 'desc'}) }}">Toutes les demandes sans module →</a> · <a href="{{ path('feature_index', {f: {implemented: 'no'}}) }}">toutes les fonctionnalités demandées</a> · <a href="{{ path('core_proposal_index') }}">toutes les PR et tickets du cœur</a></p>
     {% elseif key == 'widespread' %}
     <table><thead><tr><th>Classe de fonctionnalités</th><th class="num">Modules</th></tr></thead><tbody>
     {% for w in rows %}<tr><td><a href="{{ path('feature_show', {ref: w.ref}) }}">{{ w.label_fr }}</a></td><td class="num">{{ w.modules }}</td></tr>
     {% else %}<tr><td colspan="2" class="muted">—</td></tr>{% endfor %}
     </tbody></table>
+    <p class="links"><a href="{{ path('feature_classes') }}">Toutes les classes de fonctionnalités →</a> · <a href="{{ path('feature_index') }}">toutes les fonctionnalités</a></p>
     {% elseif key == 'quality' %}
     <table><thead><tr><th>Module</th><th>Éditeur</th><th class="num">Score</th><th class="num">Avis</th></tr></thead><tbody>
     {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}#qualite">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td class="num"><span class="score score-{{ r.score >= 75 ? 'a' : (r.score >= 50 ? 'b' : (r.score >= 25 ? 'c' : 'd')) }}">{{ r.score }}</span></td><td class="num">{{ r.rating_count ? '★ ' ~ r.rating_avg|number_format(1, ',') ~ ' (' ~ r.rating_count ~ ')' : '—' }}</td></tr>
@@ -54,21 +56,26 @@
     <table><thead><tr><th>Éditeur</th><th class="num">Modules</th></tr></thead><tbody>
     {% for e in rows %}<tr><td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a></td><td class="num">{{ e.n }}</td></tr>{% endfor %}
     </tbody></table>
+    <p class="links"><a href="{{ path('editor_index', {sort: 'modules', dir: 'desc'}) }}">Tous les éditeurs →</a> · <a href="{{ path('editor_index', {sort: 'score', dir: 'desc'}) }}">par note</a> · <a href="{{ path('person_index') }}">tous les intervenants</a></p>
     {% elseif key == 'recent' %}
     <table><thead><tr><th>Module</th><th>Éditeur</th><th>Sortie</th></tr></thead><tbody>
     {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td>{{ r.released|date('Y-m-d') }}</td></tr>{% endfor %}
     </tbody></table>
+    <p class="links"><a href="{{ path('module_index', {sort: 'last_activity', dir: 'desc'}) }}">Tous les modules par activité récente →</a></p>
     {% elseif key == 'sources' %}
     <table><tbody>
     {% for type, n in rows %}<tr><td><a href="{{ path('module_index', {f: {source: type}, scope: 'all'}) }}">{{ {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg, SourceForge…)', marketplace: 'Autres places de marché', local: 'Dépôts locaux', git: 'Git'}[type] ?? type }}</a></td><td class="num">{{ n|number_format(0, ',', ' ') }}</td></tr>{% endfor %}
     </tbody></table>
+    <p class="links"><a href="{{ path('module_index', {scope: 'all'}) }}">Tous les modules →</a> · <a href="{{ path('community_sources') }}">les sources du catalogue</a></p>
     {% elseif key == 'categories' %}
     <table><tbody>
     {% for c, n in rows %}<tr><td><a href="{{ path('module_index', {f: {category: c}}) }}">{{ c }}</a></td><td class="num">{{ n }}</td></tr>{% endfor %}
     </tbody></table>
+    <p class="links"><a href="{{ path('module_index', {sort: 'category'}) }}">Tous les modules par catégorie →</a></p>
     {% endif %}
 </section>
 {% endfor %}
 </div>
 {% endif %}
+{{ include('home/_dolibear.html.twig') }}
 {% endblock %}

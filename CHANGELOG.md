@@ -6,6 +6,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## 2026-11-29 — troisième mise en production du jour
 
+### Corrigé
+- **RM3951** — Déploiement bloqué au `cache:warmup` : les réglages ne sont plus chargés que pour les commandes du catalogue (`app:*`).
+
 ### Ajouté
 - **RM3951** — Paramètres d'administration en onglets et sections (Comptes, Qualité, Cycle de vie, Affichage, Collectes) : poids des critères du score (ramenés à 100), règles de la note des éditeurs et intervenants (décroissance par rang, poids des modules obsolètes, points pour le nombre de modules, part des avis, prudence), seuils du cycle de vie et de l'activité, lignes par page, sources avant défilement, Dolibear, cache des pages, valeurs par défaut des collectes ; les valeurs par défaut reprennent le comportement précédent.
 

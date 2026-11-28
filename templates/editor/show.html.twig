@@ -53,68 +53,21 @@
     <dt>Catégories</dt><dd>{% for c in stats.categories %}<a class="tag" href="{{ path('module_index', {editor: editor.slug, category: c.label, scope: 'all'}) }}">{{ c.label }} ({{ c.n }})</a> {% else %}—{% endfor %}</dd>
 </dl>
 
-<h2>Intervenants ({{ contributors|length }})</h2>
+<h2>Intervenants ({{ lists.contributors.pager.total }})</h2>
 <p class="muted">Personnes ayant commité sur les modules de cet éditeur (historique git des dépôts). Parfois l'éditeur lui-même.</p>
-<table>
-    <thead><tr><th>Personne</th><th>GitHub</th><th class="num">Commits</th><th class="num">Modules</th><th>Dernier commit</th></tr></thead>
-    <tbody>
-    {% for c in contributors %}
-        <tr><td><a href="{{ path('person_show', {id: c.person.id}) }}">{{ c.person.name }}</a></td>
-            <td>{% if c.person.githubUrl %}<a href="{{ c.person.githubUrl }}" rel="noopener nofollow">@{{ c.person.login }}</a>{% else %}—{% endif %}</td>
-            <td class="num">{{ c.commits }}</td><td class="num">{{ c.modules }}</td><td>{{ c.lastAt ? c.lastAt|date('Y-m-d') : '—' }}</td></tr>
-    {% else %}<tr><td colspan="5" class="muted">Aucun historique git connu pour ses modules.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.contributors|merge({id: 'editor-contributors', cells: 'editor/cells/contributors.html.twig', label: 'intervenant(s)', empty: 'Aucun historique git connu pour ses modules'}) %}
 
-{% if forks %}
-<h2>Forks maintenus ({{ forks|length }})</h2>
+{% if lists.forks.pager.total or lists.forks.state.filters %}
+<h2>Forks maintenus ({{ lists.forks.pager.total }})</h2>
 <p class="muted">Modules d'autres éditeurs que ce compte a forkés sur GitHub et fait évoluer (commits propres) : des contributions, pas ses modules.</p>
-<table>
-    <thead><tr><th>Module</th><th>Fork</th><th>Dépôt d'origine</th><th>Dernier push</th></tr></thead>
-    <tbody>
-    {% for f in forks %}
-        <tr>
-            <td><a href="{{ path('module_show', {key: f.module_key}) }}">{{ f.name }}</a></td>
-            <td><a class="tag src src-github" href="https://github.com/{{ f.repository }}" rel="noopener nofollow">{{ f.repository }}</a></td>
-            <td>{% if f.parent %}<a href="https://github.com/{{ f.parent }}" rel="noopener nofollow">{{ f.parent }}</a>{% else %}—{% endif %}</td>
-            <td class="nowrap">{{ f.pushed_at ? f.pushed_at|date('Y-m-d') : '—' }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.forks|merge({id: 'editor-forks', cells: 'editor/cells/forks.html.twig', label: 'fork(s)', empty: 'Aucun fork'}) %}
 {% endif %}
 
 <h2>Fonctionnalités couvertes</h2>
-<table>
-    <thead><tr><th>Fonctionnalité</th><th class="num">Modules</th></tr></thead>
-    <tbody>
-    {% for f in stats.features %}
-        <tr><td><a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.label }}</a> <span class="muted">{{ f.ref }}</span></td><td class="num">{{ f.n }}</td></tr>
-    {% else %}<tr><td colspan="2" class="muted">Aucune fonctionnalité du référentiel rattachée pour l'instant.</td></tr>{% endfor %}
-    </tbody>
-</table>
+{% include '_list.html.twig' with lists.features|merge({id: 'editor-features', cells: 'editor/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité du référentiel rattachée pour l\'instant'}) %}
 
 {% include 'review/_section.html.twig' with {target_kind: 'editor', action: path('review_editor', {slug: editor.slug}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::EDITOR_CRITERIA'), can_review: can_review} %}
 
-<h2>Modules</h2>
-{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
-<table>
-    <thead><tr><th>Module</th><th>Sources</th><th>Catégorie</th><th class="num">Prix HT</th><th>Version</th><th>Dolibarr</th><th class="num">Score</th><th>Cycle de vie</th></tr></thead>
-    <tbody>
-    {% for m in pager.items %}
-        {% set rel = m.latestRelease %}
-        <tr>
-            <td><a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a></td>
-            <td>{% include 'module/_sources.html.twig' with {sources: m.sources} %}</td>
-            <td>{{ m.category ?? m.family ?? '—' }}</td>
-            <td class="num">{{ m.priceEur is null ? '—' : (m.priceEur == 0 ? 'gratuit' : m.priceEur|number_format(2, ',', ' ') ~ ' €') }}</td>
-            <td>{{ rel ? rel.version : '—' }}</td>
-            <td>{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}</td>
-            <td class="num">{% if m.qualityScore is not null %}<a class="score {{ score_class(m.qualityScore) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite">{{ m.qualityScore }}</a>{% else %}—{% endif %}</td>
-            <td>{{ lifecycle_badge(m.lifecycle, m.lifecycleReason) }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-{% include '_pagination.html.twig' with {pager: pager, label: 'module(s)'} %}
+<h2 id="modules">Modules</h2>
+{% include '_list.html.twig' with lists.modules|merge({id: 'editor-modules', cells: 'module/_cells.html.twig', label: 'module(s)', empty: 'Aucun module', hide: ['editor', 'editor_score', 'editor_activity', 'partner']}) %}
 {% endblock %}

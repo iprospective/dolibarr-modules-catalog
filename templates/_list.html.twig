@@ -1,0 +1,39 @@
+{#
+  The model of every list (RM3925): sortable headers, a filter row, the "Colonnes" menu (optional
+  columns added on demand, kept in the browser), pagination.
+  Params: id (list id, keys the column choice), columns (list<App\ListView\Column>), cells (template
+  holding a block "c_<key>" per column; the current row is `item`), state (TableState), pager,
+  label (« module(s) »), empty (message when nothing), hide (keys of columns left out here).
+  Without JavaScript every action reloads the page; with it, only this list is replaced (AJAX).
+#}
+{% import '_table.html.twig' as t %}
+{% set shown = columns|filter(c => c.key not in (hide ?? [])) %}
+<div class="list" data-list="{{ id }}">
+{{ t.form(state) }}
+{% include '_pagination.html.twig' with {pager: pager, label: label} %}
+<table data-columns="{{ id }}">
+    <thead>
+    <tr>
+        {% for c in shown %}
+            {% if c.sort %}{{ t.th(state, c.key, c.label, c.class, c.optional, c.title) }}
+            {% else %}<th class="{{ c.class }}"{% if c.optional %} data-optional{% endif %}{% if c.title %} title="{{ c.title }}"{% endif %}>{{ c.label }}</th>{% endif %}
+        {% endfor %}
+    </tr>
+    <tr class="filter-row">
+        {% for c in shown %}
+            {% if c.filter is null %}<td></td>
+            {% elseif c.filter[0] == 'text' %}{{ t.text(state, c.filter[1], c.filter[2]) }}
+            {% else %}{{ t.select(state, c.filter[1], c.filter[2]) }}{% endif %}
+        {% endfor %}
+    </tr>
+    </thead>
+    <tbody>
+    {% for item in pager.items %}
+        <tr>{% for c in shown %}<td class="{{ c.class }}">{{ block('c_' ~ c.key, cells) }}</td>{% endfor %}</tr>
+    {% else %}
+        <tr><td colspan="{{ shown|length }}" class="muted">{{ empty ?? 'Aucun résultat' }}{{ state.filters ? ' pour ces filtres' }}.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% include '_pagination.html.twig' with {pager: pager, label: label} %}
+</div>

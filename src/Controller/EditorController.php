@@ -2,6 +2,9 @@
 
 namespace App\Controller;
 
+use App\ListView\ArrayList;
+use App\ListView\Column;
+use App\Quality\Activity;
 use App\Pagination\Pagination;
 use App\Pagination\TableState;
 use App\Repository\EditorRepository;
@@ -31,32 +34,91 @@ final class EditorController extends AbstractController
             'modules' => 'n',
             'categories' => 'categories',
             'score' => 'e.qualityScore',
+            'last_activity' => 'e.lastActivityAt',
+            'website' => 'e.website',
         ], 'modules', 'desc');
         $pager = Pagination::fromRequest($request)->callback(
             $this->editors->countRanked($state),
             fn (int $offset, int $limit) => $this->editors->ranked($offset, $limit, $state),
         );
 
-        return $this->render('editor/index.html.twig', ['pager' => $pager, 'state' => $state, 'countries' => $this->editors->countries()]);
+        $countries = $this->editors->countries();
+        $columns = [
+            new Column('name', 'Éditeur', true, Column::text('name', 'nom ou site…')),
+            new Column('partner', 'Partenaire', false, Column::select('partner', ['yes' => 'partenaires privilégiés', 'no' => 'non partenaires'])),
+            new Column('website', 'Site', true, Column::select('website', ['yes' => 'connu', 'no' => 'inconnu'])),
+            new Column('country', 'Pays', true, Column::select('country', array_combine($countries, $countries))),
+            new Column('modules', 'Modules', true, Column::select('min', ['2' => '2 ou plus', '5' => '5 ou plus', '10' => '10 ou plus', '20' => '20 ou plus']), 'num'),
+            new Column('categories', 'Catégories', true, null, 'num'),
+            new Column('score', 'Note', true, null, 'num'),
+            new Column('activity', 'Activité', false, Column::select('activity', array_map(static fn ($d) => $d[0], Activity::ACTOR))),
+            // optional columns
+            new Column('last_activity', 'Dernière activité', true, null, 'nowrap', true),
+            new Column('github', 'GitHub', false, null, '', true),
+            new Column('specialties', 'Spécialités', false, null, '', true),
+        ];
+
+        return $this->render('editor/index.html.twig', ['pager' => $pager, 'state' => $state, 'columns' => $columns]);
     }
 
     #[Route('/editors/{slug}', name: 'editor_show', requirements: ['slug' => '[a-z0-9-]+'])]
-    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges): Response
+    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList): Response
     {
         $editor = $this->editors->findOneBySlug($slug) ?? throw $this->createNotFoundException();
-        $qb = $this->modules->searchQuery(null, null, false, null, $editor->getSlug())
-            ->leftJoin('m.releases', 'r')->addSelect('r')
-            ->leftJoin('m.sources', 's')->addSelect('s');
+        $stats = $this->editors->stats($editor);
+
+        // the lists of the page, each with its own sort, filters and page
+        $moduleState = $moduleList->state($request, 'modules');
+        $lists = [
+            'modules' => [
+                'state' => $moduleState,
+                'pager' => Pagination::fromRequest($request, 25, 'modules')->query($moduleList->query($moduleState, 'external', null, $editor->getSlug()), true),
+                'columns' => $moduleList->columns(),
+            ],
+            'contributors' => ArrayList::build($request, 'contributors', $this->people->forEditor($editor), [
+                'name' => static fn ($c) => $c['person']->getName(),
+                'login' => static fn ($c) => $c['person']->getLogin(),
+                'commits' => static fn ($c) => $c['commits'],
+                'modules' => static fn ($c) => $c['modules'],
+                'last' => static fn ($c) => $c['lastAt'],
+                'activity' => static fn ($c) => $c['person']->getActivity(),
+                'score' => static fn ($c) => $c['person']->getQualityScore(),
+            ], 'commits', 'desc') + ['columns' => [
+                new Column('name', 'Personne', true, Column::text('name', 'nom…')),
+                new Column('login', 'GitHub', true, Column::text('login', 'pseudo…')),
+                new Column('commits', 'Commits', true, null, 'num'),
+                new Column('modules', 'Modules', true, null, 'num'),
+                new Column('last', 'Dernier commit', true, null, 'nowrap'),
+                new Column('score', 'Note', true, null, 'num', true),
+                new Column('activity', 'Activité', true, Column::select('activity', array_map(static fn ($d) => $d[0], Activity::ACTOR)), '', true),
+            ]],
+            'forks' => ArrayList::build($request, 'forks', $this->editors->forks($editor), [
+                'name' => static fn ($f) => $f['name'],
+                'repository' => static fn ($f) => $f['repository'],
+                'parent' => static fn ($f) => $f['parent'],
+                'pushed' => static fn ($f) => $f['pushed_at'],
+            ], 'pushed', 'desc') + ['columns' => [
+                new Column('name', 'Module', true, Column::text('name', 'module…')),
+                new Column('repository', 'Fork', true, Column::text('repository', 'dépôt…')),
+                new Column('parent', 'Dépôt d\'origine', true, Column::text('parent', 'origine…')),
+                new Column('pushed', 'Dernier push', true, null, 'nowrap'),
+            ]],
+            'features' => ArrayList::build($request, 'features', $stats['features'], [
+                'label' => static fn ($f) => $f['label'].' '.$f['ref'],
+                'n' => static fn ($f) => $f['n'],
+            ], 'n', 'desc') + ['columns' => [
+                new Column('label', 'Fonctionnalité', true, Column::text('label', 'fonctionnalité…')),
+                new Column('n', 'Modules', true, null, 'num'),
+            ]],
+        ];
 
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
-            'stats' => $this->editors->stats($editor),
+            'stats' => $stats,
+            'lists' => $lists,
             'forges' => $forges->ofEditor($editor->getSlug()),
             'partner' => $this->em->getRepository(\App\Entity\Partner::class)->findOneBy(['editor' => $editor]),
             'id_ranges' => $this->em->getRepository(\App\Entity\ModuleIdRange::class)->findBy(['editor' => $editor], ['start' => 'ASC']),
-            'contributors' => $this->people->forEditor($editor),
-            'forks' => $this->editors->forks($editor),
-            'pager' => Pagination::fromRequest($request)->query($qb, true),
             'reviews' => $this->reviews->forTarget($editor),
             'review_summary' => $this->reviews->summary($editor),
             'my_review' => $this->getUser() instanceof \App\Entity\User ? $this->reviews->findOneFor($this->getUser(), $editor) : null,

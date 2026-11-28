@@ -157,6 +157,8 @@
         details.columns label { display:flex; gap:.45rem; align-items:center; padding:.15rem 0; white-space:nowrap; color:var(--fg); }
         details.columns .actions { display:flex; gap:.8rem; border-top:1px solid var(--line); margin-top:.4rem; padding-top:.4rem; }
         details.columns .actions a { cursor:pointer; }
+        .list.loading { opacity:.55; pointer-events:none; transition:opacity .15s; }
+        details.columns .more { margin-top:.4rem; padding-top:.4rem; border-top:1px solid var(--line); color:var(--muted); font-size:.85em; }
         .flash { padding:.6rem .9rem; border-radius:6px; margin:0 0 1rem; border:1px solid var(--line); background:#fff; }
         .flash-success { border-color:#9bc8a8; background:#eef7f0; }
         .flash-warning { border-color:#e3c48d; background:#fbf4e6; }
@@ -221,51 +223,106 @@
     {% block body %}{% endblock %}
 </main>
 <script>
-/* Column chooser for the lists (<table data-columns="id">): a "Colonnes" menu of checkboxes. The choice is
+/* Column chooser for the lists (<table data-columns="id">, model templates/_list.html.twig): a "Colonnes"
+   menu of checkboxes. Columns marked data-optional are hidden until the reader adds them. The choice is
    kept per list in this browser, by column NAME (not position), so that adding a column later keeps it. */
-(() => {
-    for (const table of document.querySelectorAll('table[data-columns]')) {
+const initColumns = table => {
+    {
         const head = table.tHead && table.tHead.rows[0];
-        if (!head) continue;
+        if (!head) return;
         const key = 'columns:' + table.dataset.columns;
         const names = [...head.cells].map((c, i) => c.textContent.replace(/[▲▼]/g, '').trim() || ('#' + (i + 1)));
-        let hidden;
-        try { hidden = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch (e) { hidden = new Set(); }
+        const optional = new Set([...head.cells].filter(c => c.hasAttribute('data-optional')).map(c => names[c.cellIndex]));
+        // stored: {hide: [...], show: [...]} (an array = the former format, hidden columns only)
+        let hide = new Set(), show = new Set();
+        try {
+            const saved = JSON.parse(localStorage.getItem(key) || '{}');
+            if (Array.isArray(saved)) { hide = new Set(saved); } else { hide = new Set(saved.hide || []); show = new Set(saved.show || []); }
+        } catch (e) { /* defaults */ }
+        const visible = name => optional.has(name) ? show.has(name) : !hide.has(name);
+        const save = () => localStorage.setItem(key, JSON.stringify({hide: [...hide], show: [...show]}));
         const apply = () => {
             for (const row of table.rows) {
                 if ([...row.cells].some(c => c.colSpan > 1)) continue;   // "nothing found" rows
-                [...row.cells].forEach((c, i) => { c.hidden = hidden.has(names[i]); });
+                [...row.cells].forEach((c, i) => { c.hidden = !visible(names[i]); });
             }
         };
         const details = document.createElement('details');
         details.className = 'columns';
         details.innerHTML = '<summary>Colonnes ▾</summary><div class="panel"></div>';
         const panel = details.querySelector('.panel');
-        names.forEach(name => {
+        const boxes = [];
+        const addBox = name => {
             const label = document.createElement('label');
             const box = document.createElement('input');
             box.type = 'checkbox';
-            box.checked = !hidden.has(name);
+            box.checked = visible(name);
             box.addEventListener('change', () => {
-                box.checked ? hidden.delete(name) : hidden.add(name);
-                localStorage.setItem(key, JSON.stringify([...hidden]));
-                apply();
+                if (optional.has(name)) { box.checked ? show.add(name) : show.delete(name); } else { box.checked ? hide.delete(name) : hide.add(name); }
+                save(); apply();
             });
             label.append(box, document.createTextNode(name));
             panel.append(label);
-        });
+            boxes.push([name, box]);
+        };
+        names.filter(n => !optional.has(n)).forEach(addBox);
+        if (optional.size) {
+            const title = document.createElement('div');
+            title.className = 'more';
+            title.textContent = 'Colonnes à ajouter';
+            panel.append(title);
+            names.filter(n => optional.has(n)).forEach(addBox);
+        }
         const actions = document.createElement('div');
         actions.className = 'actions';
-        actions.innerHTML = '<a data-all>tout afficher</a>';
-        actions.querySelector('[data-all]').addEventListener('click', () => {
-            hidden.clear(); localStorage.removeItem(key);
-            panel.querySelectorAll('input').forEach(b => { b.checked = true; }); apply();
+        actions.innerHTML = '<a data-reset>colonnes par défaut</a>';
+        actions.querySelector('[data-reset]').addEventListener('click', () => {
+            hide.clear(); show.clear(); localStorage.removeItem(key);
+            boxes.forEach(([name, box]) => { box.checked = visible(name); }); apply();
         });
         panel.append(actions);
         document.addEventListener('click', e => { if (details.open && !details.contains(e.target)) details.open = false; });
         table.before(details);
         apply();
     }
+};
+document.querySelectorAll('table[data-columns]').forEach(initColumns);
+
+/* Lists (templates/_list.html.twig): sorting, filtering and paging replace only the list concerned,
+   fetched again from the server (the URL of the page is updated, the other lists keep their state). */
+(() => {
+    const load = async (box, url) => {
+        box.classList.add('loading');
+        try {
+            const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            if (!response.ok) throw new Error(response.status);
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const fresh = doc.querySelector('.list[data-list="' + box.dataset.list + '"]');
+            if (!fresh) throw new Error('liste absente');
+            box.replaceWith(fresh);
+            fresh.querySelectorAll('table[data-columns]').forEach(initColumns);
+            history.replaceState(null, '', url);
+        } catch (e) {
+            location.href = url;   // fall back to a full page
+        }
+    };
+    document.addEventListener('click', e => {
+        const a = e.target.closest('.list[data-list] a[href]');
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        if (!a.matches('a.sort, .pagination a, .table-filters a')) return;
+        e.preventDefault();
+        load(a.closest('.list[data-list]'), a.href);
+    });
+    document.addEventListener('submit', e => {
+        const form = e.target;
+        if (!form.matches('.table-filters, .per-page')) return;
+        const box = form.closest('.list[data-list]');
+        if (!box) return;
+        e.preventDefault();
+        const url = new URL(form.action || location.href, location.href);
+        url.search = new URLSearchParams(new FormData(form)).toString();
+        load(box, url.toString());
+    });
 })();
 </script>
 </body>

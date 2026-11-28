@@ -29,11 +29,27 @@ final class PersonController extends AbstractController
             'merged' => 'merged',
             'issues' => 'issues',
             'score' => 'p.qualityScore',
+            'last_activity' => 'p.lastActivityAt',
+            'login' => 'p.login',
         ], 'commits', 'desc');
+        $columns = [
+            new \App\ListView\Column('name', 'Personne', true, \App\ListView\Column::text('name', 'nom ou pseudo…')),
+            new \App\ListView\Column('login', 'GitHub', true, \App\ListView\Column::select('login', ['yes' => 'connu', 'no' => 'inconnu'])),
+            new \App\ListView\Column('commits', 'Commits (modules)', true, \App\ListView\Column::select('role', ['committer' => 'committer de modules', 'core_merged' => 'PR mergée au cœur', 'core_pr' => 'PR au cœur', 'core_issue' => 'ticket au cœur']), 'num'),
+            new \App\ListView\Column('modules', 'Modules', true, \App\ListView\Column::text('editor', 'éditeur…'), 'num'),
+            new \App\ListView\Column('merged', 'PR mergées', true, null, 'num'),
+            new \App\ListView\Column('prs', 'PR cœur', true, null, 'num'),
+            new \App\ListView\Column('issues', 'Tickets cœur', true, null, 'num'),
+            new \App\ListView\Column('score', 'Note', true, null, 'num'),
+            new \App\ListView\Column('activity', 'Activité', false, \App\ListView\Column::select('activity', array_map(static fn ($d) => $d[0], \App\Quality\Activity::ACTOR))),
+            new \App\ListView\Column('last_activity', 'Dernière activité', true, null, 'nowrap', true),
+            new \App\ListView\Column('scored', 'Modules notés', false, null, 'num', true),
+        ];
 
         return $this->render('person/index.html.twig', [
             'pager' => Pagination::fromRequest($request)->query($this->people->listQuery($state)),
             'state' => $state,
+            'columns' => $columns,
         ]);
     }
 

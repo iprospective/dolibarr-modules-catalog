@@ -14,7 +14,14 @@
         header nav a { color:var(--muted); text-decoration:none; padding:.3rem .65rem; border-radius:5px; border-bottom:2px solid transparent; transition:background .15s, color .15s; }
         header nav a:hover { color:var(--accent); background:#f0f4f9; }
         header nav a.active { color:var(--accent); font-weight:600; background:#e8eef6; border-bottom-color:var(--accent); }
-        header .user { margin-left:auto; color:var(--muted); font-size:.9em; }
+        header .user { margin-left:auto; color:var(--muted); font-size:.9em; white-space:nowrap; }
+        header .user a.account { display:inline-flex; align-items:center; gap:.35rem; color:var(--fg); text-decoration:none; padding:.15rem .5rem .15rem .2rem; border:1px solid var(--line); border-radius:999px; }
+        header .user a.account:hover, header .user a.account.active { border-color:var(--accent); color:var(--accent); }
+        img.avatar { border-radius:50%; vertical-align:middle; background:#c9d3df; }
+        form.settings fieldset { border:1px solid var(--line); border-radius:6px; margin:0 0 1rem; padding:.6rem 1rem; max-width:44rem; background:#fff; }
+        form.settings label { display:block; margin:.35rem 0; }
+        form.settings label.check { display:flex; gap:.4rem; align-items:center; }
+        form.settings .identity { display:flex; gap:.6rem; align-items:center; }
         main { max-width:1200px; margin:1.5rem auto; padding:0 1.5rem; }
         h1 { font-size:1.5rem; margin:.2rem 0 1rem; }
         h2 { font-size:1.1rem; margin:1.6rem 0 .6rem; }
@@ -120,7 +127,7 @@
         <a href="{{ path('who_worked_on') }}" class="{{ route == 'who_worked_on' ? 'active' }}">Qui a travaillé sur… ?</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
     </nav>
-    <span class="user">{{ app.user.displayName }}{% if is_granted('ROLE_ADMIN') %} · admin · <a href="{{ path('admin_duplicates') }}">doublons</a>{% endif %} · <a href="{{ path('app_logout') }}">déconnexion</a></span>
+    <span class="user">{% if is_granted('ROLE_ADMIN') %}admin · <a href="{{ path('admin_duplicates') }}">doublons</a> · {% endif %}<a class="account{{ route == 'account_settings' ? ' active' }}" href="{{ path('account_settings') }}" title="Paramètres du compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">⚙</span></a> · <a href="{{ path('app_logout') }}">déconnexion</a></span>
     {% endif %}
 </header>
 <main>

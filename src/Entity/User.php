@@ -33,6 +33,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    /** Personal settings (account page): dashboard panels, Gravatar… — see App\Account\Preferences. */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '{}'])]
+    private array $preferences = [];
+
     public function __construct(string $email, string $displayName)
     {
         $this->email = mb_strtolower($email);
@@ -45,6 +49,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getDisplayName(): string { return $this->displayName; }
     public function setDisplayName(string $n): static { $this->displayName = $n; return $this; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function getPreferences(): array { return $this->preferences; }
+    public function setPreferences(array $p): static { $this->preferences = $p; return $this; }
+    public function preference(string $key, mixed $default = null): mixed { return $this->preferences[$key] ?? $default; }
 
     public function getUserIdentifier(): string
     {

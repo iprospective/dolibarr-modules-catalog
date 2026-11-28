@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Mon compte</h1>
+<form method="post" class="settings">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <fieldset>
+        <legend>Identité</legend>
+        <p class="identity"><img class="avatar" src="{{ avatar_url(app.user, 48) }}" width="48" height="48" alt=""> <span>{{ app.user.email }}</span></p>
+        <label>Nom affiché <input type="text" name="display_name" value="{{ app.user.displayName }}" maxlength="100" required></label>
+        <label class="check"><input type="checkbox" name="gravatar" value="1" {{ gravatar ? 'checked' }}> Afficher mon image <a href="https://gravatar.com" rel="noopener" target="_blank">Gravatar</a></label>
+        <p class="muted">Le navigateur demande l'image à gravatar.com à partir d'une empreinte de ton e-mail (SHA-256), jamais l'adresse elle-même. Décoché : une silhouette, sans aucun appel à gravatar.com.</p>
+    </fieldset>
+    <fieldset>
+        <legend>Panneaux du tableau de bord</legend>
+        {% for key, panel in panels %}
+            <label class="check"><input type="checkbox" name="panels[]" value="{{ key }}" {{ key in shown ? 'checked' }}> {{ panel[0] }}</label>
+        {% endfor %}
+        <p class="muted">Les chiffres clés et le bouton « Qui a travaillé sur… ? » restent toujours affichés.</p>
+    </fieldset>
+    <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}

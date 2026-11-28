@@ -19,7 +19,7 @@ final class HomeController extends AbstractController
     {
         // the figures and panels change only with a collection: kept 5 minutes (config/packages/cache.yaml)
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
-        $figures = $cache->get('figures', static fn () => [
+        $figures = $cache->get('figures.v2', static fn () => [
             'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
@@ -35,6 +35,8 @@ final class HomeController extends AbstractController
             'prs_unmerged' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'pr' AND state <> 'merged'"),
             'prs_merged' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'pr' AND state = 'merged'"),
             'issues' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'issue'"),
+            'domains' => $one('SELECT COUNT(DISTINCT domain) FROM feature WHERE domain IS NOT NULL'),
+            'top_domains' => $one("SELECT COUNT(DISTINCT split_part(domain, '/', 1)) FROM feature WHERE domain IS NOT NULL"),
             'issues_open' => $one("SELECT COUNT(*) FROM core_proposal WHERE kind = 'issue' AND state = 'open'"),
         ]);
         $shown = Preferences::panels($this->getUser() instanceof User ? $this->getUser() : null);
@@ -68,7 +70,7 @@ final class HomeController extends AbstractController
                   AND EXISTS (SELECT 1 FROM feature y WHERE y.canonical_id = f.id)
                 GROUP BY f.id, f.ref, f.label_fr ORDER BY modules DESC, f.ref LIMIT 12
                 SQL),
-            'editors' => static fn () => $db->fetchAllAssociative('SELECT e.slug, e.name, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = \'admin:real\') GROUP BY e.id ORDER BY n DESC LIMIT 10'),
+            'editors' => static fn () => $db->fetchAllAssociative('SELECT e.slug, e.name, e.quality_score AS score, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = \'admin:real\') GROUP BY e.id ORDER BY n DESC LIMIT 10'),
             'recent' => static fn () => $db->fetchAllAssociative(<<<'SQL'
                 SELECT m.module_key, m.name, MAX(r.released_at) AS released, e.name AS editor
                 FROM module m JOIN module_release r ON r.module_id = m.id LEFT JOIN editor e ON e.id = m.editor_id
@@ -95,7 +97,7 @@ final class HomeController extends AbstractController
         ];
         $panels = [];
         foreach ($shown as $key) {
-            $panels[$key] = $cache->get('panel_'.$key, $queries[$key]);
+            $panels[$key] = $cache->get('panel.v2.'.$key, $queries[$key]);
         }
 
         return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db, $cache), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);

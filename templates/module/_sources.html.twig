@@ -1,5 +1,7 @@
-{# One badge per place the module was found, linked to the listing / repository. #}
-{% for s in sources|sort((a, b) => a.label <=> b.label) %}
+{# One badge per place the module was found, linked to the listing / repository: the originals first, the forks after; a long list scrolls. #}
+<div class="sources-box{{ sources|length > 6 ? ' long' }}">
+{% for s in sources|sort((a, b) => [a.label ends with '(fork)', a.label] <=> [b.label ends with '(fork)', b.label]) %}
     {% if s.publicUrl %}<a class="tag src src-{{ s.type.value }}" href="{{ s.publicUrl }}" rel="noopener nofollow" title="{{ s.publicUrl }}">{{ s.label }}</a>
     {% elseif s.type.value != 'local' or is_granted('ROLE_ADMIN') %}<span class="tag src src-{{ s.type.value }}" title="{{ is_granted('ROLE_ADMIN') ? s.reference }}">{{ s.label }}</span>{% endif %}
 {% endfor %}
+</div>

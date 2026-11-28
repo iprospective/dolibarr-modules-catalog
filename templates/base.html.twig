@@ -136,6 +136,13 @@
         .grid2, .kpi-groups { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0 1.5rem; }
         @media (max-width: 1300px) { .grid2, .kpi-groups { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
         .sources-box { line-height:1.9; }
+        details.doc { background:#fff; border:1px solid var(--line); border-radius:6px; margin:0 0 .8rem; }
+        details.doc summary { cursor:pointer; padding:.45rem .9rem; font-weight:600; font-family:ui-monospace, monospace; font-size:.9em; background:#fafbfd; border-radius:6px; }
+        details.doc .doc-body { max-height:70vh; overflow:auto; padding:.2rem 1.2rem .8rem; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+        details.doc .doc-body h1 { font-size:1.3rem; } details.doc .doc-body h2 { font-size:1.1rem; } details.doc .doc-body h3 { font-size:1rem; }
+        details.doc .doc-body pre, pre.doc-plain { background:#f4f6f9; padding:.6rem .8rem; border-radius:4px; overflow:auto; white-space:pre-wrap; font-size:.85em; }
+        details.doc .doc-body code { background:#f4f6f9; padding:0 .25rem; border-radius:3px; font-size:.9em; }
+        details.doc .doc-body table { width:auto; }
         .sources-box.long { max-height:5.9em; overflow:auto; padding-right:.3rem; overscroll-behavior:contain; }
         .kpi-group { margin:0 0 1rem; }
         .kpi-group h2 { margin:.4rem 0 .5rem; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }

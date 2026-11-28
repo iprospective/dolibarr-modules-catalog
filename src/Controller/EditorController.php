@@ -72,7 +72,7 @@ final class EditorController extends AbstractController
         $lists = [
             'modules' => [
                 'state' => $moduleState,
-                'pager' => Pagination::fromRequest($request, 25, 'modules')->query($moduleList->query($moduleState, 'external', null, $editor->getSlug()), true),
+                'pager' => $moduleList->paginate(Pagination::fromRequest($request, 25, 'modules'), $moduleList->query($moduleState, 'external', null, $editor->getSlug())),
                 'columns' => $moduleList->columns(),
             ],
             'contributors' => ArrayList::build($request, 'contributors', $this->people->forEditor($editor), [

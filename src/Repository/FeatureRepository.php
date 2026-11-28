@@ -58,6 +58,9 @@ class FeatureRepository extends ServiceEntityRepository
     {
         // DQL aliases must be unique in a query: each use of a sub-select gets its own suffix
         $implemented = static fn (string $s) => "(SELECT COUNT(DISTINCT c$s.module) FROM App\\Entity\\Coverage c$s JOIN c$s.feature f$s WHERE (f$s = f OR f$s.canonical = f) AND c$s.degree IN ('complete', 'partial'))";
+        // the filter: EXISTS stops at the first module, and each branch of the OR uses its own index
+        $covered = static fn (string $s) => "(EXISTS (SELECT c{$s}a.id FROM App\\Entity\\Coverage c{$s}a WHERE c{$s}a.feature = f AND c{$s}a.degree IN ('complete', 'partial'))"
+            ." OR EXISTS (SELECT c{$s}b.id FROM App\\Entity\\Coverage c{$s}b JOIN c{$s}b.feature f{$s}b WHERE f{$s}b.canonical = f AND c{$s}b.degree IN ('complete', 'partial')))";
         $core = static fn (string $s) => "(SELECT COUNT(l$s.id) FROM App\\Entity\\FeatureCoreLink l$s JOIN l$s.feature lf$s WHERE lf$s = f OR lf$s.canonical = f)";
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.sourceModule', 'm')->addSelect('m')
@@ -86,8 +89,8 @@ class FeatureRepository extends ServiceEntityRepository
             default => null,
         };
         match ($state->filter('implemented')) {
-            'yes' => $qb->andWhere($implemented('w').' > 0'),
-            'no' => $qb->andWhere($implemented('w').' = 0'),
+            'yes' => $qb->andWhere($covered('w')),
+            'no' => $qb->andWhere('NOT ('.$covered('w').')'),
             default => null,
         };
         match ($state->filter('core')) {
@@ -162,7 +165,15 @@ class FeatureRepository extends ServiceEntityRepository
         $state->applySort($qb, 'f.labelFr');
         $qb->setFirstResult($offset)->setMaxResults($limit);
 
-        return array_map(static fn (array $r) => ['feature' => $r['feature'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], $qb->getQuery()->getResult());
+        $rows = array_map(static fn (array $r) => ['feature' => $r['feature'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], $qb->getQuery()->getResult());
+        if ($rows) {
+            // the relations of the classes of the page and their targets, in one query (not two per row)
+            $this->createQueryBuilder('f')->select('f', 'l', 't')->leftJoin('f.links', 'l')->leftJoin('l.target', 't')
+                ->where('f IN (:page)')->setParameter('page', array_column($rows, 'feature'))
+                ->getQuery()->getResult();
+        }
+
+        return $rows;
     }
 
     public function countClasses(\App\Pagination\TableState $state): int

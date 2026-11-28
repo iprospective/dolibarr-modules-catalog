@@ -29,7 +29,7 @@ final class ModuleController extends AbstractController
         $editor = $request->query->getString('editor'); // editor slug (links from the editor pages)
         $scope = $request->query->getString('scope', 'external');
         $state = $list->state($request);
-        $pager = Pagination::fromRequest($request)->query($list->query($state, $scope, $query, '' !== $editor ? $editor : null), true);
+        $pager = $list->paginate(Pagination::fromRequest($request), $list->query($state, $scope, $query, '' !== $editor ? $editor : null));
 
         return $this->render('module/index.html.twig', [
             'pager' => $pager,

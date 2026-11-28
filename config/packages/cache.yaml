@@ -15,5 +15,15 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # the figures and panels of the dashboard (RM3948): recomputed at most every 5 minutes
+            cache.dashboard:
+                adapter: cache.app
+                default_lifetime: 300
+
+when@test:
+    framework:
+        cache:
+            pools:
+                cache.dashboard:
+                    adapter: cache.adapter.array

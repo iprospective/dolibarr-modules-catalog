@@ -6,29 +6,10 @@
 {% block body %}
 <h1>Forges explorées</h1>
 <p class="muted">Les plateformes de code où le catalogue cherche des modules Dolibarr : projets publics seulement, lus sans compte. Une forge auto-hébergée (celle d'un éditeur ou d'un partenaire) s'ajoute dans <code>config/catalog/forges.yaml</code> ; rattachée à un éditeur, ses modules sans éditeur déclaré lui sont attribués.</p>
-<table>
-    <thead><tr><th>Forge</th><th>Type</th><th>Lecture</th><th>Éditeur</th><th class="num">Modules</th><th class="num">Forks</th><th class="num">Comptes</th><th>Dernière activité</th></tr></thead>
-    <tbody>
-    {% set types = {github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea / Forgejo', gogs: 'Gogs', sourceforge: 'SourceForge', packagist: 'Packagist (découverte)'} %}
-    {% for key, f in forges %}{% set st = stats[key] ?? null %}
-        <tr>
-            <td><a href="{{ f.url }}" rel="noopener">{{ f.name }}</a></td>
-            <td>{{ types[f.type] ?? f.type }}</td>
-            <td class="small">{{ (f.all ?? false) ? 'tous les projets publics' : (f.type == 'github' ? 'recherche, comptes des éditeurs, forks' : 'recherche « dolibarr », « doli » et sujets') }}</td>
-            <td>{% if f.editor is defined and owners[f.editor] is defined %}{% set e = owners[f.editor] %}<a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if e.preferredPartner %} <span class="status status-info">partenaire</span>{% endif %}{% elseif f.editor is defined %}<span class="muted">{{ f.editor }} (inconnu)</span>{% endif %}</td>
-            <td class="num">{% if st and st.modules %}<a href="{{ path('module_index', {'f[source]': key == 'github' ? 'github' : 'forge', scope: 'all'}) }}">{{ st.modules|number_format(0, ',', ' ') }}</a>{% else %}—{% endif %}</td>
-            <td class="num">{{ st and st.forks ? st.forks|number_format(0, ',', ' ') : '—' }}</td>
-            <td class="num">{{ st ? st.owners|number_format(0, ',', ' ') : '—' }}</td>
-            <td>{{ st and st.last_push ? st.last_push|slice(0, 10) : '—' }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-{% if discovered %}
+{% include '_list.html.twig' with list|merge({id: 'forges', cells: 'community/cells/forges.html.twig', label: 'forge(s)', empty: 'Aucune forge'}) %}
+{% if discovered.pager.total or discovered.state.filters %}
 <h2>Dépôts découverts par Packagist</h2>
 <p class="muted">Paquets Composer dont le dépôt est hébergé ailleurs que sur les forges ci-dessus.</p>
-<table><thead><tr><th>Hôte</th><th class="num">Modules</th></tr></thead><tbody>
-{% for d in discovered %}<tr><td>{{ d.name }}</td><td class="num">{{ d.modules }}</td></tr>{% endfor %}
-</tbody></table>
+{% include '_list.html.twig' with discovered|merge({id: 'forges-discovered', cells: 'community/cells/discovered.html.twig', label: 'hôte(s)', empty: 'Aucun'}) %}
 {% endif %}
 {% endblock %}

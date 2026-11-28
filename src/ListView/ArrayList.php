@@ -17,12 +17,13 @@ use Symfony\Component\HttpFoundation\Request;
 final class ArrayList
 {
     /**
+     * @param ?string                        $ns   namespace of the list (null: the main list of the page)
      * @param list<mixed>                    $rows
      * @param array<string, callable(mixed): mixed> $fields
      *
      * @return array{state: TableState, pager: Pagination}
      */
-    public static function build(Request $request, string $ns, array $rows, array $fields, string $defaultSort, string $defaultDir = 'asc', int $perPage = 25): array
+    public static function build(Request $request, ?string $ns, array $rows, array $fields, string $defaultSort, string $defaultDir = 'asc', int $perPage = 25): array
     {
         $state = TableState::fromRequest($request, array_combine(array_keys($fields), array_keys($fields)), $defaultSort, $defaultDir, $ns);
         foreach ($state->filters as $key => $wanted) {

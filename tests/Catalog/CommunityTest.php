@@ -101,7 +101,15 @@ final class CommunityTest extends DatabaseTestCase
         self::assertSelectorTextContains('.breadcrumb', 'Communauté');
         $this->client->request('GET', '/numeros');
         self::assertSelectorTextContains('table', 'Acme Consulting');
-        self::assertSelectorTextContains('#partages + p + table', '500010');
+        self::assertSelectorTextContains('.list[data-list="shared-numbers"] table', '500010');
+        self::assertSelectorExists('.list[data-list="ranges"] th a.sort', 'the ranges can be sorted');
+        $this->client->request('GET', '/numeros?f[owner]=dupont&shared[sort]=numero');
+        self::assertSelectorTextContains('.list[data-list="ranges"] tbody', 'Dupont');
+        self::assertSelectorTextNotContains('.list[data-list="ranges"] tbody', 'Acme Consulting');
+        self::assertSelectorTextContains('.list[data-list="shared-numbers"] tbody', '500010', 'the other list is not filtered');
+        $this->client->request('GET', '/partenaires?f[country]=France');
+        self::assertSelectorTextContains('.list[data-list="partners"] tbody', 'Dupont');
+        self::assertSelectorTextNotContains('.list[data-list="partners"] tbody', 'Acme Consulting');
         $this->client->request('GET', '/numeros?q=104500');
         self::assertSelectorTextNotContains('table', 'Dupont');
         $this->client->request('GET', '/forges');

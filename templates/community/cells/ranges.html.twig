@@ -1,0 +1,8 @@
+{% block c_start %}{{ item.start }}{% endblock %}
+{% block c_end %}{{ item.end }}{% endblock %}
+{% block c_owner %}{% if item.free %}<em>libre</em>{% elseif item.url %}<a href="{{ item.url }}" rel="noopener nofollow">{{ item.owner }}</a>{% else %}{{ item.owner }}{% endif %}{% endblock %}
+{% block c_country %}{{ item.country ?? '' }}{% endblock %}
+{% block c_editor %}{% if item.editor %}<a href="{{ path('editor_show', {slug: item.editor.slug}) }}">{{ item.editor.name }}</a>{% endif %}{% endblock %}
+{% block c_used %}{% if used[item.id] is defined %}<a href="{{ path('module_index', {'f[numero]': item.start ~ '-' ~ item.end, scope: 'all'}) }}">{{ used[item.id] }}</a>{% endif %}{% endblock %}
+{% block c_size %}{{ item.size }}{% endblock %}
+{% block c_raw %}<code>{{ item.raw }}</code>{% endblock %}

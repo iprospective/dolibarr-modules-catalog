@@ -1,0 +1,11 @@
+{% block c_number %}<a href="{{ path('core_proposal_show', {number: item.number}) }}">{{ item.number }}</a>{% endblock %}
+{% block c_title %}{% set p = item %}{{ p.title }}{% for l in p.labels %} <span class="tag">{{ l }}</span>{% endfor %}{% if p.refs %}<br><span class="muted">cite {% for n in p.refs|slice(0, 5) %}<a href="{{ path('core_proposal_show', {number: n}) }}">#{{ n }}</a> {% endfor %}</span>{% endif %}{% endblock %}
+{% block c_nature %}{% set p = item %}{{ p.kind == 'issue' ? 'ticket ' ~ (p.state == 'open' ? 'ouvert' : 'fermé') : (p.state == 'merged' ? 'PR mergée' : (p.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}{% endblock %}
+{% block c_type %}{{ item.featureLike ? 'nouveauté' : '<span class="muted">correction</span>' }}{% endblock %}
+{% block c_features %}{% for l in links[item.id] ?? [] %}<a class="tag" href="{{ path('feature_show', {ref: l.feature.ref}) }}" title="{{ l.origin.value }} · {{ (l.confidence * 100)|round }} %">{{ l.feature.labelFr }}</a> {% else %}<span class="muted">—</span>{% endfor %}{% endblock %}
+{% block c_author %}{% if item.authorLogin %}<a href="https://github.com/{{ item.authorLogin }}" rel="noopener nofollow">{{ item.authorLogin }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_thumbs %}{{ item.thumbsUp ?: '' }}{% endblock %}
+{% block c_created %}{{ item.createdAt|date('Y-m-d') }}{% endblock %}
+{% block c_closed %}{{ item.closedAt ? item.closedAt|date('Y-m-d') : '—' }}{% endblock %}
+{% block c_labels %}{{ item.labels|join(', ') }}{% endblock %}
+{% block c_candidates %}{% for f in item.extractedFeatures %}<span class="tag warn">{{ f }}</span> {% endfor %}{% endblock %}

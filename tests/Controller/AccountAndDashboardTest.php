@@ -106,7 +106,7 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         self::assertSame('Déconnexion', $crawler->filter('header a.logout-button[href="/logout"]')->attr('title'), 'and as an icon next to it');
         self::assertCount(8, $crawler->filter('.grid2 > section'), 'all panels by default');
         // RM3946: a link to the whole list under the panels, the Dolibear and his words, the menu button
-        self::assertGreaterThanOrEqual(8, $crawler->filter('.grid2 > section p.links')->count(), 'every panel links to its full list');
+        self::assertGreaterThanOrEqual(8, $crawler->filter('.grid2 > section p.more-links')->count(), 'every panel links to its full list');
         self::assertCount(1, $crawler->filter('header button.nav-toggle[aria-controls="main-nav"]'));
         self::assertCount(1, $crawler->filter('#dolibear[aria-hidden="true"]'));
         $words = json_decode($crawler->filter('#dolibear-words')->text(), true);

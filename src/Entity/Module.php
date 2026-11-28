@@ -320,6 +320,14 @@ class Module
     }
 
     /** @return Collection<int, ModuleDependency> */
+    /** Counts set in one query for a whole page of a list (ModuleList::paginate), else counted here. */
+    private ?int $dependencyCount = null;
+    private ?int $coverageCount = null;
+
+    public function setListCounts(int $dependencies, int $coverages): void { $this->dependencyCount = $dependencies; $this->coverageCount = $coverages; }
+    public function getDependencyCount(): int { return $this->dependencyCount ??= $this->dependencies->count(); }
+    public function getCoverageCount(): int { return $this->coverageCount ??= $this->coverages->count(); }
+
     public function getDependencies(): Collection { return $this->dependencies; }
 
     /** @return ModuleDependency[] */

@@ -5,6 +5,9 @@ namespace App\ListView;
 use App\Pagination\TableState;
 use App\Repository\ModuleRepository;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\DBAL\ArrayParameterType;
+use App\Pagination\Pagination;
+use App\Entity\Module;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -74,6 +77,27 @@ final class ModuleList
             new Column('class', 'Classe', false, null, '', true),
             new Column('seen', 'Vu le', true, null, 'nowrap', true),
         ];
+    }
+
+    /**
+     * Paginates the list, and counts the dependencies and features of the modules of the page in two
+     * queries (instead of two per row).
+     */
+    public function paginate(Pagination $pager, QueryBuilder $qb): Pagination
+    {
+        $pager->query($qb, true);
+        $ids = array_map(static fn (Module $m) => $m->getId(), $pager->items);
+        if ($ids) {
+            $db = $this->modules->getEntityManager()->getConnection();
+            $count = static fn (string $table) => $db->fetchAllKeyValue("SELECT module_id, COUNT(*) FROM $table WHERE module_id IN (?) GROUP BY module_id", [$ids], [ArrayParameterType::INTEGER]);
+            $deps = $count('module_dependency');
+            $cov = $count('coverage');
+            foreach ($pager->items as $m) {
+                $m->setListCounts((int) ($deps[$m->getId()] ?? 0), (int) ($cov[$m->getId()] ?? 0));
+            }
+        }
+
+        return $pager;
     }
 
     /**

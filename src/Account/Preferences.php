@@ -24,7 +24,7 @@ final class Preferences
     /** @return list<string> the panels shown to this user, in display order */
     public static function panels(?User $user): array
     {
-        $chosen = $user?->preference('panels');
+        $chosen = $user?->isShared() ? null : $user?->preference('panels'); // a shared account keeps the defaults
 
         return array_values(array_filter(array_keys(self::PANELS), static fn (string $k) => \is_array($chosen) ? \in_array($k, $chosen, true) : self::PANELS[$k][1]));
     }

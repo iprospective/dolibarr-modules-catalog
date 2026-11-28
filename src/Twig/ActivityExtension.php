@@ -18,6 +18,8 @@ final class ActivityExtension extends AbstractExtension
             new TwigFunction('activity_choices', static fn () => array_intersect_key(array_map(static fn ($d) => $d[0], Activity::ACTOR), array_flip(Activity::ACTOR_DECIDABLE))),
             new TwigFunction('lifecycle_all', static fn () => array_map(static fn ($d) => ['label' => $d[0], 'tone' => $d[1], 'why' => $d[2]], Activity::MODULE)),
             new TwigFunction('activity_all', static fn () => array_map(static fn ($d) => ['label' => $d[0], 'tone' => $d[1], 'why' => $d[2]], Activity::ACTOR)),
+            new TwigFunction('volume_points', static fn (int $n) => round(\App\Quality\ReputationScorer::volumePoints($n), 1)),
+            new TwigFunction('volume_max', static fn () => \App\Quality\ReputationScorer::VOLUME_MAX),
             new TwigFunction('score_class', static fn (?int $s) => null === $s ? '' : 'score-'.($s >= 75 ? 'a' : ($s >= 50 ? 'b' : ($s >= 25 ? 'c' : 'd')))),
         ];
     }

@@ -127,6 +127,32 @@ final class ActivityTest extends DatabaseTestCase
         self::assertSelectorExists('#reputation');
     }
 
+    public function testTheSizeOfTheCatalogueCountsForAnEditor(): void
+    {
+        self::assertEqualsWithDelta(3.0, \App\Quality\ReputationScorer::volumePoints(1), 0.1);
+        self::assertEqualsWithDelta(10.5, \App\Quality\ReputationScorer::volumePoints(10), 0.1);
+        self::assertSame(15.0, \App\Quality\ReputationScorer::volumePoints(80));
+        self::assertSame(0.0, \App\Quality\ReputationScorer::volumePoints(0));
+
+        // the same module, once for "Solo", ten times for "Many": same average quality
+        $em = $this->em();
+        $em->persist($solo = new Editor('solo', 'Solo'));
+        $em->persist($many = new Editor('many', 'Many'));
+        foreach ([[$solo, 1], [$many, 10]] as [$editor, $n]) {
+            for ($i = 1; $i <= $n; ++$i) {
+                $key = $editor->getSlug().$i;
+                $em->persist($m = (new Module($key, 'mod'.ucfirst($key), 'Same '.$key))->setEditor($editor)->setLicense('GPL-3.0'));
+                $m->addRelease((new ModuleRelease($m, '1.0'))->setDolibarrMin('20.0')->setDolibarrMax('24.0')->setReleasedAt(new \DateTimeImmutable('-1 month')));
+            }
+        }
+        $em->flush();
+        $this->compute();
+        self::assertGreaterThan($this->editor('solo')->getQualityScore(), $this->editor('many')->getQualityScore());
+        $this->client->loginUser($this->em()->getRepository(User::class)->findOneBy(['email' => 'admin@x.org']));
+        $this->client->request('GET', '/editors/many');
+        self::assertSelectorTextContains('#note h2', '10,5/15 pour le nombre de modules');
+    }
+
     public function testAGoodEndDoesNotPenaliseTheEditor(): void
     {
         $this->compute();

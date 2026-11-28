@@ -31,7 +31,8 @@
     <li>chaque module compte avec son score, pondéré par sa popularité (un module utilisé pèse plus qu'un dépôt d'essai) et, pour un intervenant, par sa part des commits ;</li>
     <li><strong>une fin honorable n'est pas un abandon</strong> : un module intégré au cœur de Dolibarr, ou remplacé par un meilleur module (le leur ou celui d'un concurrent), est compté sans son entretien ni sa compatibilité. Un module intégré au cœur donne même un petit bonus, comme les contributions acceptées dans le cœur pour un intervenant ;</li>
     <li>avec peu de modules, la note reste proche de 50 : le nombre de modules notés est affiché comme indice de confiance ;</li>
-    <li>pour un éditeur, les avis des membres comptent pour 30 % quand il y en a.</li>
+    <li>pour un éditeur, les avis des membres comptent pour 30 % de la qualité quand il y en a ;</li>
+    <li>pour un éditeur, <strong>le nombre de modules</strong> donne jusqu'à {{ volume_max() }} points sur 100 (la qualité, jusqu'à {{ 100 - volume_max() }}) : à qualité moyenne égale, un éditeur de 10 modules passe devant un éditeur d'un seul module. Les premiers modules comptent le plus : 1 module donne {{ volume_points(1)|number_format(1, ',') }} points, 5 en donnent {{ volume_points(5)|number_format(1, ',') }}, 10 en donnent {{ volume_points(10)|number_format(1, ',') }}, 30 et plus le maximum.</li>
 </ul>
 <p>L'activité d'un éditeur ou d'un intervenant :</p>
 <table><tbody>

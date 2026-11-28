@@ -1,0 +1,9 @@
+{% block c_name %}<a href="{{ item.url }}" rel="noopener">{{ item.name }}</a>{% endblock %}
+{% block c_type %}{{ types[item.type] ?? item.type }}{% endblock %}
+{% block c_mode %}<span class="small">{{ (item.all ?? false) ? 'tous les projets publics' : ((item.groups ?? false) ? 'groupes : ' ~ item.groups|join(', ') : (item.type == 'github' ? 'recherche, comptes des éditeurs, forks' : 'recherche « dolibarr », « doli » et sujets')) }}</span>{% endblock %}
+{% block c_editor %}{% if item.owner %}<a href="{{ path('editor_show', {slug: item.owner.slug}) }}">{{ item.owner.name }}</a>{% if item.owner.preferredPartner %} <span class="status status-info">partenaire</span>{% endif %}{% elseif item.editor is defined %}<span class="muted">{{ item.editor }} (inconnu)</span>{% endif %}{% endblock %}
+{% block c_modules %}{% set st = item.stats %}{% if st and st.modules %}<a href="{{ path('module_index', {'f[source]': item.key == 'github' ? 'github' : 'forge', scope: 'all'}) }}">{{ st.modules|number_format(0, ',', ' ') }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_forks %}{{ item.stats and item.stats.forks ? item.stats.forks|number_format(0, ',', ' ') : '—' }}{% endblock %}
+{% block c_owners %}{{ item.stats ? item.stats.owners|number_format(0, ',', ' ') : '—' }}{% endblock %}
+{% block c_last %}{{ item.stats and item.stats.last_push ? item.stats.last_push|slice(0, 10) : '—' }}{% endblock %}
+{% block c_url %}{{ item.url }}{% endblock %}

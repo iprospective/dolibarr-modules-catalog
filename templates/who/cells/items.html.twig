@@ -1,0 +1,7 @@
+{% block c_number %}<a href="{{ path('core_proposal_show', {number: item.item.number}) }}">{{ item.item.number }}</a>{% endblock %}
+{% block c_title %}{{ item.item.title }}{% endblock %}
+{% block c_nature %}{% set p = item.item %}{{ p.kind == 'issue' ? 'ticket ' ~ (p.state == 'open' ? 'ouvert' : 'fermé') : (p.state == 'merged' ? 'PR mergée' : (p.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}{% endblock %}
+{% block c_author %}{% if item.item.authorLogin %}<a href="https://github.com/{{ item.item.authorLogin }}" rel="noopener nofollow">{{ item.item.authorLogin }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_covered %}{% for i in item.covered|keys|sort %}<span class="tag" title="{{ selected[i].labelFr ?? "" }}">{{ i + 1 }}</span>{% endfor %}{% endblock %}
+{% block c_thumbs %}{{ item.item.thumbsUp ?: '' }}{% endblock %}
+{% block c_created %}{{ item.item.createdAt|date('Y-m-d') }}{% endblock %}

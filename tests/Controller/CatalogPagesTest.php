@@ -33,12 +33,15 @@ final class CatalogPagesTest extends DatabaseTestCase
         (new CommandTester((new Application($this->client->getKernel()))->find('app:editors:build')))->execute([]);
     }
 
-    public function testAnonymousIsRedirectedToLogin(): void
+    public function testAnonymousBrowsesThePublicCatalogueButNotTheAccount(): void
     {
+        // the site is public (RM3925)
         foreach (['/', '/modules', '/features', '/modules/graph', '/modules/acmestock', '/editors', '/core-proposals', '/who', '/people'] as $url) {
             $this->client->request('GET', $url);
-            self::assertResponseRedirects('/login', null, $url);
+            self::assertResponseIsSuccessful($url);
         }
+        $this->client->request('GET', '/compte');
+        self::assertResponseRedirects('/login');
     }
 
     public function testLoginThenBrowseCatalogue(): void
@@ -133,11 +136,15 @@ final class CatalogPagesTest extends DatabaseTestCase
         self::assertSelectorExists('select[name="per_page"] option[value="1000"]');
         self::assertSelectorExists('select[name="per_page"] option[value="10"][selected]');
         self::assertSelectorExists('form.per-page input[name="scope"][value="all"]', 'filters survive a change of page size');
-        foreach (['/editors', '/features', '/modules/graph', '/core-proposals', '/features/acmestock.lot_tracking'] as $url) {
+        foreach (['/editors', '/features', '/modules/graph', '/core-proposals'] as $url) {
             $this->client->request('GET', $url.(str_contains($url, '?') ? '&' : '?').'per_page=25');
             self::assertResponseIsSuccessful($url);
             self::assertSelectorExists('nav.pagination select[name="per_page"] option[value="25"][selected]', $url);
         }
+        // a secondary list of a page has its own parameters (namespace)
+        $this->client->request('GET', '/features/acmestock.lot_tracking?modules[per_page]=25');
+        self::assertSelectorExists('.list[data-list="feature-modules"] nav.pagination select[name="modules[per_page]"] option[value="25"][selected]');
+        self::assertSelectorExists('.list[data-list="feature-similar"] nav.pagination select[name="similar[per_page]"] option[value="10"][selected]', 'the other lists keep their own size');
         $this->client->request('GET', '/features?per_page=10&page=1');
         self::assertSelectorTextContains('.count', '3 fonctionnalité(s) — 1 à 3'); // the 3 features of the acmestock manifest
         $this->client->request('GET', '/modules?scope=all&per_page=10&page=999');
@@ -150,7 +157,10 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->request('GET', '/modules?scope=all&f[source]=dolistore');
         self::assertSelectorTextContains('.count', '0 module(s)');
         $this->client->request('GET', '/modules/acmestock');
-        self::assertSelectorTextContains('table#sources', 'Dépôt local');
+        self::assertSelectorTextContains('.list[data-list="module-sources"] table', 'Dépôt local');
+        self::assertSelectorExists('h2#sources', 'the anchor of the page tool');
+        self::assertSelectorExists('.list[data-list="module-relations"]');
+        self::assertSelectorExists('.list[data-list="module-versions"] th a.sort');
         self::assertSelectorTextContains('body', 'Sources — où ce module a été trouvé');
 
         $this->client->request('GET', '/modules/doesnotexist');
@@ -193,7 +203,7 @@ final class CatalogPagesTest extends DatabaseTestCase
         $this->client->submitForm('Se connecter', ['_username' => 'admin@acme.example', '_password' => 'nope']);
         $this->client->followRedirect();
         self::assertSelectorExists('.flash-error');
-        $this->client->request('GET', '/modules');
+        $this->client->request('GET', '/compte');
         self::assertResponseRedirects('/login');
     }
 }

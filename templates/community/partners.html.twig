@@ -5,21 +5,6 @@
 
 {% block body %}
 <h1>Partenaires privilégiés Dolibarr</h1>
-<p class="muted">Les « Preferred Partners » officiels de l'association Dolibarr, d'après <a href="{{ source }}" rel="noopener">{{ source }}</a> ({{ partners|length }} partenaires). Rattachés aux éditeurs du catalogue par leur site web, sinon par leur nom. Seuls le nom, le pays, le site et les services sont repris : ni adresse e-mail, ni adresse postale.</p>
-<table>
-    <thead><tr><th>Partenaire</th><th>Pays</th><th>Site</th><th>Services</th><th>Éditeur dans le catalogue</th><th class="num">Modules</th><th class="num">Note</th></tr></thead>
-    <tbody>
-    {% for p in partners %}
-        <tr>
-            <td>{% if p.pageUrl %}<a href="{{ p.pageUrl }}" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</td>
-            <td>{{ p.country ?? '—' }}</td>
-            <td>{% if p.website %}<a href="{{ p.website }}" rel="noopener nofollow">{{ p.website|replace({'https://': '', 'http://': ''})|trim('/') }}</a>{% else %}—{% endif %}</td>
-            <td>{% for s in p.services %}<span class="tag">{{ s }}</span>{% endfor %}</td>
-            <td>{% if p.editor %}<a href="{{ path('editor_show', {slug: p.editor.slug}) }}">{{ p.editor.name }}</a>{% for f in forges|filter(f => (f.editor ?? null) == p.editor.slug) %} <a class="tag src src-forge" href="{{ f.url }}" rel="noopener" title="Forge du partenaire, explorée par le catalogue">{{ f.name }}</a>{% endfor %} {{ activity_badge(p.editor.activity, p.editor.activityReason) }}{% else %}<span class="muted">aucun module connu</span>{% endif %}</td>
-            <td class="num">{{ p.editor ? (modules[p.editor.id] ?? 0) : '' }}</td>
-            <td class="num">{% if p.editor and p.editor.qualityScore is not null %}<span class="score {{ score_class(p.editor.qualityScore) }}">{{ p.editor.qualityScore }}</span>{% endif %}</td>
-        </tr>
-    {% else %}<tr><td colspan="7" class="muted">Aucun partenaire : lancer <code>bin/console app:collect:community</code>.</td></tr>{% endfor %}
-    </tbody>
-</table>
+<p class="muted">Les « Preferred Partners » officiels de l'association Dolibarr, d'après <a href="{{ source }}" rel="noopener">{{ source }}</a> ({{ total }} partenaires). Rattachés aux éditeurs du catalogue par leur site web, sinon par leur nom. Seuls le nom, le pays, le site et les services sont repris : ni adresse e-mail, ni adresse postale.</p>
+{% include '_list.html.twig' with list|merge({id: 'partners', cells: 'community/cells/partners.html.twig', label: 'partenaire(s)', empty: 'Aucun partenaire'}) %}
 {% endblock %}

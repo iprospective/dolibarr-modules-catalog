@@ -1,0 +1,23 @@
+{# Cells of the list of modules (App\ListView\ModuleList, model templates/_list.html.twig): one block per column, the row is `item`. #}
+{% block c_name %}{% set m = item %}<a href="{{ path('module_show', {key: m.moduleKey}) }}">{{ m.name }}</a> <span class="muted">{{ m.className }}</span>{% if m.forkOnly %} <span class="tag warn" title="Connu seulement par un fork GitHub : pas compté parmi les modules de l'éditeur">fork</span>{% endif %}{% if m.test %} <span class="tag warn" title="Module de test ou modèle (ModuleBuilder, squelette…) : pas compté">test</span>{% endif %}{% endblock %}
+{% block c_numero %}{{ item.numero ?? '—' }}{% endblock %}
+{% block c_sources %}{% include 'module/_sources.html.twig' with {sources: item.sources} %}{% endblock %}
+{% block c_repos %}{% set nf = item.forkCount %}{{ item.repositoryCount ?: '—' }}{% if nf %} <span class="muted" title="dont forks">({{ nf }} f.)</span>{% endif %}{% endblock %}
+{% block c_editor %}{% set m = item %}{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% if m.editor.preferredPartner %} <span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}{% endblock %}
+{% block c_editor_score %}{% set e = item.editor %}{% if e and e.qualityScore is not null %}<a class="score {{ score_class(e.qualityScore) }}" href="{{ path('editor_show', {slug: e.slug}) }}#note" title="Note de l'éditeur ({{ e.scoredModules }} module(s)) : voir le détail">{{ e.qualityScore }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_category %}{{ item.category ?? item.family ?? '—' }}{% endblock %}
+{% block c_price %}{{ item.priceEur is null ? '—' : (item.priceEur == 0 ? 'gratuit' : item.priceEur|number_format(2, ',', ' ') ~ ' €') }}{% endblock %}
+{% block c_version %}{% set rel = item.latestRelease %}{{ rel ? rel.version : '—' }}{% endblock %}
+{% block c_dolibarr %}{% set rel = item.latestRelease %}{{ rel and rel.dolibarrMin ? rel.dolibarrMin : '—' }}{% if rel and rel.dolibarrMax and rel.dolibarrMax != rel.dolibarrMin %} → {{ rel.dolibarrMax }}{% endif %}{% endblock %}
+{% block c_deps %}{{ item.dependencies|length }}{% endblock %}
+{% block c_features %}{{ item.coverages|length }}{% endblock %}
+{% block c_quality %}{% set m = item %}{% if m.qualityScore is not null %}<a class="score {{ score_class(m.qualityScore) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite" title="Score de qualité : voir le détail">{{ m.qualityScore }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_rating %}{% if item.ratingCount %}<span class="stars">★</span> {{ item.ratingAvg|number_format(1, ',') }} <span class="muted">({{ item.ratingCount }})</span>{% else %}—{% endif %}{% endblock %}
+{% block c_lifecycle %}{{ lifecycle_badge(item.lifecycle, item.lifecycleReason) }}{% endblock %}
+{% block c_last_activity %}{{ item.lastActivityAt ? item.lastActivityAt|date('Y-m-d') : '—' }}{% endblock %}
+{% block c_license %}{{ item.license ?? '—' }}{% endblock %}
+{% block c_stars %}{% set n = 0 %}{% for s in item.sources %}{% if s.type.value in ['github', 'forge'] and not s.fork %}{% set n = n + (s.payload.stars ?? 0) %}{% endif %}{% endfor %}{{ n ?: '—' }}{% endblock %}
+{% block c_editor_activity %}{{ item.editor ? activity_badge(item.editor.activity, item.editor.activityReason) : '—' }}{% endblock %}
+{% block c_partner %}{{ item.editor and item.editor.preferredPartner ? 'oui' : '' }}{% endblock %}
+{% block c_class %}<code>{{ item.className }}</code>{% endblock %}
+{% block c_seen %}{{ item.lastSeenAt|date('Y-m-d') }}{% endblock %}

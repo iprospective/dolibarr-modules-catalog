@@ -1,0 +1,4 @@
+{% block c_name %}<a href="{{ path('module_show', {key: item.module_key}) }}">{{ item.name }}</a>{% endblock %}
+{% block c_repository %}<a class="tag src src-github" href="https://github.com/{{ item.repository }}" rel="noopener nofollow">{{ item.repository }}</a>{% endblock %}
+{% block c_parent %}{% if item.parent %}<a href="https://github.com/{{ item.parent }}" rel="noopener nofollow">{{ item.parent }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_pushed %}{{ item.pushed_at ? item.pushed_at|date('Y-m-d') : '—' }}{% endblock %}

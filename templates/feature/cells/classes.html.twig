@@ -1,0 +1,8 @@
+{% block c_label %}{% set f = item.feature %}<a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% if f.description %}<br><span class="muted">{{ f.description|u.truncate(120, '…') }}</span>{% endif %}{% endblock %}
+{% block c_origin %}{% if item.feature.origin == 'referential' %}<span class="tag">référentiel</span>{% else %}<span class="tag warn">regroupée</span>{% endif %}{% endblock %}
+{% block c_domain %}{% set f = item.feature %}{% if f.domain %}<a href="{{ path('feature_domains') }}#d-{{ f.domain|replace({'/': '-'}) }}">{{ domain_label(f.domain) }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_members %}{{ item.members + (item.feature.origin == 'referential' ? 1 : 0) }}{% endblock %}
+{% block c_modules %}{{ item.modules }}{% endblock %}
+{% block c_links %}{% for l in item.feature.links|slice(0, 4) %}<span class="tag" title="{{ l.origin }} · {{ (l.confidence * 100)|round }} %">{{ l.type.label }} : {{ l.target.labelFr|u.truncate(40, '…') }}</span> {% endfor %}{% endblock %}
+{% block c_ref %}<code>{{ item.feature.ref }}</code>{% endblock %}
+{% block c_importance %}{{ item.feature.importance ? item.feature.importance ~ '/5' : '—' }}{% endblock %}

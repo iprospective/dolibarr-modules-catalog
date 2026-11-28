@@ -204,7 +204,7 @@ final class RegistrationTest extends DatabaseTestCase
         $em = static::getContainer()->get('doctrine')->getManager();
         $em->getRepository(User::class)->findOneBy(['email' => 'admin2@acme.example'])->setStatus(User::STATUS_DISABLED);
         $em->flush();
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/compte');
         self::assertResponseRedirects('http://localhost/login');
     }
 

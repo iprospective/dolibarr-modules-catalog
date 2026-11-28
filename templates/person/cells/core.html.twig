@@ -1,0 +1,5 @@
+{% block c_number %}<a href="{{ path('core_proposal_show', {number: item.number}) }}">{{ item.number }}</a>{% endblock %}
+{% block c_title %}{{ item.title }}{% endblock %}
+{% block c_kind %}{{ item.kind == 'issue' ? 'ticket' : (item.state == 'merged' ? 'PR mergée' : (item.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}{% endblock %}
+{% block c_created %}{{ item.createdAt|date('Y-m-d') }}{% endblock %}
+{% block c_closed %}{{ item.closedAt ? item.closedAt|date('Y-m-d') : '—' }}{% endblock %}

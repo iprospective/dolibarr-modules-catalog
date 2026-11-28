@@ -11,30 +11,9 @@
 
 {% include 'quality/_actor.html.twig' with {actor: person, action: path('admin_person_activity', {id: person.id}), what: 'intervenant'} %}
 
-<h2>Modules sur lesquels il ou elle a commité ({{ contributions|length }})</h2>
-<table>
-    <thead><tr><th>Module</th><th>Éditeur</th><th class="num">Commits</th><th>Période</th><th class="num">Score</th><th>Cycle de vie</th></tr></thead>
-    <tbody>
-    {% for c in contributions %}
-        <tr><td><a href="{{ path('module_show', {key: c.module.moduleKey}) }}">{{ c.module.name }}</a></td>
-            <td>{% if c.module.editor %}<a href="{{ path('editor_show', {slug: c.module.editor.slug}) }}">{{ c.module.editor.name }}</a>{% else %}—{% endif %}</td>
-            <td class="num">{{ c.commits }}</td>
-            <td>{{ c.firstAt ? c.firstAt|date('Y-m') : '?' }} → {{ c.lastAt ? c.lastAt|date('Y-m') : '?' }}</td>
-            <td class="num">{% if c.module.qualityScore is not null %}<span class="score {{ score_class(c.module.qualityScore) }}">{{ c.module.qualityScore }}</span>{% endif %}</td>
-            <td>{{ lifecycle_badge(c.module.lifecycle, c.module.lifecycleReason) }}</td></tr>
-    {% else %}<tr><td colspan="6" class="muted">Aucun commit connu sur un dépôt de module.</td></tr>{% endfor %}
-    </tbody>
-</table>
+<h2>Modules sur lesquels il ou elle a commité ({{ lists.contributions.pager.total }})</h2>
+{% include '_list.html.twig' with lists.contributions|merge({id: 'person-contributions', cells: 'person/cells/contributions.html.twig', label: 'module(s)', empty: 'Aucun commit connu sur un dépôt de module'}) %}
 
-<h2>PR et tickets au cœur de Dolibarr ({{ items|length }})</h2>
-<table>
-    <thead><tr><th>#</th><th>Titre</th><th>Nature</th><th>Créé</th></tr></thead>
-    <tbody>
-    {% for p in items %}
-        <tr><td><a href="{{ path('core_proposal_show', {number: p.number}) }}">{{ p.number }}</a></td><td>{{ p.title }}</td>
-            <td>{{ p.kind == 'issue' ? 'ticket' : (p.state == 'merged' ? 'PR mergée' : (p.state == 'open' ? 'PR ouverte' : 'PR non mergée')) }}</td>
-            <td>{{ p.createdAt|date('Y-m-d') }}</td></tr>
-    {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
-    </tbody>
-</table>
+<h2>PR et tickets au cœur de Dolibarr ({{ lists.core.pager.total }})</h2>
+{% include '_list.html.twig' with lists.core|merge({id: 'person-core', cells: 'person/cells/core.html.twig', label: 'PR ou ticket(s)', empty: 'Aucune PR ni aucun ticket'}) %}
 {% endblock %}

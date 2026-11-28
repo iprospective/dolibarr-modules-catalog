@@ -101,11 +101,19 @@ final class CommunityTest extends DatabaseTestCase
         self::assertSelectorTextContains('.breadcrumb', 'Communauté');
         $this->client->request('GET', '/numeros');
         self::assertSelectorTextContains('table', 'Acme Consulting');
-        self::assertSelectorTextContains('#partages + p + table', '500010');
         // the tool of the page being shown is highlighted, not the others
         self::assertSelectorExists('.page-tools a.active[aria-current="page"][href="/numeros"]');
         self::assertSelectorNotExists('.page-tools a.active[href="/partenaires"]');
         self::assertSelectorExists('.page-tools a.active[href="/numeros"]', 'still with a search');
+        self::assertSelectorTextContains('.list[data-list="shared-numbers"] table', '500010');
+        self::assertSelectorExists('.list[data-list="ranges"] th a.sort', 'the ranges can be sorted');
+        $this->client->request('GET', '/numeros?f[owner]=dupont&shared[sort]=numero');
+        self::assertSelectorTextContains('.list[data-list="ranges"] tbody', 'Dupont');
+        self::assertSelectorTextNotContains('.list[data-list="ranges"] tbody', 'Acme Consulting');
+        self::assertSelectorTextContains('.list[data-list="shared-numbers"] tbody', '500010', 'the other list is not filtered');
+        $this->client->request('GET', '/partenaires?f[country]=France');
+        self::assertSelectorTextContains('.list[data-list="partners"] tbody', 'Dupont');
+        self::assertSelectorTextNotContains('.list[data-list="partners"] tbody', 'Acme Consulting');
         $this->client->request('GET', '/numeros?q=104500');
         self::assertSelectorExists('.page-tools a.active[href="/numeros"]', 'a link without parameters matches the page whatever its filters');
         self::assertSelectorTextNotContains('table', 'Dupont');

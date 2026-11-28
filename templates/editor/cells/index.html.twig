@@ -1,0 +1,11 @@
+{% block c_name %}{% set e = item.editor %}<a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if e.aliases|length > 1 %} <span class="muted">({{ e.aliases|length }} graphies)</span>{% endif %}{% endblock %}
+{% block c_partner %}{% if item.editor.preferredPartner %}<span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% endblock %}
+{% block c_website %}{% set e = item.editor %}{% if e.website %}<a href="{{ e.website }}" rel="noopener nofollow">{{ e.website|replace({'https://': '', 'http://': ''}) }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_country %}{{ item.editor.country ?? '—' }}{% endblock %}
+{% block c_modules %}{{ item.n }}{% endblock %}
+{% block c_categories %}{{ item.categories }}{% endblock %}
+{% block c_score %}{% set e = item.editor %}{% if e.qualityScore is not null %}<a class="score {{ score_class(e.qualityScore) }}" href="{{ path('editor_show', {slug: e.slug}) }}#note" title="sur {{ e.scoredModules }} module(s)">{{ e.qualityScore }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_activity %}{{ activity_badge(item.editor.activity, item.editor.activityReason) }}{% endblock %}
+{% block c_last_activity %}{{ item.editor.lastActivityAt ? item.editor.lastActivityAt|date('Y-m-d') : '—' }}{% endblock %}
+{% block c_github %}{% for o in item.editor.githubOwners %}<a href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endblock %}
+{% block c_specialties %}{{ item.editor.specialties|join(', ') }}{% endblock %}

@@ -23,8 +23,12 @@
         form.settings label.check { display:flex; gap:.4rem; align-items:center; }
         form.settings fieldset.plain { border:0; padding:0; margin:0; background:none; max-width:none; }
         form.settings p.help { margin:-.2rem 0 .5rem 1.6rem; font-size:.85em; }
-        form.auth { display:grid; gap:.6rem; max-width:360px; }
+        form.auth { display:grid; gap:.6rem; max-width:420px; }
         form.auth input { width:100%; }
+        form.auth fieldset.captcha { border:1px solid var(--line); border-radius:8px; background:#fff; padding:.5rem .8rem; }
+        form.auth fieldset.captcha legend { font-weight:600; }
+        form.auth .dolibear svg { width:100%; height:auto; display:block; }
+        form.auth fieldset.captcha input { width:5rem; }
         form.auth .hp { position:absolute; left:-9999px; }
         form.inline { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
         nav.tabs { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; margin:.5rem 0 1rem; }
@@ -59,6 +63,7 @@
         a.tag { text-decoration:none; }
         .tag.src-dolistore { background:#e6f1ea; color:#2c6b40; }
         .tag.src-github { background:#ececf3; color:#3b3b5c; }
+        .tag.src-forge { background:#f3ece6; color:#6b4423; }
         .tag.src-marketplace { background:#f3e9f6; color:#6b3a7d; }
         .tag.src-local { background:#f1f1f1; color:#555; }
         dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; background:#fff; border:1px solid var(--line); padding:1rem; margin:0; }

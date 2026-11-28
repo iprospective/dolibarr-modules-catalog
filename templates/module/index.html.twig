@@ -37,7 +37,7 @@
     <tr class="filter-row">
         {{ t.text(state, 'name', 'nom…') }}
         {{ t.text(state, 'numero', 'n° ou a-b') }}
-        {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', marketplace: 'Autres places', local: 'Dépôts locaux', fork: 'avec des forks', fork_only: 'connus par un fork seulement'}) }}
+        {{ t.select(state, 'source', {dolistore: 'Dolistore', github: 'GitHub', forge: 'Autres forges (GitLab, Codeberg…)', marketplace: 'Autres places', local: 'Dépôts locaux', fork: 'avec des forks', fork_only: 'connus par un fork seulement'}) }}
         <td></td>
         {{ t.text(state, 'editor', 'éditeur…') }}
         {% set cats = {} %}{% for c, n in categories %}{% set cats = cats|merge({(c): c ~ ' (' ~ n ~ ')'}) %}{% endfor %}

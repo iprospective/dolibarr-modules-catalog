@@ -12,6 +12,12 @@
     <label>Nom affiché <input type="text" name="display_name" value="{{ data.display_name }}" autocomplete="name" maxlength="100" required></label>
     <label>Mot de passe <small class="muted">({{ min }} caractères au moins)</small> <input type="password" name="password" autocomplete="new-password" minlength="{{ min }}" required></label>
     <label>Mot de passe, encore <input type="password" name="password_repeat" autocomplete="new-password" minlength="{{ min }}" required></label>
+    <fieldset class="captcha">
+        <legend>{{ captcha.question }}</legend>
+        <div class="dolibear">{{ captcha.svg|raw }}</div>
+        <p class="muted">{{ captcha.quip }}</p>
+        <label>Ta réponse (un nombre) <input type="text" name="captcha" inputmode="numeric" pattern="[0-9]+" maxlength="2" autocomplete="off" required style="width:5rem"></label>
+    </fieldset>
     <label class="hp" aria-hidden="true">Site web <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
     <button type="submit">Créer le compte</button>
 </form>

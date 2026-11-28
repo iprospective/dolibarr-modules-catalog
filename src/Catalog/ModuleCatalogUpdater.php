@@ -71,17 +71,25 @@ final class ModuleCatalogUpdater
             $module->setForkOnly(false); // the original repository is now read: it describes the module
         }
 
-        $module->setClassName($data->className)
-            ->setName($data->name)
-            ->setNumero($data->numero)
-            ->setFamily($data->family)
-            ->setDescription($data->description)
-            ->setEditorName($data->editorName)
-            ->setEditorUrl($data->editorUrl)
-            ->setModuleParts($data->moduleParts)
-            ->setRightsCount($data->rightsCount)
+        // A module found in several places (GitHub, Framagit, a zip…): every source keeps what it
+        // says (its payload, shown on the module page) and the module merges them — the most recent
+        // descriptor (highest version) is authoritative, an older one only fills what is missing,
+        // and an empty value never erases a known one.
+        $latest = $created ? null : $module->getLatestRelease()?->getVersion();
+        $authoritative = $created || null === $latest || (null !== $data->version && version_compare($data->version, $latest, '>='));
+        $pick = static fn (mixed $known, mixed $found) => $authoritative ? ($found ?? $known) : ($known ?? $found);
+        $module->setClassName($authoritative ? $data->className : $module->getClassName())
+            ->setName($authoritative ? $data->name : $module->getName())
+            ->setNumero($pick($module->getNumero(), $data->numero))
+            ->setFamily($pick($module->getFamily(), $data->family))
+            ->setDescription($pick($module->getDescription(), $data->description))
+            ->setEditorName($pick($module->getEditorName(), $data->editorName))
+            ->setEditorUrl($pick($module->getEditorUrl(), $data->editorUrl))
             ->setCore($core)
             ->touch();
+        if ($authoritative) {
+            $module->setModuleParts($data->moduleParts)->setRightsCount($data->rightsCount);
+        }
 
         if (null !== $data->version) {
             $release = $module->findRelease($data->version);
@@ -92,7 +100,9 @@ final class ModuleCatalogUpdater
             $release->setDolibarrMin($data->dolibarrMin)->setPhpMin($data->phpMin)->touch();
         }
 
-        $this->replaceDependencies($module, $data);
+        if ($authoritative) {
+            $this->replaceDependencies($module, $data);
+        }
 
         $this->recordSource($module, $sourceType, $reference, $data->toArray() + $extraPayload);
 

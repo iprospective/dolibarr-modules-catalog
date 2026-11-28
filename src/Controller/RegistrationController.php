@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Account\AccountMailer;
 use App\Account\AppSettings;
+use App\Account\DolibearCaptcha;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +40,7 @@ final class RegistrationController extends AbstractController
         UserRepository $users,
         UserPasswordHasherInterface $hasher,
         #[Autowire(service: 'limiter.registration')] RateLimiterFactoryInterface $limiter,
+        DolibearCaptcha $captcha,
     ): Response {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('home');
@@ -70,6 +72,9 @@ final class RegistrationController extends AbstractController
             } elseif ($password !== $request->request->getString('password_repeat')) {
                 $errors[] = 'Les deux mots de passe diffèrent.';
             }
+            if (!$captcha->verify($request->getSession(), $request->request->getString('captcha'))) {
+                $errors[] = 'Le Dolibear n\'a pas compté pareil : recompte (nouveau dessin).';
+            }
             if ([] === $errors && !$limiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
                 $errors[] = 'Trop d\'inscriptions depuis ta connexion : réessaie dans une heure.';
             }
@@ -94,7 +99,7 @@ final class RegistrationController extends AbstractController
             }
         }
 
-        return $this->render('registration/register.html.twig', ['data' => $data, 'errors' => $errors, 'min' => self::MIN_PASSWORD]);
+        return $this->render('registration/register.html.twig', ['data' => $data, 'errors' => $errors, 'min' => self::MIN_PASSWORD, 'captcha' => $captcha->generate($request->getSession())]);
     }
 
     #[Route('/inscription/envoyee', name: 'register_sent', methods: ['GET'])]

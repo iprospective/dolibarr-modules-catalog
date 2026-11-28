@@ -39,7 +39,16 @@ final class RegistrationTest extends DatabaseTestCase
         self::assertResponseIsSuccessful();
         $this->client->submit($crawler->selectButton('Créer le compte')->form([
             'email' => $email, 'display_name' => 'Jeanne', 'password' => $password, 'password_repeat' => $password,
+            'captcha' => (string) self::dolibearAnswer($crawler),
         ]), [], self::ORIGIN);
+    }
+
+    /** Counts what the Dolibear asks for in the drawing. */
+    private static function dolibearAnswer(\Symfony\Component\DomCrawler\Crawler $crawler): int
+    {
+        $symbol = str_contains($crawler->filter('fieldset.captcha legend')->text(), 'miel') ? 'pot' : 'fish';
+
+        return $crawler->filter('.dolibear svg use')->reduce(static fn ($u) => '#'.$symbol === $u->attr('href'))->count();
     }
 
     private function login(string $email, string $password = 'a long enough password'): void
@@ -120,6 +129,21 @@ final class RegistrationTest extends DatabaseTestCase
         self::assertResponseRedirects('http://localhost/');
         $this->client->request('GET', '/admin/comptes');
         self::assertResponseStatusCodeSame(403, 'a member is not an administrator');
+    }
+
+    public function testTheDolibearCaptcha(): void
+    {
+        $this->settings(['registration_open' => true]);
+        $crawler = $this->client->request('GET', '/inscription');
+        self::assertSelectorExists('.dolibear svg');
+        $wrong = self::dolibearAnswer($crawler) + 1;
+        $this->client->submit($crawler->selectButton('Créer le compte')->form([
+            'email' => 'bot@example.org', 'display_name' => 'Bot', 'password' => 'a long enough password', 'password_repeat' => 'a long enough password', 'captcha' => (string) $wrong,
+        ]), [], self::ORIGIN);
+        self::assertSelectorTextContains('.flash-error', 'Le Dolibear n\'a pas compté pareil');
+        self::assertNull($this->user('bot@example.org'));
+        // a new drawing each time, one attempt each
+        self::assertSelectorExists('.dolibear svg');
     }
 
     public function testNoEnumerationNoWeakPasswordAndDomainsAndSettingsTurnedOff(): void

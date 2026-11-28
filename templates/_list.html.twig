@@ -8,7 +8,7 @@
 #}
 {% import '_table.html.twig' as t %}
 {% set shown = columns|filter(c => c.key not in (hide ?? [])) %}
-<div class="list" data-list="{{ id }}">
+<div class="list" data-list="{{ id }}" data-ns="{{ state.ns }}">
 {{ t.form(state) }}
 {% include '_pagination.html.twig' with {pager: pager, label: label} %}
 <table data-columns="{{ id }}">

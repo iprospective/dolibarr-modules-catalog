@@ -291,7 +291,21 @@ document.querySelectorAll('table[data-columns]').forEach(initColumns);
 /* Lists (templates/_list.html.twig): sorting, filtering and paging replace only the list concerned,
    fetched again from the server (the URL of the page is updated, the other lists keep their state). */
 (() => {
-    const load = async (box, url) => {
+    // the URL to load: the parameters of THIS list from the link or form, those of the other lists
+    // from the current address (their links were built before they changed)
+    const merge = (box, target) => {
+        const ns = box.dataset.ns || '';
+        const others = [...document.querySelectorAll('.list[data-ns]')].map(l => l.dataset.ns).filter(n => n && n !== ns);
+        const mine = key => ns ? key.startsWith(ns + '[') : !others.some(o => key.startsWith(o + '['));
+        const url = new URL(target, location.href);
+        const params = new URLSearchParams();
+        for (const [k, v] of new URLSearchParams(location.search)) if (!mine(k)) params.append(k, v);
+        for (const [k, v] of url.searchParams) if (mine(k)) params.append(k, v);
+        url.search = params.toString();
+        return url.toString();
+    };
+    const load = async (box, target) => {
+        const url = merge(box, target);
         box.classList.add('loading');
         try {
             const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});

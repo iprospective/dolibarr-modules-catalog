@@ -15,8 +15,15 @@
         header nav a:hover { color:var(--accent); background:#f0f4f9; }
         header nav a.active { color:var(--accent); font-weight:600; background:#e8eef6; border-bottom-color:var(--accent); }
         header .user { margin-left:auto; color:var(--muted); font-size:.9em; white-space:nowrap; }
-        header .user a.account { display:inline-flex; align-items:center; gap:.35rem; color:var(--fg); text-decoration:none; padding:.15rem .5rem .15rem .2rem; border:1px solid var(--line); border-radius:999px; }
-        header .user a.account:hover, header .user a.account.active { border-color:var(--accent); color:var(--accent); }
+        header .user { display:flex; align-items:center; gap:.5rem; }
+        header details.account-menu summary.account { display:inline-flex; }
+        header details.menu .items .who { display:block; padding:.4rem .9rem; color:var(--muted); font-size:.85em; border-bottom:1px solid var(--line); }
+        header svg.icon { vertical-align:-3px; }
+        header details.menu .items a.logout { border-top:1px solid var(--line); color:#b54848; }
+        header a.logout-button { display:inline-flex; align-items:center; justify-content:center; width:2rem; height:2rem; border:1px solid var(--line); border-radius:50%; color:var(--muted); text-decoration:none; font-size:1rem; }
+        header a.logout-button:hover { border-color:#b54848; color:#b54848; background:#fbeeee; }
+        header .user .account { display:inline-flex; align-items:center; gap:.35rem; color:var(--fg); text-decoration:none; padding:.15rem .5rem .15rem .2rem; border:1px solid var(--line); border-radius:999px; }
+        header .user .account:hover, header .user .account.active, header details.account-menu[open] summary.account { border-color:var(--accent); color:var(--accent); }
         img.avatar { border-radius:50%; vertical-align:middle; background:#c9d3df; }
         form.settings fieldset { border:1px solid var(--line); border-radius:6px; margin:0 0 1rem; padding:.6rem 1rem; max-width:44rem; background:#fff; }
         form.settings label { display:block; margin:.35rem 0; }
@@ -173,7 +180,8 @@
         <a href="{{ path('who_worked_on') }}" class="{{ route == 'who_worked_on' ? 'active' }}">Qui a travaillé sur… ?</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
     </nav>
-    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details> · {% endif %}<a class="account{{ route == 'account_settings' ? ' active' }}" href="{{ path('account_settings') }}" title="Paramètres du compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">⚙</span></a> · <a href="{{ path('app_logout') }}">déconnexion</a></span>
+    <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
+    <a class="logout-button" href="{{ path('app_logout') }}" title="Déconnexion" aria-label="Déconnexion"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></a></span>
     {% endif %}
 </header>
 <main>

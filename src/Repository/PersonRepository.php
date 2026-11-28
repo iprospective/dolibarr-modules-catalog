@@ -66,6 +66,9 @@ class PersonRepository extends ServiceEntityRepository
             'core_issue' => $qb->andWhere($issuesW.' > 0'),
             default => null,
         };
+        if (null !== $v = $state->filter('activity')) {
+            $qb->andWhere('p.activity = :factivity')->setParameter('factivity', $v);
+        }
         match ($state->filter('login')) {
             'yes' => $qb->andWhere('p.login IS NOT NULL'),
             'no' => $qb->andWhere('p.login IS NULL'),

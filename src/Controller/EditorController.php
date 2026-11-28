@@ -30,6 +30,7 @@ final class EditorController extends AbstractController
             'country' => 'e.country',
             'modules' => 'n',
             'categories' => 'categories',
+            'score' => 'e.qualityScore',
         ], 'modules', 'desc');
         $pager = Pagination::fromRequest($request)->callback(
             $this->editors->countRanked($state),
@@ -40,7 +41,7 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/editors/{slug}', name: 'editor_show', requirements: ['slug' => '[a-z0-9-]+'])]
-    public function show(string $slug, Request $request): Response
+    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges): Response
     {
         $editor = $this->editors->findOneBySlug($slug) ?? throw $this->createNotFoundException();
         $qb = $this->modules->searchQuery(null, null, false, null, $editor->getSlug())
@@ -50,6 +51,9 @@ final class EditorController extends AbstractController
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
             'stats' => $this->editors->stats($editor),
+            'forges' => $forges->ofEditor($editor->getSlug()),
+            'partner' => $this->em->getRepository(\App\Entity\Partner::class)->findOneBy(['editor' => $editor]),
+            'id_ranges' => $this->em->getRepository(\App\Entity\ModuleIdRange::class)->findBy(['editor' => $editor], ['start' => 'ASC']),
             'contributors' => $this->people->forEditor($editor),
             'forks' => $this->editors->forks($editor),
             'pager' => Pagination::fromRequest($request)->query($qb, true),

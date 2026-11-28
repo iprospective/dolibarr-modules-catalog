@@ -18,13 +18,16 @@
         {{ t.th(state, 'merged', 'PR mergées', 'num') }}
         {{ t.th(state, 'prs', 'PR cœur', 'num') }}
         {{ t.th(state, 'issues', 'Tickets cœur', 'num') }}
+        {{ t.th(state, 'score', 'Note', 'num') }}
+        <th>Activité</th>
     </tr>
     <tr class="filter-row">
         {{ t.text(state, 'name', 'nom ou pseudo…') }}
         {{ t.select(state, 'login', {yes: 'connu', no: 'inconnu'}) }}
         {{ t.select(state, 'role', {committer: 'committer de modules', core_merged: 'PR mergée au cœur', core_pr: 'PR au cœur', core_issue: 'ticket au cœur'}) }}
         {{ t.text(state, 'editor', 'éditeur…') }}
-        <td></td><td></td><td></td>
+        <td></td><td></td><td></td><td></td>
+        {{ t.select(state, 'activity', activity_all()|map(a => a.label)) }}
     </tr>
     </thead>
     <tbody>
@@ -37,8 +40,10 @@
             <td class="num">{{ row.merged ?: '' }}</td>
             <td class="num">{{ row.prs ?: '' }}</td>
             <td class="num">{{ row.issues ?: '' }}</td>
+            <td class="num">{% if p.qualityScore is not null %}<span class="score {{ score_class(p.qualityScore) }}" title="sur {{ p.scoredModules }} module(s)">{{ p.qualityScore }}</span>{% else %}—{% endif %}</td>
+            <td>{{ activity_badge(p.activity, p.activityReason) }}</td>
         </tr>
-    {% else %}<tr><td colspan="7" class="muted">Aucun intervenant. Lancer <code>bin/console app:collect:contributors</code>.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="9" class="muted">Aucun intervenant. Lancer <code>bin/console app:collect:contributors</code>.</td></tr>{% endfor %}
     </tbody>
 </table>
 {% include '_pagination.html.twig' with {pager: pager, label: 'intervenant(s)'} %}

@@ -28,6 +28,7 @@ final class PersonController extends AbstractController
             'prs' => 'prs',
             'merged' => 'merged',
             'issues' => 'issues',
+            'score' => 'p.qualityScore',
         ], 'commits', 'desc');
 
         return $this->render('person/index.html.twig', [

@@ -7,7 +7,7 @@
     {% else %}<span class="muted">{{ key }}</span> <span class="tag warn">non catalogué</span>{% endif %}
 {% endmacro %}
 
-{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a><a href="#sources">Sources</a>
+{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a><a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
 {% if is_granted('ROLE_ADMIN') and not module.core %}
 <form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="admin">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
@@ -18,15 +18,40 @@
 {% endblock %}
 
 {% block body %}
-<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}{% if module.test %} <span class="tag warn">module de test ou modèle</span>{% endif %}</h1>
+<h1>{{ module.name }} {% if module.core %}<span class="tag">cœur</span>{% endif %}{% if module.test %} <span class="tag warn">module de test ou modèle</span>{% endif %} {{ lifecycle_badge(module.lifecycle, module.lifecycleReason) }}</h1>
+{% if module.lifecycle == 'replaced' %}<p class="notice">Ce module est remplacé{% if module.replacedBy %} par <a href="{{ path('module_show', {key: module.replacedBy.moduleKey}) }}">{{ module.replacedBy.name }}</a>{% if module.replacedBy.editor and module.replacedBy.editor != module.editor %} ({{ module.replacedBy.editor.name }}){% endif %}{% endif %} : préférez son successeur.</p>
+{% elseif module.lifecycle == 'core' %}<p class="notice">Ce module est intégré au cœur de Dolibarr : la fonction est disponible en standard.</p>{% endif %}
 {% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
 <p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
 
 {% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
 
+{% if not module.core %}
+<section id="cycle-de-vie">
+<h2>Cycle de vie {{ lifecycle_badge(module.lifecycle, module.lifecycleReason) }}</h2>
+<p>{{ module.lifecycleReason ?? 'pas encore calculé' }}{% if module.lifecycleDecided %} <span class="muted">(décision d'un administrateur)</span>{% endif %}.
+{% if module.lastActivityAt %} Dernier signe de vie : {{ module.lastActivityAt|date('Y-m-d') }}.{% endif %}</p>
+{% if replaces %}<p>Remplace : {% for r in replaces %}<a href="{{ path('module_show', {key: r.moduleKey}) }}">{{ r.name }}</a>{{ not loop.last ? ', ' }}{% endfor %}.</p>{% endif %}
+<p class="muted small">Un module arrêté n'est pas forcément un échec : intégré au cœur ou remplacé par un meilleur module, il ne pénalise ni son éditeur ni ses intervenants. <a href="{{ path('quality_help') }}#cycle-de-vie">Les statuts</a>.</p>
+{% if is_granted('ROLE_ADMIN') %}
+{% for h in lifecycle_hints %}<p class="notice">{{ h }}</p>{% endfor %}
+<form method="post" action="{{ path('admin_module_lifecycle', {key: module.moduleKey}) }}" class="admin lifecycle-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <label>Admin : statut <select name="lifecycle">
+        <option value="auto">calculé automatiquement</option>
+        {% for k, label in lifecycle_choices() %}<option value="{{ k }}" {{ module.lifecycleDecided and module.lifecycle == k ? 'selected' }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>remplacé par (clé ou adresse de la fiche) <input name="replaced_by" value="{{ module.replacedBy ? module.replacedBy.moduleKey }}" size="22"></label>
+    <label>note <input name="note" value="{{ module.lifecycleDecided ? module.lifecycleReason }}" size="40" placeholder="ex. intégré dans Dolibarr 17"></label>
+    <button>Enregistrer</button>
+</form>
+{% endif %}
+</section>
+{% endif %}
+
 <dl class="facts">
     <dt>Classe</dt><dd>{{ module.className }}</dd>
-    <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}</dd>
+    <dt>Numéro</dt><dd>{{ module.numero ?? '—' }}{% if numbering %} <span class="status status-{{ numbering.tone }}">{{ numbering.text }}</span>{% if numbering.range and numbering.range.editor and numbering.range.editor != module.editor %} <a href="{{ path('editor_show', {slug: numbering.range.editor.slug}) }}">voir l'éditeur</a>{% endif %} <a class="muted small" href="{{ path('community_numbers', {q: module.numero}) }}">plages</a>{% endif %}</dd>
     <dt>Éditeur</dt><dd>{% if module.editor %}<a href="{{ path('editor_show', {slug: module.editor.slug}) }}">{{ module.editor.name }}</a>{% else %}{{ module.editorName ? module.editorName|striptags : '—' }}{% endif %}</dd>
     <dt>Famille</dt><dd>{{ module.family ?? '—' }}</dd>
     <dt>Catégorie</dt><dd>{% if module.category %}<a href="{{ path('module_index', {category: module.category}) }}">{{ module.category }}</a>{% else %}—{% endif %}</dd>

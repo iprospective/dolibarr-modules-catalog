@@ -39,6 +39,16 @@ final class ForgesTest extends DatabaseTestCase
                     'full_name' => 'fan/acmestock', 'html_url' => 'https://codeberg.org/fan/acmestock', 'clone_url' => 'https://codeberg.org/fan/acmestock.git',
                     'fork' => true, 'parent' => ['full_name' => 'doli/acmestock'], 'owner' => ['login' => 'fan'],
                 ]] : []]),
+                // Gogs: an old version ignores "page" (50 results, always the same), owner.username
+                str_starts_with($url, 'https://gogs.acme.example/api/v1/repos/search') => self::json(['ok' => true, 'data' => array_map(static fn ($i) => [
+                    'full_name' => 'acme/mod'.$i, 'html_url' => 'https://gogs.acme.example/acme/mod'.$i, 'clone_url' => 'https://gogs.acme.example/acme/mod'.$i.'.git',
+                    'owner' => ['username' => 'acme'], 'stars_count' => 1,
+                ], range(1, 50))]),
+                // the forge of an editor, read as a whole ("all"): no search criteria
+                str_starts_with($url, 'https://git.editor.example/api/v4/projects') => self::json(!isset($q['search']) && 'public' === ($q['visibility'] ?? null) ? [[
+                    'path_with_namespace' => 'ext/orphanmod', 'web_url' => 'https://git.editor.example/ext/orphanmod',
+                    'http_url_to_repo' => 'https://git.editor.example/ext/orphanmod.git', 'namespace' => ['full_path' => 'ext'],
+                ]] : []),
                 // Packagist: GitHub repositories are left to app:collect:github
                 str_starts_with($url, 'https://packagist.org/search.json') => self::json(['results' => [
                     ['name' => 'acme/onhub', 'repository' => 'https://github.com/acme/onhub'],
@@ -58,6 +68,9 @@ final class ForgesTest extends DatabaseTestCase
         $gitea = iterator_to_array($client->projects('codeberg', ['type' => 'gitea', 'name' => 'Codeberg', 'url' => 'https://codeberg.org'], ['dolibarr'], []), false);
         self::assertTrue($gitea[0]->payload()['fork']);
         self::assertSame('doli/acmestock', $gitea[0]->payload()['fork_parent']);
+        $gogs = iterator_to_array($client->projects('acme-gogs', ['type' => 'gogs', 'name' => 'Gogs Acme', 'url' => 'https://gogs.acme.example'], ['dolibarr'], []), false);
+        self::assertCount(50, $gogs, 'the same page served again ends the search');
+        self::assertSame('acme', $gogs[0]->payload()['owner']);
         $packagist = iterator_to_array($client->projects('packagist', ['type' => 'packagist', 'name' => 'Packagist', 'url' => 'https://packagist.org'], ['dolibarr'], []), false);
         self::assertSame(['https://git.acme.example/acme/acmebase.git'], array_map(static fn ($p) => $p->cloneUrl, $packagist));
         self::assertSame('git.acme.example', $packagist[0]->forgeName);
@@ -81,21 +94,27 @@ final class ForgesTest extends DatabaseTestCase
 
     public function testTheCommandCataloguesForgeSourcesAndForksNeverRewriteTheModule(): void
     {
-        static::createClient();
-        $this->resetSchema();
+        $client = static::createClient();
+        $em = $this->resetSchema();
+        $em->persist($editor = new \App\Entity\Editor('the-editor', 'The Editor'));
+        $editor->propose('website', 'https://editor.example', \App\Entity\Editor::ORIGIN_AUTO);
+        $em->flush();
         static::getContainer()->set(ForgeClient::class, $this->client());
         static::getContainer()->set(RepositoryFetcher::class, new class(self::FIXTURES) implements RepositoryFetcher {
             public function __construct(private string $dir) {}
 
             public function fetchDescriptors(string $cloneUrl): array
             {
+                if (str_contains($cloneUrl, 'orphanmod')) {
+                    return [['path' => 'core/modules/modOrphanMod.class.php', 'descriptor' => (string) file_get_contents(__DIR__.'/../fixtures/forge/modOrphanMod.class.php'), 'manifest' => null]];
+                }
                 $module = str_contains($cloneUrl, 'acmebase') ? 'acmebase/core/modules/modAcmeBase.class.php' : 'acmestock/core/modules/modAcmeStock.class.php';
 
                 return [['path' => 'core/modules/'.basename($module), 'descriptor' => (string) file_get_contents($this->dir.'/'.$module), 'manifest' => null]];
             }
         });
         $config = sys_get_temp_dir().'/forges-'.bin2hex(random_bytes(3)).'.yaml';
-        file_put_contents($config, "queries: [dolibarr]\ntopics: []\nforges:\n  framagit: { type: gitlab, name: Framagit, url: 'https://framagit.org' }\n  codeberg: { type: gitea, name: Codeberg, url: 'https://codeberg.org' }\n  packagist: { type: packagist, name: Packagist, url: 'https://packagist.org' }\n");
+        file_put_contents($config, "queries: [dolibarr]\ntopics: []\nforges:\n  framagit: { type: gitlab, name: Framagit, url: 'https://framagit.org' }\n  codeberg: { type: gitea, name: Codeberg, url: 'https://codeberg.org' }\n  packagist: { type: packagist, name: Packagist, url: 'https://packagist.org' }\n  editor: { type: gitlab, name: 'GitLab The Editor', url: 'https://git.editor.example', editor: the-editor, all: true }\n");
         $tester = new CommandTester((new Application(self::$kernel))->find('app:collect:forges'));
         $tester->execute(['--config' => $config]);
         unlink($config);
@@ -111,6 +130,11 @@ final class ForgesTest extends DatabaseTestCase
         self::assertFalse($stock->isForkOnly());
         self::assertSame('https://framagit.org/doli/modules/acmestock', $stock->getSources()->filter(static fn ($s) => !$s->isFork())->first()->getPublicUrl());
         self::assertNotNull($em->getRepository(Module::class)->findOneBy(['moduleKey' => 'acmebase']), 'found through Packagist');
+        // the forge of an editor: read as a whole, its module without declared editor is the editor's
+        $orphan = $em->getRepository(Module::class)->findOneBy(['moduleKey' => 'orphanmod']);
+        self::assertSame('the-editor', $orphan->getEditor()?->getSlug());
+        self::assertSame(['The Editor', 'https://editor.example'], [$orphan->getEditorName(), $orphan->getEditorUrl()]);
+        self::assertSame('Acme Example', $em->getRepository(Module::class)->findOneBy(['moduleKey' => 'acmestock'])->getEditorName(), 'a declared editor is kept');
     }
 
     public function testSourcesAreMergedTheMostRecentIsAuthoritativeAndEmptyNeverErases(): void

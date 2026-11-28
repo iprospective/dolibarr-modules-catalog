@@ -16,26 +16,32 @@
         {{ t.th(state, 'country', 'Pays') }}
         {{ t.th(state, 'modules', 'Modules', 'num') }}
         {{ t.th(state, 'categories', 'Catégories', 'num') }}
+        {{ t.th(state, 'score', 'Note', 'num') }}
+        <th>Activité</th>
     </tr>
     <tr class="filter-row">
-        {{ t.text(state, 'name', 'nom ou site…') }}
+        <td><input type="search" name="f[name]" form="table-filters" value="{{ state.filter('name') }}" placeholder="nom ou site…" aria-label="Filtrer name"><select name="f[partner]" form="table-filters" onchange="this.form.submit()" aria-label="Partenaire privilégié"><option value="">tous</option><option value="yes" {{ state.filter('partner') == 'yes' ? 'selected' }}>partenaires privilégiés</option><option value="no" {{ state.filter('partner') == 'no' ? 'selected' }}>non partenaires</option></select></td>
         {{ t.select(state, 'website', {yes: 'connu', no: 'inconnu'}) }}
         {{ t.select(state, 'country', countries|reduce((acc, c) => acc|merge({(c): c}), {})) }}
         {{ t.select(state, 'min', {2: '2 ou plus', 5: '5 ou plus', 10: '10 ou plus', 20: '20 ou plus'}) }}
         <td></td>
+        <td></td>
+        {{ t.select(state, 'activity', activity_all()|map(a => a.label)) }}
     </tr>
     </thead>
     <tbody>
     {% for row in pager.items %}
         {% set e = row.editor %}
         <tr>
-            <td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if e.aliases|length > 1 %} <span class="muted">({{ e.aliases|length }} graphies)</span>{% endif %}</td>
+            <td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if e.preferredPartner %} <span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% if e.aliases|length > 1 %} <span class="muted">({{ e.aliases|length }} graphies)</span>{% endif %}</td>
             <td>{% if e.website %}<a href="{{ e.website }}" rel="noopener nofollow">{{ e.website|replace({'https://': ''}) }}</a>{% else %}—{% endif %}</td>
             <td>{{ e.country ?? '—' }}</td>
             <td class="num">{{ row.n }}</td>
             <td class="num">{{ row.categories }}</td>
+            <td class="num">{% if e.qualityScore is not null %}<span class="score {{ score_class(e.qualityScore) }}" title="sur {{ e.scoredModules }} module(s)">{{ e.qualityScore }}</span>{% else %}—{% endif %}</td>
+            <td>{{ activity_badge(e.activity, e.activityReason) }}</td>
         </tr>
-    {% else %}<tr><td colspan="5" class="muted">Aucun éditeur{{ state.filters ? ' pour ces filtres' : '. Lancer bin/console app:editors:build' }}.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="7" class="muted">Aucun éditeur{{ state.filters ? ' pour ces filtres' : '. Lancer bin/console app:editors:build' }}.</td></tr>{% endfor %}
     </tbody>
 </table>
 {% include '_pagination.html.twig' with {pager: pager, label: 'éditeur(s)'} %}

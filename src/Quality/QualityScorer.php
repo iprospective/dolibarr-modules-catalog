@@ -64,10 +64,16 @@ class QualityScorer
     /** Recomputes and stores the score and the rating of a module (after a review, a collection…). */
     public function refresh(Module $module): int
     {
+        return $this->refreshDetailed($module)['total'];
+    }
+
+    /** refresh(), returning the whole explanation of the score. */
+    public function refreshDetailed(Module $module): array
+    {
         $summary = $this->reviews->summary($module);
         $module->setRating(null === $summary['avg'] ? null : round($summary['avg'], 2), $summary['n']);
-        $score = $this->score($module)['total'];
-        $module->setQualityScore($score);
+        $score = $this->score($module);
+        $module->setQualityScore($score['total']);
 
         return $score;
     }
@@ -79,9 +85,15 @@ class QualityScorer
         return ['key' => $key, 'label' => $label, 'points' => round(max(0, min($max, $points)), 1), 'max' => $max, 'why' => $why, 'known' => $known];
     }
 
-    /** Last sign of life: a release, a push on its repository, a store update. */
-    private function maintenance(Module $module, \DateTimeImmutable $now): array
+    /**
+     * Last sign of life of a module: a release, a push on its own repository (not a fork), a store
+     * update. archived = every own repository is archived.
+     *
+     * @return array{last: ?\DateTimeImmutable, archived: bool, repos: int}
+     */
+    public function lastActivity(Module $module, ?\DateTimeImmutable $now = null): array
     {
+        $now ??= new \DateTimeImmutable();
         $dates = [];
         foreach ($module->getReleases() as $r) {
             if (null !== $r->getReleasedAt() && $r->getReleasedAt() <= $now) {
@@ -95,22 +107,37 @@ class QualityScorer
             if (\in_array($s->getType(), [SourceType::Github, SourceType::Forge], true) && !$s->isFork()) {
                 ++$repos;
                 $archived += empty($p['archived']) ? 0 : 1;
-                if (\is_string($p['pushed_at'] ?? null) && false !== ($d = date_create_immutable($p['pushed_at']))) {
+                if (\is_string($p['pushed_at'] ?? null) && false !== ($d = date_create_immutable($p['pushed_at'])) && $d <= $now) {
                     $dates[] = $d;
                 }
             }
-            if (\is_string($p['releasedAt'] ?? null) && false !== ($d = date_create_immutable($p['releasedAt']))) {
+            if (\is_string($p['releasedAt'] ?? null) && false !== ($d = date_create_immutable($p['releasedAt'])) && $d <= $now) {
                 $dates[] = $d;
             }
         }
-        if ($repos > 0 && $archived === $repos) {
+
+        return ['last' => [] === $dates ? null : max($dates), 'archived' => $repos > 0 && $archived === $repos, 'repos' => $repos];
+    }
+
+    /** Last sign of life: a release, a push on its repository, a store update. */
+    private function maintenance(Module $module, \DateTimeImmutable $now): array
+    {
+        $life = $this->lastActivity($module, $now);
+        if (\in_array($module->getLifecycle(), Activity::GOOD_ENDS, true)) {
+            $by = $module->getReplacedBy();
+
+            return $this->item('entretien', 0, Activity::CORE === $module->getLifecycle()
+                ? 'intégré au cœur de Dolibarr : utilisez la fonction standard'
+                : 'remplacé'.(null !== $by ? ' par '.$by->getName() : '').' : préférez son successeur');
+        }
+        if ($life['archived']) {
             return $this->item('entretien', 0, 'dépôt archivé : plus maintenu');
         }
-        if ([] === $dates) {
+        if (null === $life['last']) {
             return $this->item('entretien', 8, 'aucune date connue (ni sortie, ni activité du dépôt)', false);
         }
-        $last = max($dates);
-        $months = ($now->getTimestamp() - $last->getTimestamp()) / (30.4 * 86400);
+        $last = $life['last'];
+        $months = Activity::months($last, $now);
         $points = match (true) {
             $months < 6 => 25,
             $months < 12 => 20,
@@ -122,10 +149,9 @@ class QualityScorer
         return $this->item('entretien', $points, sprintf('dernière activité : %s (%s)', $last->format('Y-m-d'), $months < 1 ? 'ce mois-ci' : 'il y a '.self::age($months)));
     }
 
-    /** The most recent Dolibarr version the module declares it supports, against the current one. */
-    private function compatibility(Module $module): array
+    /** The most recent major version of Dolibarr a module declares it supports (null = not declared). */
+    public function bestSupported(Module $module): ?int
     {
-        $current = $this->currentMajor();
         $best = null;
         foreach ($module->getReleases() as $r) {
             $max = self::major($r->getDolibarrMax());
@@ -136,6 +162,15 @@ class QualityScorer
                 $best = max($best ?? 0, $supported);
             }
         }
+
+        return $best;
+    }
+
+    /** The most recent Dolibarr version the module declares it supports, against the current one. */
+    private function compatibility(Module $module): array
+    {
+        $current = $this->currentMajor();
+        $best = $this->bestSupported($module);
         if (null === $best) {
             return $this->item('compatibilite', 8, 'compatibilité non déclarée', false);
         }
@@ -194,7 +229,9 @@ class QualityScorer
         }
         $s = $this->reviews->summary($editor);
         if (0 === $s['n']) {
-            return $this->item('editeur', 5, sprintf('pas encore d\'avis sur %s', $editor->getName()), false);
+            return $editor->isPreferredPartner()
+                ? $this->item('editeur', 7, sprintf('%s est partenaire privilégié de Dolibarr (pas encore d\'avis)', $editor->getName()))
+                : $this->item('editeur', 5, sprintf('pas encore d\'avis sur %s', $editor->getName()), false);
         }
         $bayes = (3 * 3 + $s['avg'] * $s['n']) / (3 + $s['n']);
 

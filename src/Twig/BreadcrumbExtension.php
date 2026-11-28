@@ -22,6 +22,7 @@ final class BreadcrumbExtension extends AbstractExtension
         'feature_' => ['Fonctionnalités', 'feature_classes'],
         'who_' => ['Qui a travaillé sur… ?', 'who_worked_on'],
         'core_proposal_' => ['Cœur : PR et tickets', 'core_proposal_index'],
+        'community_' => ['Communauté', 'community_partners'],
         'account_' => ['Mon compte', 'account_settings'],
         'admin_' => ['Administration', 'admin_users'],
     ];

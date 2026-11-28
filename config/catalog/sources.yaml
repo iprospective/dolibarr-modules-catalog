@@ -1,0 +1,93 @@
+# Sources d'information de l'outil (RM3942), affichées sur la page /sources.
+# Une source = où l'on va chercher, ce que l'on prend, comment (commande), ce que l'on ne garde pas.
+# `count` : requête SQL (lecture seule) donnant le volume actuel, affiché à côté ; `forges: true`
+# ajoute la liste des forges de config/catalog/forges.yaml.
+schema: 1
+groups:
+  boutiques:
+    title: "Boutiques de modules"
+    sources:
+      - name: "Dolistore"
+        url: "https://www.dolistore.com"
+        what: "fiches des modules : nom, éditeur, prix, catégories, versions de Dolibarr et de PHP, description, date de mise à jour"
+        how: "app:collect:dolistore — pages publiques, délai de robots.txt respecté"
+        not_kept: "ni notes, ni téléchargements : le Dolistore ne les publie pas"
+        count: "SELECT COUNT(DISTINCT module_id) FROM module_source WHERE type = 'dolistore'"
+      - name: "Dolibiz"
+        url: "https://www.dolibiz.com"
+        what: "fiches des modules (boutique WooCommerce)"
+        how: "app:collect:woocommerce — API publique Store de WooCommerce"
+        count: "SELECT COUNT(DISTINCT module_id) FROM module_source WHERE type = 'marketplace'"
+  code:
+    title: "Code source des modules"
+    sources:
+      - name: "GitHub"
+        url: "https://github.com/search?q=dolibarr&type=repositories"
+        what: "dépôts de modules : descripteur du module (classe, numéro, version, dépendances, droits…), étoiles, forks, dernière activité, licence, historique des commits"
+        how: "app:collect:github (recherche, comptes des éditeurs, forks), app:collect:contributors (committers)"
+        not_kept: "aucune adresse e-mail : celle d'un commit ne sert qu'à reconnaître le compte GitHub, puis est oubliée"
+        count: "SELECT COUNT(DISTINCT module_id) FROM module_source WHERE type = 'github'"
+      - name: "Autres forges"
+        url: null
+        what: "mêmes informations que GitHub, pour les projets publics"
+        how: "app:collect:forges — API publiques, sans jeton ; une forge auto-hébergée s'ajoute dans config/catalog/forges.yaml"
+        forges: true
+        count: "SELECT COUNT(DISTINCT module_id) FROM module_source WHERE type = 'forge'"
+      - name: "Dépôts locaux"
+        url: null
+        what: "descripteurs de modules lus dans des copies locales (instances, archives)"
+        how: "app:collect:descriptors"
+        count: "SELECT COUNT(DISTINCT module_id) FROM module_source WHERE type = 'local'"
+  coeur:
+    title: "Cœur de Dolibarr"
+    sources:
+      - name: "Dépôt Dolibarr/dolibarr"
+        url: "https://github.com/Dolibarr/dolibarr"
+        what: "PR (mergées ou non) et tickets : ce qui a été proposé, refusé, demandé ; les fonctionnalités demandées qui en sont tirées"
+        how: "app:collect:core-prs (PR, --kind=issue pour les tickets), app:features:from-core"
+        count: "SELECT COUNT(*) FROM core_proposal"
+  communaute:
+    title: "Sites communautaires"
+    sources:
+      - name: "Partenaires privilégiés (Preferred Partners)"
+        url: "https://www.dolibarr.org/partners"
+        what: "nom, pays, site web, services et fiche des partenaires officiels ; rattachés aux éditeurs du catalogue"
+        how: "app:collect:community"
+        not_kept: "ni adresse e-mail, ni adresse postale"
+        count: "SELECT COUNT(*) FROM partner"
+      - name: "Numéros de modules réservés (wiki)"
+        url: "https://wiki.dolibarr.org/index.php/List_of_modules_id"
+        what: "plages de numéros réservées par chaque éditeur : qui a réservé le numéro d'un module, numéros hors plage ou partagés"
+        how: "app:collect:community"
+        not_kept: "les adresses e-mail parfois écrites dans le wiki"
+        count: "SELECT COUNT(*) FROM module_id_range WHERE NOT free"
+      - name: "Fournisseurs par pays (wiki)"
+        url: "https://wiki.dolibarr.org/index.php?title=Dolibarr_Preferred_Partner"
+        what: "pages « Dolibarr suppliers <pays> » et programme des partenaires : référence, pas encore collectées"
+        how: "lecture humaine"
+  membres:
+    title: "Contributions des membres"
+    sources:
+      - name: "Avis des membres"
+        url: null
+        what: "notes et commentaires sur les modules et les éditeurs"
+        how: "saisis dans l'outil par les membres"
+        count: "SELECT COUNT(*) FROM review"
+      - name: "Chiffres des éditeurs"
+        url: null
+        what: "téléchargements, installations, ventes par mois : privés, ils nourrissent le score et ne s'affichent qu'en fourchette si l'éditeur le choisit"
+        how: "API /api/v1/statistiques, avec un jeton remis à l'éditeur"
+        count: "SELECT COUNT(DISTINCT module_id) FROM module_stat"
+      - name: "Décisions des administrateurs"
+        url: null
+        what: "doublons, modules de test, cycle de vie (remplacé, intégré au cœur), activité des éditeurs"
+        how: "saisies dans l'outil, gardées par clé"
+        count: "SELECT (SELECT COUNT(*) FROM duplicate_decision) + (SELECT COUNT(*) FROM status_decision)"
+  analyse:
+    title: "Analyses automatiques"
+    sources:
+      - name: "Classement par un modèle de langage"
+        url: null
+        what: "fonctionnalités extraites des descriptions, rattachement au référentiel et aux domaines, regroupement en classes, fiches des éditeurs (marquées « extrait »)"
+        how: "lots JSON traités par des agents (docs/agents/), relus avant import"
+        count: "SELECT COUNT(*) FROM coverage"

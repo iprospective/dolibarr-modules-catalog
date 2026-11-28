@@ -36,6 +36,7 @@
         {{ t.th(state, 'features', 'Fonct.', 'num') }}
         {{ t.th(state, 'quality', 'Qualité', 'num') }}
         {{ t.th(state, 'rating', 'Avis', 'num') }}
+        <th>Cycle de vie</th>
     </tr>
     <tr class="filter-row">
         {{ t.text(state, 'name', 'nom…') }}
@@ -52,6 +53,7 @@
         {{ t.select(state, 'features', {yes: 'avec', no: 'sans'}) }}
         {{ t.select(state, 'quality', {'75': '≥ 75', '50': '≥ 50', '25': '≥ 25'}) }}
         {{ t.select(state, 'rating', {yes: 'avec avis', '4': '≥ 4/5'}) }}
+        {{ t.select(state, 'lifecycle', lifecycle_all()|map(a => a.label)) }}
     </tr>
     </thead>
     <tbody>
@@ -71,9 +73,10 @@
             <td class="num">{{ m.coverages|length }}</td>
             <td class="num">{% if m.qualityScore is not null %}<a class="score score-{{ m.qualityScore >= 75 ? 'a' : (m.qualityScore >= 50 ? 'b' : (m.qualityScore >= 25 ? 'c' : 'd')) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite" title="Score de qualité : voir le détail">{{ m.qualityScore }}</a>{% else %}—{% endif %}</td>
             <td class="num nowrap">{% if m.ratingCount %}<span class="stars">★</span> {{ m.ratingAvg|number_format(1, ',') }} <span class="muted">({{ m.ratingCount }})</span>{% else %}—{% endif %}</td>
+            <td>{{ lifecycle_badge(m.lifecycle, m.lifecycleReason) }}</td>
         </tr>
     {% else %}
-        <tr><td colspan="13" class="muted">Aucun module.</td></tr>
+        <tr><td colspan="14" class="muted">Aucun module.</td></tr>
     {% endfor %}
     </tbody>
 </table>

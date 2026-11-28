@@ -4,10 +4,10 @@
 
 {% macro origin(editor, field) %}{% set o = editor.origin(field) %}{% if o == 'llm' %} <span class="tag warn" title="Extrait automatiquement des descriptions de ses modules, à vérifier">extrait</span>{% elseif o == 'auto' %} <span class="tag" title="Déduit des données collectées">déduit</span>{% endif %}{% endmacro %}
 
-{% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
+{% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#note">Note</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
 
 {% block body %}
-<h1>{{ editor.name }}</h1>
+<h1>{{ editor.name }} {% if editor.preferredPartner %}<span class="status status-info" title="Partenaire officiel de l'association Dolibarr">Partenaire privilégié Dolibarr</span> {% endif %}{{ activity_badge(editor.activity, editor.activityReason) }}</h1>
 {% if editor.summary %}<p>{{ editor.summary }}{{ _self.origin(editor, 'summary') }}</p>{% endif %}
 
 <dl class="facts">
@@ -16,8 +16,13 @@
     <dt>Spécialités</dt><dd>{% for s in editor.specialties %}<span class="tag">{{ s }}</span>{% else %}—{% endfor %}{% if editor.specialties %}{{ _self.origin(editor, 'specialties') }}{% endif %}</dd>
     <dt>Langues</dt><dd>{{ editor.languages ? editor.languages|join(', ') : '—' }}</dd>
     <dt>GitHub</dt><dd>{% for o in editor.githubOwners %}<a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% else %}—{% endfor %}</dd>
+    {% if forges %}<dt>Forges</dt><dd>{% for f in forges %}<a class="tag src src-forge" href="{{ f.url }}" rel="noopener">{{ f.name }}</a>{% endfor %} <span class="muted small">explorées par le catalogue</span></dd>{% endif %}
+    {% if partner %}<dt>Partenaire privilégié</dt><dd><a href="{{ partner.pageUrl ?? path('community_partners') }}" rel="noopener">{{ partner.name }}</a>{% if partner.country %} ({{ partner.country }}){% endif %} {% for s in partner.services %}<span class="tag">{{ s }}</span>{% endfor %}</dd>{% endif %}
+    <dt>Numéros réservés</dt><dd>{% for r in id_ranges %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ r.start }} – {{ r.end }}</a>{{ not loop.last ? ' · ' }}{% else %}<span class="muted">aucune plage rattachée sur <a href="{{ path('community_numbers') }}">le wiki</a></span>{% endfor %}</dd>
     <dt>Graphies rencontrées</dt><dd>{{ editor.aliases|join(' · ') }}</dd>
 </dl>
+
+{% include 'quality/_actor.html.twig' with {actor: editor, action: path('admin_editor_activity', {slug: editor.slug}), what: 'éditeur'} %}
 
 {% if is_granted('ROLE_ADMIN') %}
 <details class="admin-box" {{ new_token ? 'open' }}>

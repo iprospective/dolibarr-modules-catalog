@@ -1,0 +1,212 @@
+<?php
+
+namespace App\Quality;
+
+use App\Entity\StatusDecision;
+use Doctrine\DBAL\Connection;
+
+/**
+ * The score (0-100) and the activity status of the editors and of the contributors (RM3941),
+ * from the modules they made.
+ *
+ * - Each module counts with its quality score, weighted by its popularity (a module used by many
+ *   weighs more than a test repository) and, for a contributor, by its share of the commits.
+ * - A module that ended WELL — integrated into the core of Dolibarr, or replaced by a better module
+ *   (theirs or a competitor's) — is not held against them: its upkeep and its compatibility are
+ *   left out, only the rest of its quality counts. A module integrated into the core even gives a
+ *   small bonus, as do the pull requests merged into the core for a contributor.
+ * - Few modules weigh little: the average is pulled towards 50 (bayesian), and the number of
+ *   modules is kept as the confidence of the score.
+ * - The reviews of an editor count for 30 % of its score when there are some.
+ */
+final class ReputationScorer
+{
+    /** prior: as if every editor had 2 modules of score 50 */
+    private const PRIOR_WEIGHT = 2.0;
+    private const PRIOR = 50.0;
+
+    public function __construct(private readonly Connection $db)
+    {
+    }
+
+    /**
+     * What a module brings to its authors: its score (with upkeep and compatibility left out for a
+     * good end) and its weight.
+     *
+     * @param array{total: int, criteria: list<array{key: string, points: float}>} $score
+     *
+     * @return array{value: float, weight: float, core: bool}
+     */
+    public static function contribution(array $score, ?string $lifecycle): array
+    {
+        $points = array_column($score['criteria'], 'points', 'key');
+        $value = (float) $score['total'];
+        if (\in_array($lifecycle, Activity::GOOD_ENDS, true)) {
+            $kept = QualityScorer::CRITERIA;
+            unset($kept['entretien'], $kept['compatibilite']);
+            $max = array_sum(array_column($kept, 1));
+            $value = ($score['total'] - ($points['entretien'] ?? 0) - ($points['compatibilite'] ?? 0)) / $max * 100;
+        }
+
+        return ['value' => $value, 'weight' => 1 + ($points['popularite'] ?? 0) / 5, 'core' => Activity::CORE === $lifecycle];
+    }
+
+    /**
+     * Computes and stores the score and the activity of every editor and contributor.
+     *
+     * @param array<int, array{value: float, weight: float, core: bool}> $modules module id => contribution()
+     *
+     * @return array{editors: array<string, int>, people: array<string, int>} number per activity status
+     */
+    public function run(array $modules, ?\DateTimeImmutable $now = null): array
+    {
+        $now ??= new \DateTimeImmutable();
+        $decisions = [];
+        foreach ($this->db->fetchAllAssociative("SELECT target_type, target_key, value, note FROM status_decision WHERE field = 'activity'") as $d) {
+            $decisions[$d['target_type']][$d['target_key']] = $d;
+        }
+
+        return [
+            'editors' => $this->editors($modules, $decisions[StatusDecision::EDITOR] ?? [], $now),
+            'people' => $this->people($modules, $decisions[StatusDecision::PERSON] ?? [], $now),
+        ];
+    }
+
+    private function editors(array $modules, array $decisions, \DateTimeImmutable $now): array
+    {
+        $rows = $this->db->fetchAllAssociative(<<<'SQL'
+            SELECT e.id, e.slug, m.id AS module_id, m.last_activity_at,
+                   (SELECT MAX(c.last_at) FROM module_contribution c WHERE c.module_id = m.id) AS commit_at
+            FROM editor e LEFT JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only
+                 AND (m.test_flag IS NULL OR m.test_flag = 'admin:real')
+            ORDER BY e.id
+            SQL);
+        $by = [];
+        foreach ($rows as $r) {
+            $by[$r['id']]['slug'] = $r['slug'];
+            $by[$r['id']]['modules'] ??= [];
+            $by[$r['id']]['dates'] ??= [];
+            if (null !== $r['module_id']) {
+                $by[$r['id']]['modules'][] = (int) $r['module_id'];
+                $by[$r['id']]['dates'][] = $r['last_activity_at'];
+                $by[$r['id']]['dates'][] = $r['commit_at'];
+            }
+        }
+        $reviews = [];
+        foreach ($this->db->fetchAllAssociative('SELECT editor_id, AVG(rating) AS avg, COUNT(*) AS n FROM review WHERE editor_id IS NOT NULL GROUP BY editor_id') as $r) {
+            $reviews[$r['editor_id']] = ['avg' => (float) $r['avg'], 'n' => (int) $r['n']];
+        }
+        $count = [];
+        $this->db->beginTransaction();
+        foreach ($by as $id => $e) {
+            $items = array_map(static fn (int $m) => ['c' => $modules[$m] ?? null, 'share' => 1.0], $e['modules']);
+            [$score, $n] = $this->average($items, 0);
+            if (null !== $score && isset($reviews[$id])) {
+                $rv = $reviews[$id];
+                $bayes = (3 * 3 + $rv['avg'] * $rv['n']) / (3 + $rv['n']);
+                $score = 0.7 * $score + 0.3 * (($bayes - 1) / 4 * 100);
+            }
+            [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
+            $count[$status] = ($count[$status] ?? 0) + 1;
+            $this->db->executeStatement(
+                'UPDATE editor SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?',
+                [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, $id],
+            );
+        }
+        $this->db->commit();
+
+        return $count;
+    }
+
+    private function people(array $modules, array $decisions, \DateTimeImmutable $now): array
+    {
+        $contrib = $this->db->fetchAllAssociative(<<<'SQL'
+            SELECT c.person_id, c.module_id, c.commits, c.last_at,
+                   SUM(c.commits) OVER (PARTITION BY c.module_id) AS total
+            FROM module_contribution c
+            SQL);
+        $byPerson = [];
+        foreach ($contrib as $r) {
+            $byPerson[$r['person_id']][] = $r;
+        }
+        $core = [];
+        foreach ($this->db->fetchAllAssociative(<<<'SQL'
+            SELECT author_login, COUNT(*) FILTER (WHERE kind = 'pr' AND state = 'merged') AS merged,
+                   MAX(GREATEST(created_at, COALESCE(closed_at, created_at))) AS last_at
+            FROM core_proposal WHERE author_login IS NOT NULL GROUP BY author_login
+            SQL) as $r) {
+            $core[mb_strtolower($r['author_login'])] = $r;
+        }
+        $count = [];
+        $this->db->beginTransaction();
+        foreach ($this->db->fetchAllAssociative('SELECT id, login, name_key FROM person') as $p) {
+            $items = [];
+            $dates = [];
+            foreach ($byPerson[$p['id']] ?? [] as $c) {
+                $items[] = ['c' => $modules[$c['module_id']] ?? null, 'share' => (int) $c['total'] > 0 ? (int) $c['commits'] / (int) $c['total'] : 1.0];
+                $dates[] = $c['last_at'];
+            }
+            $pr = null !== $p['login'] ? ($core[$p['login']] ?? null) : null;
+            $merged = (int) ($pr['merged'] ?? 0);
+            $dates[] = $pr['last_at'] ?? null;
+            [$score, $n] = $this->average($items, $merged);
+            $key = null !== $p['login'] ? 'login:'.$p['login'] : 'name:'.$p['name_key'];
+            [$status, $reason, $decided, $last] = $this->activity($dates, $decisions[$key] ?? null, $now, 'commits, contributions au cœur');
+            $count[$status] = ($count[$status] ?? 0) + 1;
+            $this->db->executeStatement(
+                'UPDATE person SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?',
+                [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, $p['id']],
+            );
+        }
+        $this->db->commit();
+
+        return $count;
+    }
+
+    /**
+     * @param list<array{c: ?array{value: float, weight: float, core: bool}, share: float}> $items
+     *
+     * @return array{?float, int} score (null = nothing to judge on), number of modules scored
+     */
+    private function average(array $items, int $mergedInCore): array
+    {
+        $sum = 0.0;
+        $weights = 0.0;
+        $n = 0;
+        $inCore = 0;
+        foreach ($items as $i) {
+            if (null === $i['c']) {
+                continue;
+            }
+            $w = $i['c']['weight'] * (0.3 + 0.7 * min(1.0, $i['share']));
+            $sum += $w * $i['c']['value'];
+            $weights += $w;
+            ++$n;
+            $inCore += $i['c']['core'] ? 1 : 0;
+        }
+        if (0 === $n && 0 === $mergedInCore) {
+            return [null, 0];
+        }
+        $score = (self::PRIOR_WEIGHT * self::PRIOR + $sum) / (self::PRIOR_WEIGHT + $weights);
+        $score += min(9, 3 * $inCore) + min(10, 4 * log10(1 + $mergedInCore));
+
+        return [max(0, min(100, $score)), $n];
+    }
+
+    /**
+     * @param list<?string> $dates
+     *
+     * @return array{string, string, bool, ?string} status, reason, decided, last activity (Y-m-d)
+     */
+    private function activity(array $dates, ?array $decision, \DateTimeImmutable $now, string $what): array
+    {
+        $dates = array_filter($dates, static fn ($d) => null !== $d && '' !== $d && substr($d, 0, 10) <= $now->format('Y-m-d'));
+        $last = [] === $dates ? null : substr(max($dates), 0, 10);
+        if (null !== $decision) {
+            return [$decision['value'], $decision['note'] ?? 'décision d\'un administrateur', true, $last];
+        }
+        $status = Activity::actor(null !== $last ? new \DateTimeImmutable($last) : null, $now);
+
+        return [$status, null !== $last ? sprintf('dernier signe de vie (%s) : %s', $what, $last) : 'aucune date connue', false, $last];
+    }
+}

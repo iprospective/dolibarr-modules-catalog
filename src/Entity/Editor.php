@@ -16,6 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: EditorRepository::class)]
 class Editor
 {
+    use ActorStatusTrait;
+
     public const ORIGIN_AUTO = 'auto';
     public const ORIGIN_LLM = 'llm';
     public const ORIGIN_HUMAN = 'human';
@@ -56,6 +58,10 @@ class Editor
     #[ORM\Column(type: Types::JSON)]
     private array $languages = [];
 
+    /** Official Dolibarr "Preferred Partner" (dolibarr.org/partners, app:collect:community). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $preferredPartner = false;
+
     /** @var array<string, string> field => origin */
     #[ORM\Column(type: Types::JSON)]
     private array $provenance = [];
@@ -82,6 +88,8 @@ class Editor
     public function getLanguages(): array { return $this->languages; }
     public function getProvenance(): array { return $this->provenance; }
     public function getUpdatedAt(): \DateTimeImmutable { return $this->updatedAt; }
+    public function isPreferredPartner(): bool { return $this->preferredPartner; }
+    public function setPreferredPartner(bool $v): static { $this->preferredPartner = $v; return $this; }
 
     public function origin(string $field): ?string
     {

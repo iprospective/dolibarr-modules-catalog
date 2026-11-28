@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sources de l'outil — {{ parent() }}{% endblock %}
+{% block page_tools %}{% include 'community/_tools.html.twig' %}{% endblock %}
+
+{% block body %}
+<h1>Sources de l'outil</h1>
+<p class="muted">Où le catalogue va chercher ses informations, ce qu'il en garde et comment. Seules des données publiques sont collectées, sans compte ni jeton (sauf GitHub, pour le débit) ; aucune adresse e-mail ni aucun téléphone n'est conservé.</p>
+{% for key, group in groups %}
+<h2 id="{{ key }}">{{ group.title }}</h2>
+<table class="sources-table">
+    <thead><tr><th>Source</th><th>Ce qu'on y prend</th><th>Comment</th><th class="num">Aujourd'hui</th></tr></thead>
+    <tbody>
+    {% for s in group.sources %}
+        <tr>
+            <td>{% if s.url %}<a href="{{ s.url }}" rel="noopener">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}
+                {% if s.forges ?? false %}<br><a href="{{ path('community_forges') }}">détail par forge</a><br>{% for f in forges %}<a class="tag" href="{{ f.url }}" rel="noopener">{{ f.name }}</a>{% if f.owner is defined %}<a class="small" href="{{ path('editor_show', {slug: f.owner.slug}) }}" title="Forge de cet éditeur">({{ f.owner.name }})</a> {% endif %}{% endfor %}{% endif %}</td>
+            <td>{{ s.what }}{% if s.not_kept ?? false %}<br><span class="muted small">Non conservé : {{ s.not_kept }}.</span>{% endif %}</td>
+            <td class="small"><code>{{ s.how }}</code></td>
+            <td class="num">{{ s.n is not null ? s.n|number_format(0, ',', ' ') : '' }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endfor %}
+{% endblock %}

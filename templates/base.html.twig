@@ -96,6 +96,12 @@
         input, select, button { font:inherit; padding:.35rem .55rem; border:1px solid var(--line); border-radius:4px; background:#fff; }
         button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
         .muted { color:var(--muted); }
+        .notice { padding:.5rem .8rem; border-left:4px solid var(--accent); background:#edf3fa; }
+        form.lifecycle-form label { margin-right:.6rem; }
+        .status { display:inline-block; font-size:.78em; padding:.05rem .5rem; border-radius:10px; border:1px solid; vertical-align:middle; white-space:nowrap; }
+        .status-ok { color:#2e6b45; border-color:#9cc9ad; background:#eef7f1; } .status-warn { color:var(--warn); border-color:#e2c08a; background:#fbf4e7; }
+        .status-bad { color:#a03a3a; border-color:#e0a9a9; background:#fbeeee; } .status-info { color:var(--accent); border-color:#a9c1dd; background:#edf3fa; }
+        .status-muted { color:var(--muted); border-color:var(--line); background:#f4f5f7; }
         .tag { display:inline-block; font-size:.78em; padding:.05rem .45rem; border-radius:3px; background:#e8eef6; color:var(--accent); margin:0 .2rem .2rem 0; }
         .tag.warn { background:#fbf0de; color:var(--warn); }
         a.tag { text-decoration:none; }
@@ -190,6 +196,7 @@
         <a href="{{ path('feature_classes') }}" class="{{ route starts with 'feature_' ? 'active' }}">Fonctionnalités</a>
         <a href="{{ path('who_worked_on') }}" class="{{ route == 'who_worked_on' ? 'active' }}">Qui a travaillé sur… ?</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
+        <a href="{{ path('community_partners') }}" class="{{ route starts with 'community_' ? 'active' }}">Communauté</a>
     </nav>
     <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary>Administration ▾</summary><div class="items"><a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a></div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> {{ app.user.displayName }} <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>
     <a class="logout-button" href="{{ path('app_logout') }}" title="Déconnexion" aria-label="Déconnexion"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></a></span>

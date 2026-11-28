@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Enum\DependencyType;
+use App\ListView\ArrayList;
+use App\ListView\Column;
 use App\Pagination\Pagination;
 use App\Repository\ModuleRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -63,27 +65,115 @@ final class ModuleController extends AbstractController
     }
 
     #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
-    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering): Response
+    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering, Request $request): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();
-
-        $outgoing = [];
-        foreach (DependencyType::cases() as $type) {
-            $deps = $module->getDependenciesOfType($type);
-            $outgoing[$type->value] = [
-                'label' => $type->label(),
-                'items' => $deps,
-            ];
-        }
         $known = $this->modules->indexByKeys(array_map(static fn ($d) => $d->getTargetKey(), $module->getDependencies()->toArray()));
+
+        // declared relations, both ways: one row per related module
+        $relations = [];
+        foreach ($module->getDependencies() as $d) {
+            $relations[] = ['relation' => $d->getType()->label(), 'type' => $d->getType()->value, 'key' => $d->getTargetKey(), 'module' => $known[$d->getTargetKey()] ?? null];
+        }
+        foreach ([[DependencyType::Depends, 'en dépend', 'dependent'], [DependencyType::ConflictWith, 'le déclare en conflit', 'conflicting']] as [$type, $label, $code]) {
+            foreach ($this->modules->findIncoming($key, $type) as $d) {
+                $relations[] = ['relation' => $label, 'type' => $code, 'key' => $d->getModule()->getModuleKey(), 'module' => $d->getModule()];
+            }
+        }
+        $relationTypes = [];
+        foreach (DependencyType::cases() as $t) {
+            $relationTypes[$t->value] = $t->label();
+        }
+        $relationTypes += ['dependent' => 'en dépend', 'conflicting' => 'le déclare en conflit'];
+        $sources = array_values(array_filter($module->getSources()->toArray(), fn ($s) => 'local' !== $s->getType()->value || $this->isGranted('ROLE_ADMIN')));
+        $lifecycles = array_map(static fn ($d) => $d[0], \App\Quality\Activity::MODULE);
+
+        $lists = [
+            'versions' => ArrayList::build($request, 'versions', $module->getReleases()->toArray(), [
+                'version' => static fn ($r) => $r->getVersion(),
+                'dolibarr' => static fn ($r) => $r->getDolibarrMin(),
+                'php' => static fn ($r) => $r->getPhpMin(),
+                'released' => static fn ($r) => $r->getReleasedAt()?->format('Y-m-d'),
+                'seen' => static fn ($r) => $r->getSeenAt()->format('Y-m-d'),
+            ], 'released', 'desc', 10) + ['columns' => [
+                new Column('version', 'Version', true, Column::text('version', 'version…')),
+                new Column('dolibarr', 'Dolibarr', true, Column::text('dolibarr', 'ex. 20')),
+                new Column('php', 'PHP min.', true),
+                new Column('released', 'Sortie', true, null, 'nowrap'),
+                new Column('seen', 'Vue le', true, null, 'nowrap'),
+            ]],
+            'relations' => ArrayList::build($request, 'relations', $relations, [
+                'relation' => static fn ($r) => [$r['type']],
+                'module' => static fn ($r) => ($r['module']?->getName() ?? '').' '.$r['key'],
+                'editor' => static fn ($r) => $r['module']?->getEditor()?->getName() ?? $r['module']?->getEditorName(),
+                'catalogued' => static fn ($r) => [null !== $r['module'] ? 'yes' : 'no'],
+                'score' => static fn ($r) => $r['module']?->getQualityScore(),
+                'lifecycle' => static fn ($r) => [$r['module']?->getLifecycle()],
+            ], 'relation') + ['columns' => [
+                new Column('relation', 'Relation', true, Column::select('relation', $relationTypes)),
+                new Column('module', 'Module', true, Column::text('module', 'module…')),
+                new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+                new Column('catalogued', 'Catalogué', false, Column::select('catalogued', ['yes' => 'oui', 'no' => 'non catalogué'])),
+                new Column('score', 'Score', true, null, 'num', true),
+                new Column('lifecycle', 'Cycle de vie', false, Column::select('lifecycle', $lifecycles), '', true),
+            ]],
+            'similar' => ArrayList::build($request, 'similar', $this->modules->similarTo($module), [
+                'module' => static fn ($s) => $s->getSimilar()->getName(),
+                'editor' => static fn ($s) => $s->getSimilar()->getEditor()?->getName() ?? $s->getSimilar()->getEditorName(),
+                'category' => static fn ($s) => $s->getSimilar()->getCategory(),
+                'score' => static fn ($s) => $s->getScore(),
+                'terms' => static fn ($s) => $s->getSharedTerms(),
+                'quality' => static fn ($s) => $s->getSimilar()->getQualityScore(),
+                'lifecycle' => static fn ($s) => [$s->getSimilar()->getLifecycle()],
+            ], 'score', 'desc', 10) + ['columns' => [
+                new Column('module', 'Module', true, Column::text('module', 'module…')),
+                new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+                new Column('category', 'Catégorie', true, Column::text('category', 'catégorie…')),
+                new Column('score', 'Similarité', true, null, 'num'),
+                new Column('terms', 'Termes communs'),
+                new Column('quality', 'Qualité', true, null, 'num', true),
+                new Column('lifecycle', 'Cycle de vie', false, Column::select('lifecycle', $lifecycles), '', true),
+            ]],
+            'features' => ArrayList::build($request, 'features', $module->getCoverages()->toArray(), [
+                'feature' => static fn ($c) => $c->getFeature()->getLabelFr().' '.$c->getFeature()->getRef(),
+                'degree' => static fn ($c) => [$c->getDegree()->value],
+                'origin' => static fn ($c) => [$c->getOrigin()->value],
+                'since' => static fn ($c) => $c->getSince(),
+                'domain' => static fn ($c) => $c->getFeature()->getDomain(),
+                'confidence' => static fn ($c) => $c->getConfidence(),
+            ], 'feature') + ['columns' => [
+                new Column('feature', 'Fonctionnalité', true, Column::text('feature', 'fonctionnalité…')),
+                new Column('degree', 'Degré', false, Column::select('degree', array_combine(array_map(static fn ($d) => $d->value, \App\Enum\CoverageDegree::cases()), array_map(static fn ($d) => $d->label(), \App\Enum\CoverageDegree::cases())))),
+                new Column('origin', 'Source', false, Column::select('origin', ['auto' => 'déclarée', 'llm' => 'classement auto', 'human' => 'humain'])),
+                new Column('since', 'Depuis', true),
+                new Column('domain', 'Domaine', true, Column::text('domain', 'domaine…'), '', true),
+                new Column('confidence', 'Confiance', true, null, 'num', true),
+            ]],
+            'sources' => ArrayList::build($request, 'sources', $sources, [
+                'source' => static fn ($s) => $s->getLabel(),
+                'type' => static fn ($s) => [$s->getType()->value],
+                'version' => static fn ($s) => $s->getPayload()['version'] ?? null,
+                'dolibarr' => static fn ($s) => $s->getPayload()['dolibarrMin'] ?? null,
+                'editor' => static fn ($s) => isset($s->getPayload()['editorName']) ? strip_tags((string) $s->getPayload()['editorName']) : null,
+                'stars' => static fn ($s) => (int) ($s->getPayload()['stars'] ?? 0),
+                'activity' => static fn ($s) => $s->getPayload()['pushed_at'] ?? null,
+                'fetched' => static fn ($s) => $s->getFetchedAt()->format('Y-m-d'),
+                'fork' => static fn ($s) => [$s->isFork() ? 'yes' : 'no'],
+            ], 'source') + ['columns' => [
+                new Column('source', 'Source', true, Column::select('type', ['dolistore' => 'Dolistore', 'github' => 'GitHub', 'forge' => 'Autres forges', 'marketplace' => 'Autres places', 'local' => 'Dépôts locaux'])),
+                new Column('version', 'Version', true, Column::text('version', 'version…')),
+                new Column('dolibarr', 'Dolibarr', true),
+                new Column('editor', 'Éditeur déclaré', true, Column::text('editor', 'éditeur…')),
+                new Column('stars', '★', true, null, 'num'),
+                new Column('activity', 'Activité', true, Column::select('fork', ['no' => 'dépôts propres', 'yes' => 'forks']), 'nowrap'),
+                new Column('link', 'Lien'),
+                new Column('fetched', 'Collecté le', true, null, 'nowrap'),
+            ]],
+        ];
 
         return $this->render('module/show.html.twig', [
             'module' => $module,
-            'outgoing' => $outgoing,
-            'known' => $known,
-            'dependents' => $this->modules->findIncoming($key, DependencyType::Depends),
-            'conflictsIncoming' => $this->modules->findIncoming($key, DependencyType::ConflictWith),
-            'similar' => $this->modules->similarTo($module),
+            'lists' => $lists,
             'quality' => $this->scorer->score($module),
             'numbering' => $numbering->describe($module),
             'replaces' => $this->modules->findBy(['replacedBy' => $module], ['name' => 'ASC']),

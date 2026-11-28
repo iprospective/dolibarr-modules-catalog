@@ -1,0 +1,5 @@
+{% block c_version %}{{ item.version }}{% endblock %}
+{% block c_dolibarr %}{{ item.dolibarrMin ?? '?' }}{% if item.dolibarrMax and item.dolibarrMax != item.dolibarrMin %} → {{ item.dolibarrMax }}{% endif %}{% endblock %}
+{% block c_php %}{{ item.phpMin ?? '—' }}{% endblock %}
+{% block c_released %}{{ item.releasedAt ? item.releasedAt|date('Y-m-d') : '—' }}{% endblock %}
+{% block c_seen %}{{ item.seenAt|date('Y-m-d') }}{% endblock %}

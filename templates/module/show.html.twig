@@ -18,7 +18,7 @@
 {% if module.lifecycle == 'replaced' %}<p class="notice">Ce module est remplacé{% if module.replacedBy %} par <a href="{{ path('module_show', {key: module.replacedBy.moduleKey}) }}">{{ module.replacedBy.name }}</a>{% if module.replacedBy.editor and module.replacedBy.editor != module.editor %} ({{ module.replacedBy.editor.name }}){% endif %}{% endif %} : préférez son successeur.</p>
 {% elseif module.lifecycle == 'core' %}<p class="notice">Ce module est intégré au cœur de Dolibarr : la fonction est disponible en standard.</p>{% endif %}
 {% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
-<p>{% include 'module/_sources.html.twig' with {sources: module.sources} %}</p>
+{% include 'module/_sources.html.twig' with {sources: module.sources} %}
 
 {% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
 

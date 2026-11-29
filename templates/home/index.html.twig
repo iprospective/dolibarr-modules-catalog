@@ -8,6 +8,13 @@
 <h1 class="home-title"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="64" height="64" title="Dolibarr® est une marque de l'association Dolibarr"><span class="title-end">Catalogue des modules Dolibarr</span></h1>
 <p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>
 
+{% if showcase.editors|length >= 4 %}
+<section class="logo-strip" aria-label="Principaux éditeurs">
+    <div class="logo-track">
+        {% for pass in 1..2 %}{% for e in showcase.editors %}<a href="{{ path('editor_show', {slug: e.slug}) }}" title="{{ e.name }} — {{ e.n }} module(s)"{{ pass == 2 ? ' aria-hidden="true" tabindex="-1"' }}><img src="{{ media_url(e.logo) }}" alt="{{ pass == 1 ? e.name }}" loading="lazy"></a>{% endfor %}{% endfor %}
+    </div>
+</section>
+{% endif %}
 <div class="kpi-groups">
     <section class="kpi-group"><h2>Catalogue</h2><div class="kpis">
         <a class="kpi k-catalog" href="{{ path('module_index') }}" data-bear="modules"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid|number_format(0, ',', ' ') }} payants · {{ figures.free|number_format(0, ',', ' ') }} gratuits{% if figures.price_unknown %} · {{ figures.price_unknown|number_format(0, ',', ' ') }} prix inconnu{% endif %}{% if figures.forks %} · {{ figures.forks|number_format(0, ',', ' ') }} forks suivis{% endif %}</small></a>
@@ -25,6 +32,11 @@
     </div></section>
 </div>
 
+{% if showcase.people %}
+<section class="avatar-wall" aria-label="Principaux contributeurs des modules">
+    {% for p in showcase.people %}<a href="{{ path('person_show', {id: p.id}) }}" title="{{ p.name }}{{ p.login ? ' (@' ~ p.login ~ ')' }} — {{ p.modules }} module(s), {{ p.commits }} commit(s)"><img src="{{ media_url(p.avatar) }}" alt="{{ p.name }}" loading="lazy"></a>{% endfor %}
+</section>
+{% endif %}
 <a class="cta" href="{{ path('who_worked_on') }}" data-bear="people">
     <div><strong>Qui a travaillé sur… ?</strong><span>Trouver les modules, PR et personnes autour de fonctionnalités choisies</span></div>
     <span class="arrow" aria-hidden="true">→</span>

@@ -47,6 +47,13 @@ class Editor
     #[ORM\Column(type: Types::JSON)]
     private array $githubOwners = [];
 
+    /** logo (RM3958, app:collect:media): a file of the media store, and where it was found */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $logo = null;
+
+    #[ORM\Column(length: 512, nullable: true)]
+    private ?string $logoSource = null;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $summary = null;
 
@@ -83,6 +90,9 @@ class Editor
     public function getWebsite(): ?string { return $this->website; }
     public function getCountry(): ?string { return $this->country; }
     public function getGithubOwners(): array { return $this->githubOwners; }
+    public function getLogo(): ?string { return $this->logo; }
+    public function getLogoSource(): ?string { return $this->logoSource; }
+    public function setLogo(?string $file, ?string $source): static { $this->logo = $file; $this->logoSource = $source; return $this; }
     public function getSummary(): ?string { return $this->summary; }
     public function getSpecialties(): array { return $this->specialties; }
     public function getLanguages(): array { return $this->languages; }

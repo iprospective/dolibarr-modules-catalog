@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'media/_macros.html.twig' as media %}
 
 {% block title %}{{ editor.name }} — {{ parent() }}{% endblock %}
 
@@ -7,7 +8,7 @@
 {% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#note">Note</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
 
 {% block body %}
-<h1>{{ editor.name }} {% if editor.preferredPartner %}<span class="status status-info" title="Partenaire officiel de l'association Dolibarr">Partenaire privilégié Dolibarr</span> {% endif %}{{ activity_badge(editor.activity, editor.activityReason) }}</h1>
+<h1 class="with-logo">{{ media.editor_logo(editor, 'lg') }}<span>{{ editor.name }}</span> {% if editor.preferredPartner %}<span class="status status-info" title="Partenaire officiel de l'association Dolibarr">Partenaire privilégié Dolibarr</span> {% endif %}{{ activity_badge(editor.activity, editor.activityReason) }}</h1>
 {% if editor.summary %}<p>{{ editor.summary }}{{ _self.origin(editor, 'summary') }}</p>{% endif %}
 
 <dl class="facts">

@@ -59,7 +59,7 @@ final class DocsExtension extends AbstractExtension
     }
 
     /** @return array{blob: string, raw: string} the URLs a relative link of the file is resolved against */
-    private static function bases(string $repo, string $commit, string $dir): array
+    public static function bases(string $repo, string $commit, string $dir): array
     {
         $dir = '.' === $dir || '' === $dir ? '' : trim($dir, '/').'/';
         $host = (string) parse_url($repo, PHP_URL_HOST);

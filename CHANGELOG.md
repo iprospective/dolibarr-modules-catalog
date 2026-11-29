@@ -5,6 +5,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- **RM3973** — Note des intervenants : nouvel élément « contributions au cœur de Dolibarr » (PR fusionnées, taux d'acceptation, tickets, récence ; sur 100, poids réglables), qui compte pour un tiers à la moitié de la note selon le volume, sans jamais faire baisser celle d'un auteur de modules ; c'est toute la note d'un intervenant sans module. Il remplace le petit bonus des PR fusionnées. Détail affiché sur la fiche, réglages dans Administration › Configuration › Qualité.
 - **RM3968** — Migration de données par lots : `app:data:export` écrit le lot de ce qui a changé dans le catalogue depuis le précédent (lignes repérées par leur clé naturelle — clé de module, slug, référence… — relations comprises : portables entre dev et prod), `app:data:apply` l'applique en une transaction, dans l'ordre, sans rien réécrire d'identique (rejouer ne change rien), registre `data_batch`. Les comptes, la configuration, les avis, les décisions, les chiffres privés et les jetons de la prod ne sont jamais dans un lot. Lot complet (`--full`) : un instantané qui aligne une base.
 
 ### Modifié

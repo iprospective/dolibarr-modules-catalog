@@ -49,6 +49,7 @@ final class AppSettings
         'per_page_default' => ['Lignes par page (par défaut)', 'choice', 50, 'Chaque visiteur peut en choisir un autre sous chaque liste.', [10, 25, 50, 100, 200, 500, 1000]],
         'sources_visible' => ['Sources affichées avant défilement', 'int', 6, 'Au-delà, la liste des sources d\'un module défile.', [1, 100]],
         'dolibear' => ['Dolibear animé sur le dashboard', 'bool', true, 'L\'ours à baguette magique (jamais affiché si le navigateur demande moins d\'animations).'],
+        'html_minify' => ['HTML minifié', 'bool', true, 'Pages envoyées sans blancs inutiles ni commentaires. À couper pour lire le code source d\'une page.'],
         'page_cache' => ['Cache des pages du menu', 'bool', true, 'Pages recalculées seulement quand leurs données changent. À couper pour un diagnostic.'],
         // Collectes
         'docs_workers' => ['Dépôts lus en parallèle', 'int', 6, 'app:collect:docs (sauf --workers).', [1, 32]],
@@ -73,7 +74,7 @@ final class AppSettings
         ], 'Appliqué au prochain calcul (app:quality:compute). Les statuts décidés par un administrateur ne changent pas.'],
         'affichage' => ['Affichage', [
             'Listes' => ['per_page_default', 'sources_visible'],
-            'Dashboard et cache' => ['dolibear', 'page_cache'],
+            'Dashboard, cache et HTML' => ['dolibear', 'page_cache', 'html_minify'],
         ], null],
         'collectes' => ['Collectes', [
             'README et changelog' => ['docs_workers', 'docs_recheck_hours'],

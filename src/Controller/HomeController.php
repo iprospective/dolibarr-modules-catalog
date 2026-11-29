@@ -6,6 +6,7 @@ use App\Account\Preferences;
 use App\Entity\User;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Routing\Attribute\Route;
@@ -103,7 +104,17 @@ final class HomeController extends AbstractController
             $panels[$key] = $cache->get('panel.v2.'.$key.'.'.$v, $queries[$key]);
         }
 
-        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'bear' => $this->bearWords($db, $cache, $stamps), 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+    }
+
+    /** The names the Dolibear pulls out of the blocks (loaded by assets/modules/dolibear.js, not in the page). */
+    #[Route('/dolibear.json', name: 'home_bear_words', methods: ['GET'])]
+    public function bear(Connection $db, #[Target('cache.dashboard')] CacheInterface $cache, \App\Cache\Stamps $stamps): JsonResponse
+    {
+        $response = new JsonResponse($this->bearWords($db, $cache, $stamps));
+        $response->setPublic()->setMaxAge(300); // a new draw every 5 minutes is plenty
+
+        return $response;
     }
 
     /**

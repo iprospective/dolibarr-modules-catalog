@@ -4,6 +4,11 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-29 — HTML minifié
+
+### Modifié
+- **RM3955** — HTML minifié à l'envoi (blancs et commentaires ; `pre`, `textarea`, `script` et `style` intacts ; réglage « HTML minifié » dans Affichage) ; les noms du Dolibear ne sont plus dans la page mais chargés à part (`/dolibear.json`) : dashboard de 32,8 à 22 Ko.
+
 ## 2026-11-29 — assets en modules
 
 ### Modifié

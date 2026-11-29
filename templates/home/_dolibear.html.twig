@@ -3,7 +3,7 @@
    the name of a module, an editor, a contributor… that crosses the screen (a link to its page). He
    keeps away from the mouse. Decoration only: aria-hidden, never in the way of a click
    (pointer-events: none), still when the reader asks for less motion. #}
-<div class="dolibear-roam" id="dolibear" aria-hidden="true" hidden>
+<div class="dolibear-roam" id="dolibear" aria-hidden="true" hidden data-words="{{ path('home_bear_words') }}">
 <svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
     <g class="torso">
         <ellipse class="leg leg-l" cx="44" cy="128" rx="12" ry="9" fill="#7a4e33"/>
@@ -31,5 +31,4 @@
     </g>
 </svg>
 </div>
-<script type="application/json" id="dolibear-words">{{ bear|json_encode|raw }}</script>
 

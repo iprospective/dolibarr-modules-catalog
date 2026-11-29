@@ -109,7 +109,9 @@ final class AccountAndDashboardTest extends DatabaseTestCase
         self::assertGreaterThanOrEqual(8, $crawler->filter('.grid2 > section p.more-links')->count(), 'every panel links to its full list');
         self::assertCount(1, $crawler->filter('header button.nav-toggle[aria-controls="main-nav"]'));
         self::assertCount(1, $crawler->filter('#dolibear[aria-hidden="true"]'));
-        $words = json_decode($crawler->filter('#dolibear-words')->text(), true);
+        self::assertSelectorNotExists('#dolibear-words', 'the names are not in the page');
+        $this->client->request('GET', $crawler->filter('#dolibear')->attr('data-words'));
+        $words = json_decode($this->client->getResponse()->getContent(), true);
         self::assertSame(['modules', 'editors', 'people', 'features', 'proposals'], array_keys($words));
         self::assertGreaterThan(0, $crawler->filter('[data-bear="modules"]')->count());
         // breadcrumb on the left, tools of the page on the right

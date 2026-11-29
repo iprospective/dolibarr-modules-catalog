@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-29 — version df395b66f668 (lots de données, compatibilité, note des intervenants)
+
 ### Corrigé
 - **RM3974** — Compatibilité Dolibarr sous-estimée : seul le minimum déclaré (`need_dolibarr_version`) était lu, d'où « jusqu'à 13 » pour des modules maintenus pour la 20. La version la plus récente est maintenant déduite aussi des branches du dépôt nommées d'après une version (« 20.0 », « v21 » : lues par `ls-remote`), des versions citées dans le README et le changelog, et à défaut d'autre indice de l'activité récente (présumé : version actuelle − 2). La source est affichée dans l'explication du critère.
 

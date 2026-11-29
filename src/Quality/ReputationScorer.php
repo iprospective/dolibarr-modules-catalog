@@ -135,9 +135,12 @@ final class ReputationScorer
             }
             [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
             $count[$status] = ($count[$status] ?? 0) + 1;
+            $values = [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last];
             $this->db->executeStatement(
-                'UPDATE editor SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?',
-                [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, $id],
+                // only what changed (RM3968): a computation that changes nothing writes nothing
+                'UPDATE editor SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?'
+                .' AND (quality_score, scored_modules, activity, activity_reason, activity_decided, last_activity_at) IS DISTINCT FROM (?::int, ?::int, ?, ?, ?::boolean, ?::timestamp)',
+                [...$values, $id, ...$values],
             );
         }
         $this->db->commit();
@@ -159,6 +162,9 @@ final class ReputationScorer
         $core = [];
         foreach ($this->db->fetchAllAssociative(<<<'SQL'
             SELECT author_login, COUNT(*) FILTER (WHERE kind = 'pr' AND state = 'merged') AS merged,
+                   COUNT(*) FILTER (WHERE kind = 'pr' AND state = 'closed_unmerged') AS unmerged,
+                   COUNT(*) FILTER (WHERE kind = 'pr' AND state = 'open') AS open,
+                   COUNT(*) FILTER (WHERE kind = 'issue') AS issues,
                    MAX(GREATEST(created_at, COALESCE(closed_at, created_at))) AS last_at
             FROM core_proposal WHERE author_login IS NOT NULL GROUP BY author_login
             SQL) as $r) {
@@ -173,21 +179,90 @@ final class ReputationScorer
                 $items[] = ['c' => $modules[$c['module_id']] ?? null, 'share' => (int) $c['total'] > 0 ? (int) $c['commits'] / (int) $c['total'] : 1.0];
                 $dates[] = $c['last_at'];
             }
-            $pr = null !== $p['login'] ? ($core[$p['login']] ?? null) : null;
-            $merged = (int) ($pr['merged'] ?? 0);
+            $pr = null !== $p['login'] ? ($core[mb_strtolower($p['login'])] ?? null) : null;
             $dates[] = $pr['last_at'] ?? null;
-            [$score, $n] = $this->average($items, $merged);
+            [$moduleScore, $n] = $this->average($items, 0);
+            $element = null !== $pr ? self::coreElement($pr, $now) : null;
+            $score = self::withCore($moduleScore, $element);
+            $coreValues = null !== $element ? [(int) round($element['value']), json_encode($element, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)] : [null, null];
             $key = null !== $p['login'] ? 'login:'.$p['login'] : 'name:'.$p['name_key'];
             [$status, $reason, $decided, $last] = $this->activity($dates, $decisions[$key] ?? null, $now, 'commits, contributions au cœur');
             $count[$status] = ($count[$status] ?? 0) + 1;
+            $values = [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, ...$coreValues];
             $this->db->executeStatement(
-                'UPDATE person SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?',
-                [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, $p['id']],
+                // only what changed (RM3968): a computation that changes nothing writes nothing
+                'UPDATE person SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ?, core_score = ?, core_detail = ? WHERE id = ?'
+                .' AND (quality_score, scored_modules, activity, activity_reason, activity_decided, last_activity_at, core_score, core_detail::jsonb) IS DISTINCT FROM (?::int, ?::int, ?, ?, ?::boolean, ?::timestamp, ?::int, ?::jsonb)',
+                [...$values, $p['id'], ...$values],
             );
         }
         $this->db->commit();
 
         return $count;
+    }
+
+    /**
+     * The element « contributions to the core of Dolibarr » of a contributor (RM3973), 0-100: the pull
+     * requests merged (logarithmic, full at core_full_merged), their acceptance rate (cautious with
+     * few), the issues opened, the recency; weights core_weight_* (brought back to 100). Null when
+     * there is too little to judge (no merged PR and fewer than 3 issues): it then does not count.
+     *
+     * @param array{merged: int|string, unmerged: int|string, open: int|string, issues: int|string, last_at: ?string} $c
+     *
+     * @return array{value: float, share: float, merged: int, unmerged: int, open: int, issues: int, last: ?string, points: array<string, float>}|null
+     */
+    public static function coreElement(array $c, ?\DateTimeImmutable $now = null): ?array
+    {
+        $now ??= new \DateTimeImmutable();
+        [$merged, $unmerged, $open, $issues] = [(int) $c['merged'], (int) $c['unmerged'], (int) $c['open'], (int) $c['issues']];
+        if (0 === $merged && $issues < 3) {
+            return null;
+        }
+        $full = max(2, (int) AppSettings::value('core_full_merged'));
+        $volume = min(1.0, log(1 + $merged) / log(1 + $full));
+        $w = [];
+        foreach (['merged', 'acceptance', 'issues', 'recency'] as $k) {
+            $w[$k] = max(0.0, (float) AppSettings::value('core_weight_'.$k));
+        }
+        $sum = array_sum($w) ?: 1.0;
+        $months = null !== ($c['last_at'] ?? null) ? Activity::months(new \DateTimeImmutable($c['last_at']), $now) : null;
+        $ratio = [
+            'merged' => $volume,
+            // bayesian: as if 2 PR out of 4 had been accepted
+            'acceptance' => $merged + $unmerged > 0 ? ($merged + 2) / ($merged + $unmerged + 4) : 0.0,
+            'issues' => min(1.0, log(1 + $issues) / log(51)),
+            'recency' => null === $months ? 0.0 : ($months < 12 ? 1.0 : ($months < 36 ? 0.5 : 0.0)),
+        ];
+        $points = [];
+        foreach ($ratio as $k => $r) {
+            $points[$k] = round($w[$k] / $sum * 100 * $r, 1);
+        }
+        $min = (int) AppSettings::value('core_share_min') / 100;
+        $max = max($min, (int) AppSettings::value('core_share_max') / 100);
+
+        return [
+            'value' => array_sum($points), 'share' => round($min + ($max - $min) * $volume, 3),
+            'merged' => $merged, 'unmerged' => $unmerged, 'open' => $open, 'issues' => $issues,
+            'last' => null !== ($c['last_at'] ?? null) ? substr((string) $c['last_at'], 0, 10) : null, 'points' => $points,
+        ];
+    }
+
+    /**
+     * The score of a contributor (RM3973): its modules, and its contributions to the core for their
+     * share (core_share_min to core_share_max, by their volume). Without module: the core alone;
+     * with modules, the core does not lower the score (core_never_lowers).
+     */
+    public static function withCore(?float $modules, ?array $core): ?float
+    {
+        if (null === $core) {
+            return $modules;
+        }
+        if (null === $modules) {
+            return $core['value'];
+        }
+        $mixed = (1 - $core['share']) * $modules + $core['share'] * $core['value'];
+
+        return AppSettings::value('core_never_lowers') ? max($modules, $mixed) : $mixed;
     }
 
     /** 1 module → 3 points, 5 → 7.8, 10 → 10.5, 30 and more → 15 (logarithmic: the first modules count most). */
@@ -224,7 +299,7 @@ final class ReputationScorer
         }
         $n = \count($items);
         if (0 === $n && 0 === $mergedInCore) {
-            return [null, 0];
+            return [null, 0]; // a contributor without module: the core alone (withCore())
         }
         $prior = (float) AppSettings::value('prior_weight');
         $score = ($prior * self::PRIOR + $sum) / ($prior + $weights);

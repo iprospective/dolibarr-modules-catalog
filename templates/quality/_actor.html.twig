@@ -4,7 +4,13 @@
     <small class="muted">sur {{ actor.scoredModules }} module(s){{ actor.scoredModules < 3 ? ' : confiance faible' }}{% if what == 'éditeur' %} — dont {{ volume_points(actor.scoredModules)|number_format(1, ',') }}/{{ volume_max() }} pour le nombre de modules{% endif %}</small>{% else %}<small class="muted">pas encore de module noté</small>{% endif %}
     {{ activity_badge(actor.activity, actor.activityReason) }}</h2>
 <p>Activité : <strong>{{ actor.activity ? activity_all()[actor.activity].label : 'pas encore calculée' }}</strong>{% if actor.activityReason %} — {{ actor.activityReason }}{% endif %}{% if actor.activityDecided %} <span class="muted">(décision d'un administrateur)</span>{% endif %}.</p>
-<p class="muted small">La note suit la qualité de ses modules, pondérée par leur popularité{{ what == 'intervenant' ? ' et par sa part des commits, avec un bonus pour ses contributions acceptées dans le cœur' : ' et complétée par les avis des membres ; le nombre de modules compte pour ' ~ volume_max() ~ ' points sur 100' }}. Un module intégré au cœur ou remplacé par un meilleur module n'est pas compté comme un abandon. <a href="{{ path('quality_help') }}#reputation">Comment elle est calculée</a>.</p>
+{% if what == 'intervenant' and actor.coreDetail %}{% set c = actor.coreDetail %}
+<p class="core-element">Contributions au cœur de Dolibarr : <span class="score {{ score_class(actor.coreScore) }}">{{ actor.coreScore }}<small>/100</small></span>
+    <span class="muted">— {{ c.merged }} PR fusionnée(s), {{ c.unmerged }} refusée(s), {{ c.open }} en cours, {{ c.issues }} ticket(s){% if c.last %}, dernière le {{ c.last|date('d/m/Y') }}{% endif %} ;
+    {{ (c.points.merged ?? 0)|number_format(0) }} pts de volume, {{ (c.points.acceptance ?? 0)|number_format(0) }} d'acceptation, {{ (c.points.issues ?? 0)|number_format(0) }} de tickets, {{ (c.points.recency ?? 0)|number_format(0) }} de récence.
+    {% if actor.scoredModules > 0 %}Compte pour {{ (c.share * 100)|number_format(0) }} % de la note{{ setting('core_never_lowers') ? ', sans jamais la faire baisser' }}.{% else %}Sans module noté : c'est toute sa note.{% endif %}</span></p>
+{% endif %}
+<p class="muted small">La note suit la qualité de ses modules, pondérée par leur popularité{{ what == 'intervenant' ? ' et par sa part des commits, et ses contributions au cœur de Dolibarr (PR et tickets) pour un tiers à la moitié' : ' et complétée par les avis des membres ; le nombre de modules compte pour ' ~ volume_max() ~ ' points sur 100' }}. Un module intégré au cœur ou remplacé par un meilleur module n'est pas compté comme un abandon. <a href="{{ path('quality_help') }}#reputation">Comment elle est calculée</a>.</p>
 {% if is_granted('ROLE_ADMIN') %}
 <form method="post" action="{{ action }}" class="admin lifecycle-form">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">

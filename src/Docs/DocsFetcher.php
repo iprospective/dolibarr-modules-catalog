@@ -19,12 +19,30 @@ final class DocsFetcher
 
     public function headCommit(string $url): ?string
     {
-        $out = $this->git(['ls-remote', $url, 'HEAD'], null, 60);
-        if (null === $out || !preg_match('/^([0-9a-f]{40})\s/', $out, $m)) {
+        return $this->refs($url)['head'] ?? null;
+    }
+
+    /**
+     * The commit of HEAD and the names of the branches (RM3974: a branch « 20.0 » tells the version of
+     * Dolibarr a module is maintained for), in one `ls-remote`: nothing downloaded.
+     *
+     * @return array{head: ?string, branches: list<string>}|null null when the repository cannot be read
+     */
+    public function refs(string $url): ?array
+    {
+        $out = $this->git(['ls-remote', $url, 'HEAD', 'refs/heads/*'], null, 60);
+        if (null === $out) {
             return null;
         }
+        $head = null;
+        $branches = [];
+        foreach (explode("\n", $out) as $line) {
+            if (preg_match('#^([0-9a-f]{40})\s+(HEAD|refs/heads/(.+))$#', trim($line), $m)) {
+                'HEAD' === $m[2] ? $head = $m[1] : $branches[] = $m[3];
+            }
+        }
 
-        return $m[1];
+        return ['head' => $head, 'branches' => $branches];
     }
 
     /**

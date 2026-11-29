@@ -40,6 +40,14 @@ final class AppSettings
         'volume_full' => ['Modules pour avoir tous ces points', 'int', 30, 'Progression logarithmique jusqu\'à ce nombre.', [2, 1000]],
         'editor_reviews_share' => ['Part des avis sur l\'éditeur (%)', 'int', 30, 'Quand l\'éditeur a reçu des avis, leur part dans sa note.', [0, 100]],
         'prior_weight' => ['Prudence (a priori)', 'float', 2.0, 'Poids d\'un a priori neutre (50) : un acteur avec peu de modules reste près de 50.', [0, 50]],
+        'core_share_min' => ['Part du cœur dans la note d\'un intervenant : min. (%)', 'int', 33, 'Contributions au cœur de Dolibarr (PR, tickets) : leur part dans la note pour un petit contributeur. Elles ne font jamais baisser la note d\'un auteur de modules.', [0, 100]],
+        'core_share_max' => ['Part du cœur : max. (%)', 'int', 50, 'Leur part pour un grand contributeur du cœur (progression logarithmique jusqu\'au seuil ci-dessous).', [0, 100]],
+        'core_never_lowers' => ['Le cœur ne fait jamais baisser la note', 'bool', true, 'Pour un auteur de modules : la part du cœur ne s\'applique que si elle fait monter sa note (contribuer au cœur n\'est jamais pénalisant).'],
+        'core_weight_merged' => ['Cœur : poids des PR fusionnées', 'int', 55, 'Dans l\'élément « contributions au cœur » (sur 100 avec les trois suivants, ramenés à 100).', [0, 100]],
+        'core_weight_acceptance' => ['Cœur : poids du taux d\'acceptation', 'int', 15, 'PR fusionnées / PR fermées (prudent quand il y en a peu).', [0, 100]],
+        'core_weight_issues' => ['Cœur : poids des tickets', 'int', 15, 'Tickets ouverts sur le dépôt Dolibarr (signalements, demandes).', [0, 100]],
+        'core_weight_recency' => ['Cœur : poids de la récence', 'int', 15, 'Contribution de moins d\'un an : tout ; moins de 3 ans : la moitié.', [0, 100]],
+        'core_full_merged' => ['PR fusionnées pour la part max.', 'int', 100, 'Nombre de PR acceptées dans le cœur pour atteindre la part max. et tous les points de volume.', [2, 10000]],
         // Cycle de vie et activité
         'module_active_months' => ['Module actif : activité de moins de (mois)', 'int', 12, 'Au-delà, « stable » s\'il reste compatible, sinon « en sommeil ».', [1, 120]],
         'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois)', 'int', 36, 'Sauf s\'il reste compatible avec la version actuelle de Dolibarr (stable).', [2, 240]],
@@ -66,7 +74,7 @@ final class AppSettings
         ], null],
         'qualite' => ['Qualité', [
             'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence'],
-            'Note des éditeurs et intervenants' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight'],
+            'Note des éditeurs et intervenants' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [
             'Modules' => ['module_active_months', 'module_abandoned_months'],

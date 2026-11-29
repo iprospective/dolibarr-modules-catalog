@@ -36,6 +36,14 @@ class Person
     #[ORM\Column(length: 255)]
     private string $nameKey;
 
+    /** Element « contributions to the core » of the score (RM3973, ReputationScorer::coreElement()), 0-100 */
+    #[ORM\Column(type: \Doctrine\DBAL\Types\Types::SMALLINT, nullable: true)]
+    private ?int $coreScore = null;
+
+    /** Its detail: share, counts, points of each part (null = too little to judge) */
+    #[ORM\Column(type: \Doctrine\DBAL\Types\Types::JSON, nullable: true)]
+    private ?array $coreDetail = null;
+
     public function __construct(string $name, ?string $login = null)
     {
         $this->setName($name);
@@ -52,6 +60,8 @@ class Person
     public function getId(): ?int { return $this->id; }
     public function getLogin(): ?string { return $this->login; }
     public function getAvatar(): ?string { return $this->avatar; }
+    public function getCoreScore(): ?int { return $this->coreScore; }
+    public function getCoreDetail(): ?array { return $this->coreDetail; }
     public function setAvatar(?string $file): static { $this->avatar = $file; return $this; }
     public function setLogin(?string $l): static { $this->login = null !== $l ? mb_strtolower($l) : null; return $this; }
     public function getName(): string { return $this->name; }

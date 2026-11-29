@@ -123,8 +123,9 @@ final class WhoController extends AbstractController
                 $contribs = $this->em->createQueryBuilder()->select('c', 'pe', 'm')->from(ModuleContribution::class, 'c')
                     ->join('c.person', 'pe')->join('c.module', 'm')->where('m.id IN (:m)')->setParameter('m', $moduleIds)->getQuery()->getResult();
                 foreach ($contribs as $c) {
-                    $pid = $c->getPerson()->getId();
-                    $row = $people[$pid] ?? ['person' => $c->getPerson(), 'commits' => 0, 'modules' => [], 'items' => [], 'covered' => []];
+                    $pe = $c->getPerson()->getPerson(); // the person, not the account (RM3976)
+                    $pid = $pe->getId();
+                    $row = $people[$pid] ?? ['person' => $pe, 'commits' => 0, 'modules' => [], 'items' => [], 'covered' => []];
                     $row['commits'] += $c->getCommits();
                     $row['modules'][$c->getModule()->getId()] = $c->getModule();
                     $row['covered'] += $modules[$c->getModule()->getId()]['covered'];
@@ -141,6 +142,7 @@ final class WhoController extends AbstractController
                 if (null === $p) {
                     continue;
                 }
+                $p = $p->getPerson();
                 $row = $people[$p->getId()] ?? ['person' => $p, 'commits' => 0, 'modules' => [], 'items' => [], 'covered' => []];
                 $row['items'][] = $r['item'];
                 $row['covered'] += $r['covered'];

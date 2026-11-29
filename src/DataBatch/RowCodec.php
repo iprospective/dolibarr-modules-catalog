@@ -41,7 +41,7 @@ final class RowCodec
     public const PROD_COMPUTED = [
         'module' => ['rating_avg', 'rating_count', 'quality_score', 'lifecycle', 'lifecycle_reason', 'lifecycle_decided', 'replaced_by_id'],
         'editor' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided'],
-        'person' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided', 'core_score', 'core_detail'],
+        'person' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided', 'core_score', 'core_detail', 'owner_id'],
     ];
 
     /** A value set by an administrator in prod (prefix), kept when a batch brings another one. */

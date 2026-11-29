@@ -44,6 +44,26 @@ class Person
     #[ORM\Column(type: \Doctrine\DBAL\Types\Types::JSON, nullable: true)]
     private ?array $coreDetail = null;
 
+    /**
+     * The person this account belongs to (RM3976): a person groups its accounts (GitHub, GitLab…, or
+     * a mere commit name); null = this row IS a person. Computed by PeopleLinker from the links GitHub
+     * makes (linkedLogin) and the decisions taken here (person_link): never in a batch.
+     */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Person $owner = null;
+
+    /**
+     * For a commit name: the GitHub account GitHub itself ties its commits to (by the address of the
+     * commits; never a likeness of names). Collected (app:people:link-github), travels in the batches.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $linkedLogin = null;
+
+    /** When GitHub was asked (null = not yet), and what it said: 'login', 'none' */
+    #[ORM\Column(type: \Doctrine\DBAL\Types\Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $linkedCheckedAt = null;
+
     public function __construct(string $name, ?string $login = null)
     {
         $this->setName($name);
@@ -58,6 +78,16 @@ class Person
     }
 
     public function getId(): ?int { return $this->id; }
+    public function getOwner(): ?Person { return $this->owner; }
+    /** The person (itself when it is not an account of another one). */
+    public function getPerson(): Person { return $this->owner ?? $this; }
+    public function getLinkedLogin(): ?string { return $this->linkedLogin; }
+    public function getLinkedCheckedAt(): ?\DateTimeImmutable { return $this->linkedCheckedAt; }
+    public function setLinked(?string $login, \DateTimeImmutable $at): static { $this->linkedLogin = null !== $login ? mb_strtolower($login) : null; $this->linkedCheckedAt = $at; return $this; }
+    /** The key of the account: what the decisions name (StatusDecision::personKey()). */
+    public function getAccountKey(): string { return null !== $this->login ? 'login:'.$this->login : 'name:'.$this->nameKey; }
+    /** Platform of the account: GitHub for a login (for now), a mere commit name otherwise. */
+    public function getPlatform(): string { return null !== $this->login ? 'github' : 'git'; }
     public function getLogin(): ?string { return $this->login; }
     public function getAvatar(): ?string { return $this->avatar; }
     public function getCoreScore(): ?int { return $this->coreScore; }

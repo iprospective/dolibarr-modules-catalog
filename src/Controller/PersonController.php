@@ -6,6 +6,7 @@ use App\ListView\ArrayList;
 use App\ListView\Column;
 use App\Quality\Activity;
 use App\Entity\CoreProposal;
+use App\Entity\Person;
 use App\Pagination\Pagination;
 use App\Pagination\TableState;
 use App\Repository\PersonRepository;
@@ -61,7 +62,13 @@ final class PersonController extends AbstractController
     public function show(int $id, EntityManagerInterface $em, Request $request): Response
     {
         $person = $this->people->find($id) ?? throw $this->createNotFoundException();
-        $items = null === $person->getLogin() ? [] : $em->getRepository(CoreProposal::class)->findBy(['authorLogin' => $person->getLogin()], ['createdAt' => 'DESC']);
+        if (null !== $person->getOwner()) {
+            // an account of another person (RM3976): the page of the person
+            return $this->redirectToRoute('person_show', ['id' => $person->getOwner()->getId()], Response::HTTP_MOVED_PERMANENTLY);
+        }
+        $accounts = $this->people->accounts($person);
+        $logins = array_values(array_filter(array_map(static fn (Person $a) => $a->getLogin(), $accounts)));
+        $items = [] === $logins ? [] : $em->getRepository(CoreProposal::class)->findBy(['authorLogin' => $logins], ['createdAt' => 'DESC']);
         $contributions = $this->people->contributions($person);
         $editors = [];
         foreach ($contributions as $c) {
@@ -103,6 +110,7 @@ final class PersonController extends AbstractController
             ]],
         ];
 
-        return $this->render('person/show.html.twig', ['person' => $person, 'lists' => $lists, 'editors' => $editors]);
+        return $this->render('person/show.html.twig', ['person' => $person, 'lists' => $lists, 'editors' => $editors, 'accounts' => $accounts,
+            'links' => $em->getRepository(\App\Entity\PersonLink::class)->findBy(['accountKey' => array_map(static fn (Person $a) => $a->getAccountKey(), $accounts)], ['createdAt' => 'DESC'])]);
     }
 }

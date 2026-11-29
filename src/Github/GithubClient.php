@@ -89,6 +89,27 @@ class GithubClient
         return $this->paginate('/repos/'.$fullName.'/forks', ['sort' => 'newest']);
     }
 
+    /**
+     * The GitHub account(s) GitHub itself ties the commits signed $name in $repository to (RM3976):
+     * GitHub links a commit to an account by its address — not by a likeness of names. Only the
+     * commits whose author name is exactly $name count.
+     *
+     * @return array<string, int> login => commits (empty: none tied to an account)
+     */
+    public function commitAccounts(string $repository, string $name): array
+    {
+        $data = $this->get('/search/commits', ['q' => sprintf('repo:%s author-name:"%s"', $repository, str_replace('"', '', $name)), 'per_page' => 30]);
+        $logins = [];
+        foreach ($data['items'] ?? [] as $item) {
+            $login = $item['author']['login'] ?? null;
+            if (null !== $login && 0 === strcasecmp(trim((string) ($item['commit']['author']['name'] ?? '')), trim($name)) && !preg_match('/\[bot\]/', $login)) {
+                $logins[mb_strtolower($login)] = ($logins[mb_strtolower($login)] ?? 0) + 1;
+            }
+        }
+
+        return $logins;
+    }
+
     public function hasToken(): bool
     {
         return null !== $this->token && '' !== $this->token;

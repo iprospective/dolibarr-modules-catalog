@@ -45,6 +45,7 @@ final class EditorController extends AbstractController
         $countries = $this->editors->countries();
         $columns = [
             new Column('name', 'Éditeur', true, Column::text('name', 'nom ou site…')),
+            new Column('logo', 'Logo', false, null, 'logo-cell'),
             new Column('partner', 'Partenaire', false, Column::select('partner', ['yes' => 'partenaires privilégiés', 'no' => 'non partenaires'])),
             new Column('website', 'Site', true, Column::select('website', ['yes' => 'connu', 'no' => 'inconnu'])),
             new Column('country', 'Pays', true, Column::select('country', array_combine($countries, $countries))),
@@ -85,6 +86,7 @@ final class EditorController extends AbstractController
                 'score' => static fn ($c) => $c['person']->getQualityScore(),
             ], 'commits', 'desc') + ['columns' => [
                 new Column('name', 'Personne', true, Column::text('name', 'nom…')),
+                new Column('avatar', 'Avatar', false, null, 'logo-cell'),
                 new Column('login', 'GitHub', true, Column::text('login', 'pseudo…')),
                 new Column('commits', 'Commits', true, null, 'num'),
                 new Column('modules', 'Modules', true, null, 'num'),

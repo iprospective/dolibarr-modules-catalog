@@ -58,6 +58,7 @@ final class ModuleList
             new Column('sources', 'Sources', false, Column::select('source', ['dolistore' => 'Dolistore', 'github' => 'GitHub', 'forge' => 'Autres forges (GitLab, Codeberg…)', 'marketplace' => 'Autres places', 'local' => 'Dépôts locaux', 'fork' => 'avec des forks', 'fork_only' => 'connus par un fork seulement'])),
             new Column('repos', 'Dépôts', true, null, 'num'),
             new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+            new Column('editor_logo', 'Logo éd.', false, null, 'logo-cell'),
             new Column('editor_score', 'Note éd.', true, null, 'num', title: 'Note de l\'éditeur sur 100'),
             new Column('category', 'Catégorie', true, Column::select('category', $categories)),
             new Column('price', 'Prix HT', true, Column::select('price', ['free' => 'gratuit', 'paid' => 'payant', 'unknown' => 'inconnu']), 'num'),

@@ -3,7 +3,7 @@
 {% block c_numero %}{{ item.numero ?? '—' }}{% endblock %}
 {% block c_sources %}{% include 'module/_sources.html.twig' with {sources: item.sources} %}{% endblock %}
 {% block c_repos %}{% set nf = item.forkCount %}{{ item.repositoryCount ?: '—' }}{% if nf %} <span class="muted" title="dont forks">({{ nf }} f.)</span>{% endif %}{% endblock %}
-{% block c_editor %}{% import 'media/_macros.html.twig' as media %}{% set m = item %}{% if m.editor %}<a class="with-logo" href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ media.editor_logo(m.editor, 'xs') }}<span>{{ m.editor.name }}</span></a>{% if m.editor.preferredPartner %} <span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}{% endblock %}
+{% block c_editor %}{% set m = item %}{% if m.editor %}<a href="{{ path('editor_show', {slug: m.editor.slug}) }}">{{ m.editor.name }}</a>{% if m.editor.preferredPartner %} <span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% elseif m.editorName %}{{ m.editorName|striptags }}{% else %}—{% endif %}{% endblock %}
 {% block c_editor_score %}{% set e = item.editor %}{% if e and e.qualityScore is not null %}<a class="score {{ score_class(e.qualityScore) }}" href="{{ path('editor_show', {slug: e.slug}) }}#note" title="Note de l'éditeur ({{ e.scoredModules }} module(s)) : voir le détail">{{ e.qualityScore }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_category %}{{ item.category ?? item.family ?? '—' }}{% endblock %}
 {% block c_price %}{{ item.priceEur is null ? '—' : (item.priceEur == 0 ? 'gratuit' : item.priceEur|number_format(2, ',', ' ') ~ ' €') }}{% endblock %}
@@ -21,3 +21,4 @@
 {% block c_partner %}{{ item.editor and item.editor.preferredPartner ? 'oui' : '' }}{% endblock %}
 {% block c_class %}<code>{{ item.className }}</code>{% endblock %}
 {% block c_seen %}{{ item.lastSeenAt|date('Y-m-d') }}{% endblock %}
+{% block c_editor_logo %}{% import 'media/_macros.html.twig' as media %}{% if item.editor %}<a href="{{ path('editor_show', {slug: item.editor.slug}) }}" tabindex="-1">{{ media.editor_logo(item.editor) }}</a>{% endif %}{% endblock %}

@@ -5,7 +5,7 @@
 
 {% block body %}
 <h1>Qui a travaillé sur… ?</h1>
-<p class="muted">Choisissez des fonctionnalités : la page liste les modules, PR et tickets du cœur qui les couvrent, et les éditeurs et intervenants à contacter. Une fonctionnalité choisie vaut pour toute sa classe d'équivalence.</p>
+<p class="muted">Choisissez des fonctionnalités : la page liste les modules, PR et tickets du cœur qui les couvrent, et les éditeurs et contributeurs à contacter. Une fonctionnalité choisie vaut pour toute sa classe d'équivalence.</p>
 
 <form method="get" class="filters">
     <label>Tout un domaine :
@@ -78,9 +78,9 @@
 <h2>Éditeurs ({{ lists.editors.pager.total }})</h2>
 {% include '_list.html.twig' with lists.editors|merge({id: 'who-editors', cells: 'who/cells/editors.html.twig', label: 'éditeur(s)', empty: 'Aucun éditeur'}) %}
 
-<h2>Intervenants ({{ lists.people.pager.total }})</h2>
+<h2>Contributeurs ({{ lists.people.pager.total }})</h2>
 <p class="muted">Committers des modules concernés et auteurs des PR / tickets du cœur liés. Données publiques (nom affiché, profil GitHub).</p>
-{% include '_list.html.twig' with lists.people|merge({id: 'who-people', cells: 'who/cells/people.html.twig', label: 'intervenant(s)', empty: 'Aucun intervenant connu'}) %}
+{% include '_list.html.twig' with lists.people|merge({id: 'who-people', cells: 'who/cells/people.html.twig', label: 'contributeur(s)', empty: 'Aucun contributeur connu'}) %}
 
 <h2>Modules ({{ lists.modules.pager.total }})</h2>
 {% include '_list.html.twig' with lists.modules|merge({id: 'who-modules', cells: 'who/cells/modules.html.twig', label: 'module(s)', empty: 'Aucun module'}) %}

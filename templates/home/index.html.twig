@@ -19,7 +19,7 @@
     <section class="kpi-group"><h2>Catalogue</h2><div class="kpis">
         <a class="kpi k-catalog" href="{{ path('module_index') }}" data-bear="modules"><strong>{{ figures.modules|number_format(0, ',', ' ') }}</strong><span>modules externes</span><small>{{ figures.paid|number_format(0, ',', ' ') }} payants · {{ figures.free|number_format(0, ',', ' ') }} gratuits{% if figures.price_unknown %} · {{ figures.price_unknown|number_format(0, ',', ' ') }} prix inconnu{% endif %}{% if figures.forks %} · {{ figures.forks|number_format(0, ',', ' ') }} forks suivis{% endif %}</small></a>
         <a class="kpi k-catalog" href="{{ path('editor_index') }}" data-bear="editors"><strong>{{ figures.editors|number_format(0, ',', ' ') }}</strong><span>éditeurs</span></a>
-        <a class="kpi k-catalog" href="{{ path('person_index') }}" data-bear="people"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>intervenants</span><small>{{ figures.module_authors|number_format(0, ',', ' ') }} publient des modules · contributeurs du cœur</small></a>
+        <a class="kpi k-catalog" href="{{ path('person_index') }}" data-bear="people"><strong>{{ figures.people|number_format(0, ',', ' ') }}</strong><span>contributeurs</span><small>{{ figures.module_authors|number_format(0, ',', ' ') }} publient des modules · contributeurs du cœur</small></a>
     </div></section>
     <section class="kpi-group"><h2>Fonctionnalités</h2><div class="kpis">
         <a class="kpi k-features" href="{{ path('feature_classes') }}" data-bear="features"><strong>{{ figures.features|number_format(0, ',', ' ') }}</strong><span>fonctionnalités</span><small>{{ figures.classes }} classes d'équivalence</small></a>
@@ -77,7 +77,7 @@
     <table><thead><tr><th>Éditeur</th><th class="num">Modules</th><th class="num">Note</th></tr></thead><tbody>
     {% for e in rows %}<tr><td><a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a></td><td class="num">{{ e.n }}</td><td class="num">{% if e.score is not null %}<a class="score {{ score_class(e.score) }}" href="{{ path('editor_show', {slug: e.slug}) }}#note" style="text-decoration:none">{{ e.score }}</a>{% else %}—{% endif %}</td></tr>{% endfor %}
     </tbody></table>
-    <p class="more-links"><a href="{{ path('editor_index', {sort: 'modules', dir: 'desc'}) }}">Tous les éditeurs</a><a href="{{ path('editor_index', {sort: 'score', dir: 'desc'}) }}">Par note</a><a href="{{ path('person_index') }}">Tous les intervenants</a></p>
+    <p class="more-links"><a href="{{ path('editor_index', {sort: 'modules', dir: 'desc'}) }}">Tous les éditeurs</a><a href="{{ path('editor_index', {sort: 'score', dir: 'desc'}) }}">Par note</a><a href="{{ path('person_index') }}">Tous les contributeurs</a></p>
     {% elseif key == 'recent' %}
     <table><thead><tr><th>Module</th><th>Éditeur</th><th>Sortie</th></tr></thead><tbody>
     {% for r in rows %}<tr><td><a href="{{ path('module_show', {key: r.module_key}) }}">{{ r.name }}</a></td><td>{{ r.editor ?? '—' }}</td><td>{{ r.released|date('Y-m-d') }}</td></tr>{% endfor %}

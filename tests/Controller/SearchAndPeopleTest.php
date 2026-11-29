@@ -118,7 +118,7 @@ final class SearchAndPeopleTest extends DatabaseTestCase
 
         // people
         $client->request('GET', '/people?f[role]=committer');
-        self::assertSelectorTextContains('.count', '1 intervenant(s)');
+        self::assertSelectorTextContains('.count', '1 contributeur(s)');
         $client->request('GET', '/people/'.$jdoe->getId());
         self::assertSelectorTextContains('body', 'NEW dark theme');
         self::assertSelectorExists('.list[data-list="person-contributions"]');

@@ -21,7 +21,7 @@ final class QualityResumCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $r = $this->recalculator->resum();
-        (new SymfonyStyle($input, $output))->success(sprintf('%d module(s), %d note(s) changée(s), en %s s ; éditeurs et intervenants recalculés.', $r['modules'], $r['changed'], $r['seconds']));
+        (new SymfonyStyle($input, $output))->success(sprintf('%d module(s), %d note(s) changée(s), en %s s ; éditeurs et contributeurs recalculés.', $r['modules'], $r['changed'], $r['seconds']));
 
         return Command::SUCCESS;
     }

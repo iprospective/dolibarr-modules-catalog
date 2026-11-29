@@ -53,13 +53,14 @@ bin/console app:collect:github           # recherche GitHub, comptes d'éditeurs
 bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (config/catalog/forges.yaml)
 bin/console app:collect:woocommerce      # boutiques d'éditeurs
 bin/console app:collect:docs --workers=8 # README et changelog : seuls les dépôts dont le commit a changé
+bin/console app:collect:media            # logos, avatars, captures d'écran (--no-dolistore : sans la galerie Dolistore, lente)
 bin/console app:collect:community        # partenaires, plages de numéros (wiki)
 bin/console app:collect:core-prs         # PR (et --kind=issue : tickets) du cœur
 bin/console app:collect:contributors     # intervenants : committers des modules, auteurs du cœur
 bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et intervenants
 ```
 
-Le magasin brut (`RAW_DIR`) garde les fichiers lus avec leur commit : `app:collect:docs --offline` retraite sans réseau. Les étapes confiées à des agents (classement, extraction et regroupement des fonctionnalités, domaines), les instantanés et la restauration sont décrits dans [`docs/DATA.md`](docs/DATA.md) ; les consignes données aux agents dans [`docs/agents/`](docs/agents/). Les données ne sont jamais dans git.
+Le magasin brut (`RAW_DIR`) garde les fichiers lus avec leur commit : `app:collect:docs --offline` retraite sans réseau. Les images (`RAW_DIR/media`) y sont gardées réencodées et nommées par leur contenu ; aucune n'est chargée chez un tiers par le navigateur des visiteurs. Les étapes confiées à des agents (classement, extraction et regroupement des fonctionnalités, domaines), les instantanés et la restauration sont décrits dans [`docs/DATA.md`](docs/DATA.md) ; les consignes données aux agents dans [`docs/agents/`](docs/agents/). Les données ne sont jamais dans git.
 
 ## Cache
 

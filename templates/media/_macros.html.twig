@@ -1,0 +1,3 @@
+{# Logos, avatars (RM3958): the image of the media store, else the initials in a circle. #}
+{% macro editor_logo(editor, size = 'sm') %}{% if editor.logo %}<img class="logo logo-{{ size }}" src="{{ media_url(editor.logo) }}" alt="" loading="lazy">{% else %}<span class="initials initials-{{ size }}" data-initials="{{ initials(editor.name) }}" aria-hidden="true"></span>{% endif %}{% endmacro %}
+{% macro person_avatar(person, size = 'sm') %}{% if person.avatar %}<img class="avatar-img avatar-{{ size }}" src="{{ media_url(person.avatar) }}" alt="" loading="lazy">{% else %}<span class="initials initials-{{ size }} round" data-initials="{{ initials(person.name) }}" aria-hidden="true"></span>{% endif %}{% endmacro %}

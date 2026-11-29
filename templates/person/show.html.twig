@@ -1,9 +1,10 @@
 {% extends 'base.html.twig' %}
+{% import 'media/_macros.html.twig' as media %}
 
 {% block title %}{{ person.name }} — {{ parent() }}{% endblock %}
 
 {% block body %}
-<h1>{{ person.name }} {{ activity_badge(person.activity, person.activityReason) }}</h1>
+<h1 class="with-avatar">{{ media.person_avatar(person, 'lg') }}<span>{{ person.name }}</span> {{ activity_badge(person.activity, person.activityReason) }}</h1>
 <dl class="facts">
     <dt>GitHub</dt><dd>{% if person.githubUrl %}<a href="{{ person.githubUrl }}" rel="noopener nofollow">{{ person.githubUrl }}</a>{% else %}inconnu (seul le nom affiché sur les commits est connu){% endif %}</dd>
     <dt>Éditeurs associés</dt><dd>{% for e in editors %}<a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</dd>

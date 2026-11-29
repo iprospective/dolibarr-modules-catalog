@@ -125,6 +125,10 @@ class Module
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $docs = null;
 
+    /** screenshots (RM3958): [{file, thumb, title, source}], from its README and its Dolistore page */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $screenshots = null;
+
     /** Average rating of the reviews (1-5) and their number, kept for the lists. */
     #[ORM\Column(nullable: true)]
     private ?float $ratingAvg = null;
@@ -254,6 +258,8 @@ class Module
     public function getReadme(): ?string { return $this->readme; }
     public function getChangelog(): ?string { return $this->changelog; }
     public function getDocs(): ?array { return $this->docs; }
+    public function getScreenshots(): array { return $this->screenshots ?? []; }
+    public function setScreenshots(?array $shots): static { $this->screenshots = $shots; return $this; } // [] = searched, none found
     public function setDocs(?string $readme, ?string $changelog, ?array $docs): static { $this->readme = $readme; $this->changelog = $changelog; $this->docs = $docs; return $this; }
     public function setLastActivityAt(?\DateTimeImmutable $d): static { $this->lastActivityAt = $d; return $this; }
 

@@ -1,4 +1,4 @@
-{% block c_name %}{% set e = item.editor %}<a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if e.aliases|length > 1 %} <span class="muted">({{ e.aliases|length }} graphies)</span>{% endif %}{% endblock %}
+{% block c_name %}{% import 'media/_macros.html.twig' as media %}{% set e = item.editor %}<a class="with-logo" href="{{ path('editor_show', {slug: e.slug}) }}">{{ media.editor_logo(e) }}<span>{{ e.name }}</span></a>{% if e.aliases|length > 1 %} <span class="muted">({{ e.aliases|length }} graphies)</span>{% endif %}{% endblock %}
 {% block c_partner %}{% if item.editor.preferredPartner %}<span class="status status-info" title="Partenaire privilégié Dolibarr">partenaire</span>{% endif %}{% endblock %}
 {% block c_website %}{% set e = item.editor %}{% if e.website %}<a href="{{ e.website }}" rel="noopener nofollow">{{ e.website|replace({'https://': '', 'http://': ''}) }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_country %}{{ item.editor.country ?? '—' }}{% endblock %}

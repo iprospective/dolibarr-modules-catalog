@@ -28,6 +28,7 @@ final class QualityComputeCommand extends Command
         private readonly QualityScorer $scorer,
         private readonly LifecycleResolver $lifecycle,
         private readonly ReputationScorer $reputation,
+        private readonly \App\Quality\ScoreStore $store,
     ) {
         parent::__construct();
     }
@@ -50,6 +51,7 @@ final class QualityComputeCommand extends Command
                 $status = $this->lifecycle->apply($module, $decision, $successor);
                 $lifecycles[$status] = ($lifecycles[$status] ?? 0) + 1;
                 $score = $this->scorer->refreshDetailed($module);
+                $this->store->save($module->getId(), $score['criteria'], $score['total']); // RM3975
                 $s = $score['total'];
                 ++$bands[match (true) { $s < 25 => '0-24', $s < 50 => '25-49', $s < 75 => '50-74', default => '75-100' }];
                 if (!$module->isTest() && !$module->isForkOnly()) {

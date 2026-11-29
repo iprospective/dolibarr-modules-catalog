@@ -1,0 +1,13 @@
+// Styles du catalogue (RM3955) : un module par sujet, compilé et minifié (symfonycasts/sass-bundle,
+// sensiolabs/minify-bundle). L'ordre compte : la base d'abord, les petits écrans en dernier.
+@use 'modules/base';
+@use 'modules/header';
+@use 'modules/page';
+@use 'modules/lists';
+@use 'modules/forms';
+@use 'modules/components';
+@use 'modules/quality';
+@use 'modules/dashboard';
+@use 'modules/docs';
+@use 'modules/dolibear';
+@use 'modules/responsive';

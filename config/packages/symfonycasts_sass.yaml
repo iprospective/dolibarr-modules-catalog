@@ -1,0 +1,10 @@
+# Styles (RM3955) : assets/styles/app.scss et ses modules (assets/styles/modules/_*.scss).
+# En dev : bin/console sass:build --watch ; en prod : compilés compressés par deploy.sh (sass:build puis asset-map:compile).
+symfonycasts_sass:
+    root_sass:
+        - '%kernel.project_dir%/assets/styles/app.scss'
+
+when@prod:
+    symfonycasts_sass:
+        sass_options:
+            style: compressed

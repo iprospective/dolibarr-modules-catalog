@@ -1,0 +1,16 @@
+# JS et CSS minifiés à la compilation des assets (asset-map:compile), RM3955.
+sensiolabs_minify:
+    asset_mapper:
+        ignore_paths:
+            - '*.min.js'
+            - '*.min.css'
+    minify:
+        download_binary: true
+
+when@dev:
+    sensiolabs_minify:
+        asset_mapper: false
+
+when@test:
+    sensiolabs_minify:
+        asset_mapper: false

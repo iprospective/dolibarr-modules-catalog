@@ -221,7 +221,8 @@ class QualityScorer
         }
         [$best, $source] = [$supported['major'], $supported['source']];
         $gap = $current - $best;
-        $points = match (true) { $gap <= 0 => 20, 1 === $gap => 15, 2 === $gap => 10, 3 === $gap => 5, default => 0 };
+        // on 20: minus compat_points_per_version (4 by default) per version behind the last stable one
+        $points = max(0, 20 - max(0, $gap) * (float) \App\Account\AppSettings::value('compat_points_per_version'));
         $from = 'déclaré' === $source ? '' : ' ('.$source.')';
 
         return $this->item('compatibilite', $points, $gap <= 0 ? sprintf('compatible avec Dolibarr %d%s (version actuelle : %d)', $best, $from, $current) : sprintf('jusqu\'à Dolibarr %d%s, la version actuelle est %d', $best, $from, $current));

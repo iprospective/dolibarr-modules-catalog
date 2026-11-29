@@ -33,6 +33,7 @@ final class AppSettings
         'weight_avis' => ['Avis des membres', 'int', 25, 'Notes et avis déposés dans l\'outil.', [0, 100]],
         'weight_editeur' => ['Éditeur', 'int', 10, 'Avis sur l\'éditeur, partenaire privilégié.', [0, 100]],
         'weight_transparence' => ['Transparence', 'int', 5, 'Licence libre, code public.', [0, 100]],
+        'compat_points_per_version' => ['Compatibilité : points perdus par version de retard', 'float', 4.0, 'Sur 20 : un module maintenu pour la dernière version stable a tout ; pour 2 versions de moins, 20 − 2 × 4 = 12.', [0, 20]],
         // Qualité : note des éditeurs et intervenants
         'rank_decay' => ['Décroissance par rang', 'float', 0.25, 'Le n-ième meilleur module pèse 1 / (1 + décroissance × n) : plus elle est forte, plus les meilleurs modules font la note.', [0, 5]],
         'obsolete_weight' => ['Poids d\'un module obsolète', 'float', 0.5, 'Abandonné, remplacé, intégré au cœur ou retiré : jugé sans entretien ni compatibilité, avec ce poids relatif.', [0, 1]],
@@ -73,7 +74,7 @@ final class AppSettings
             'Vérification et activation' => ['email_verification', 'verification_hours', 'admin_approval', 'notify_admins'],
         ], null],
         'qualite' => ['Qualité', [
-            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence'],
+            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'compat_points_per_version'],
             'Note des éditeurs et intervenants' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [

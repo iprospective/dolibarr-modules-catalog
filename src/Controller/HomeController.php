@@ -22,13 +22,14 @@ final class HomeController extends AbstractController
         $v = $stamps->key(\App\Cache\PageCacheSubscriber::ROUTES['home']);
         // the figures and panels change only with a collection: kept until a table they show changes (5 minutes at most)
         $one = static fn (string $sql) => (int) $db->fetchOne($sql);
-        $figures = $cache->get('figures.v3.'.$v, static fn () => [
+        $figures = $cache->get('figures.v4.'.$v, static fn () => [
             'modules' => $one('SELECT COUNT(*) FROM module WHERE NOT core AND NOT fork_only AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
             'forks' => $one("SELECT COUNT(*) FROM module_source WHERE type = 'github' AND (payload->>'fork')::boolean IS TRUE"),
             'core_modules' => $one('SELECT COUNT(*) FROM module WHERE core'),
             'editors' => $one('SELECT COUNT(DISTINCT editor_id) FROM module WHERE NOT core AND NOT fork_only AND editor_id IS NOT NULL AND (test_flag IS NULL OR test_flag = \'admin:real\')'),
-            'people' => $one('SELECT COUNT(*) FROM person'),
-            'module_authors' => $one('SELECT COUNT(DISTINCT person_id) FROM module_contribution'),
+            // people, not accounts (RM3976)
+            'people' => $one('SELECT COUNT(*) FROM person WHERE owner_id IS NULL'),
+            'module_authors' => $one('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN person p ON p.id = c.person_id'),
             // free = 0 € in a shop, or published only on public repositories (GitHub, local copies)
             'free' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND (m.price_eur = 0 OR (m.price_eur IS NULL AND NOT EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))))"),
             'price_unknown' => $one("SELECT COUNT(*) FROM module m WHERE NOT m.core AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') AND m.price_eur IS NULL AND EXISTS (SELECT 1 FROM module_source s WHERE s.module_id = m.id AND s.type IN ('dolistore', 'marketplace'))"),
@@ -107,7 +108,7 @@ final class HomeController extends AbstractController
         // logos of the main editors, avatars of the main contributors (RM3958)
         $showcase = $cache->get('showcase.'.$stamps->key(['editor', 'person', 'module', 'module_contribution']), static fn () => [
             'editors' => $db->fetchAllAssociative("SELECT e.slug, e.name, e.logo, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') WHERE e.logo IS NOT NULL GROUP BY e.id ORDER BY n DESC, e.name LIMIT 30"),
-            'people' => $db->fetchAllAssociative('SELECT p.id, p.name, p.login, p.avatar, COUNT(DISTINCT c.module_id) AS modules, SUM(c.commits) AS commits FROM person p JOIN module_contribution c ON c.person_id = p.id WHERE p.avatar IS NOT NULL GROUP BY p.id ORDER BY modules DESC, commits DESC LIMIT 90'),
+            'people' => $db->fetchAllAssociative('SELECT p.id, p.name, p.login, p.avatar, COUNT(DISTINCT c.module_id) AS modules, SUM(c.commits) AS commits FROM person p JOIN person a ON a.id = p.id OR a.owner_id = p.id JOIN module_contribution c ON c.person_id = a.id WHERE p.avatar IS NOT NULL AND p.owner_id IS NULL GROUP BY p.id ORDER BY modules DESC, commits DESC LIMIT 90'),
         ]);
         return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'showcase' => $showcase, 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
     }
@@ -150,7 +151,7 @@ final class HomeController extends AbstractController
         return [
             'modules' => array_map(static fn ($r) => [$r[0], $url('module_show', ['key' => $r[1]])], $pick("SELECT name, module_key FROM module WHERE $real AND name <> '' ORDER BY random() LIMIT 200")),
             'editors' => array_map(static fn ($r) => [$r[0], $url('editor_show', ['slug' => $r[1]])], $pick("SELECT e.name, e.slug FROM editor e WHERE EXISTS (SELECT 1 FROM module m WHERE m.editor_id = e.id AND $real) ORDER BY random() LIMIT 200")),
-            'people' => array_map(static fn ($r) => [$r[0], $url('person_show', ['id' => $r[1]])], $pick("SELECT COALESCE(NULLIF(name, ''), login), id FROM person WHERE COALESCE(NULLIF(name, ''), login) IS NOT NULL ORDER BY random() LIMIT 200")),
+            'people' => array_map(static fn ($r) => [$r[0], $url('person_show', ['id' => $r[1]])], $pick("SELECT COALESCE(NULLIF(name, ''), login), id FROM person WHERE owner_id IS NULL AND COALESCE(NULLIF(name, ''), login) IS NOT NULL ORDER BY random() LIMIT 200")),
             'features' => array_map(static fn ($r) => [$r[0], $url('feature_show', ['ref' => $r[1]])], $pick("SELECT label_fr, ref FROM feature WHERE origin <> 'grouped' AND label_fr <> '' ORDER BY random() LIMIT 200")),
             'proposals' => array_map(static fn ($r) => [$r[0], $url('core_proposal_show', ['number' => $r[1]])], $pick("SELECT title, number FROM core_proposal WHERE title <> '' ORDER BY random() LIMIT 200")),
         ];

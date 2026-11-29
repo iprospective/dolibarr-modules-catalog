@@ -235,6 +235,15 @@ final class RegistrationTest extends DatabaseTestCase
         self::assertSame(0, $settings->get('weight_avis'));
         self::assertSame(0.5, $settings->get('rank_decay'));
         self::assertTrue($settings->get('registration_open'), 'the checkbox of another tab is kept');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success + .flash-success, .flashes', 'Notes recalculées avec les nouveaux poids');
+        // RM3975: the two buttons of the recalculation
+        foreach (['sum' => 'Somme refaite', 'full' => 'Recalcul complet fait'] as $mode => $message) {
+            $this->client->request('POST', '/admin/notes/recalcul', ['_token' => $this->client->getCrawler()->filter('form.recalc input[name=_token]')->attr('value'), 'mode' => $mode], [], self::ORIGIN);
+            self::assertResponseRedirects('/admin/configuration?onglet=qualite');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('body', $message);
+        }
 
         $settings->load();
         try {

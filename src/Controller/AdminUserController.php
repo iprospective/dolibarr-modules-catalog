@@ -122,8 +122,31 @@ final class AdminUserController extends AbstractController
         return $back;
     }
 
+    /** RM3975: the scores again — a new sum of the stored elements, or a full computation. */
+    #[Route('/admin/notes/recalcul', name: 'admin_scores_recalculate', methods: ['POST'])]
+    public function recalculate(Request $request, \App\Quality\ScoreRecalculator $recalculator, \Symfony\Component\HttpKernel\KernelInterface $kernel): Response
+    {
+        if (!$this->isCsrfTokenValid('recalculate', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Formulaire expiré, recommence.');
+        } elseif ('full' === $request->request->getString('mode')) {
+            $start = microtime(true);
+            $app = new \Symfony\Bundle\FrameworkBundle\Console\Application($kernel);
+            $app->setAutoExit(false);
+            $out = new \Symfony\Component\Console\Output\BufferedOutput();
+            $code = $app->run(new \Symfony\Component\Console\Input\ArrayInput(['command' => 'app:quality:compute', '--no-ansi' => true]), $out);
+            0 === $code
+                ? $this->addFlash('success', sprintf('Recalcul complet fait en %.1f s : éléments, notes, cycles de vie et activités.', microtime(true) - $start))
+                : $this->addFlash('error', 'Le recalcul complet a échoué : '.mb_substr(trim($out->fetch()), -300));
+        } else {
+            $r = $recalculator->resum();
+            $this->addFlash('success', sprintf('Somme refaite : %d module(s), %d note(s) changée(s), en %s s.', $r['modules'], $r['changed'], $r['seconds']));
+        }
+
+        return $this->redirectToRoute('admin_settings', ['onglet' => 'qualite']);
+    }
+
     #[Route('/admin/configuration', name: 'admin_settings', methods: ['GET', 'POST'])]
-    public function settings(Request $request, AppSettings $settings): Response
+    public function settings(Request $request, AppSettings $settings, \App\Quality\ScoreRecalculator $recalculator): Response
     {
         $tab = $request->query->getString('onglet', 'comptes');
         if (!isset(AppSettings::TABS[$tab])) {
@@ -133,6 +156,12 @@ final class AdminUserController extends AbstractController
             if ($this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {
                 $changed = $settings->save($request->request->all('s'), $this->getUser() instanceof User ? $this->getUser() : null, AppSettings::tabSettings($tab));
                 $this->addFlash('success', [] === $changed ? 'Aucun changement.' : 'Configuration enregistrée : '.implode(', ', array_map(static fn ($n) => AppSettings::DEFINITIONS[$n][0], $changed)).'.');
+                // new weights: a new sum of the stored elements (RM3975)
+                if ([] !== array_filter($changed, static fn ($n) => str_starts_with($n, 'weight_'))) {
+                    $settings->load();
+                    $r = $recalculator->resum();
+                    $this->addFlash('success', sprintf('Notes recalculées avec les nouveaux poids : %d note(s) de module changée(s), en %s s.', $r['changed'], $r['seconds']));
+                }
             } else {
                 $this->addFlash('error', 'Formulaire expiré, recommence.');
             }

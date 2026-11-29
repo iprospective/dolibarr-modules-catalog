@@ -104,6 +104,49 @@ final class AdminModuleController extends AbstractController
         return $this->redirectToRoute('person_show', ['id' => $id]);
     }
 
+    /**
+     * RM3976: an administrator ties accounts as he sees fit — this person (and its accounts) becomes an
+     * account of another person, or an account leaves its person. Decisions kept (person_link), never
+     * deleted: undone.
+     */
+    #[Route('/admin/people/{id}/rattacher', name: 'admin_person_link', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function personLink(int $id, Request $request, \App\Quality\ScoreRecalculator $recalculator): Response
+    {
+        $repo = $this->em->getRepository(Person::class);
+        $person = $repo->find($id) ?? throw $this->createNotFoundException();
+        if (!$this->isCsrfTokenValid('person-link', $request->request->getString('_token'))) {
+            $this->addFlash('error', 'Formulaire expiré, recommence.');
+
+            return $this->redirectToRoute('person_show', ['id' => $id]);
+        }
+        $user = $this->getUser() instanceof \App\Entity\User ? $this->getUser() : null;
+        $note = trim($request->request->getString('note')) ?: null;
+        $back = $id;
+        if ('' !== ($accountId = $request->request->getString('detach'))) {
+            // an account leaves its person
+            $account = $repo->find((int) $accountId) ?? throw $this->createNotFoundException();
+            $this->em->persist(new \App\Entity\PersonLink($account->getAccountKey(), null, \App\Entity\PersonLink::ADMIN, $user, $note ?? 'détaché par un administrateur'));
+            $this->addFlash('success', sprintf('« %s » est détaché : c\'est de nouveau une personne à part.', $account->getLabel()));
+        } else {
+            // this person goes to another one, given by its GitHub login, its page or its number
+            $target = trim($request->request->getString('owner'));
+            $owner = preg_match('#(?:/people/)?(\d+)/?$#', $target, $m) ? $repo->find((int) $m[1]) : $repo->findOneBy(['login' => mb_strtolower(ltrim($target, '@'))]);
+            $owner = $owner?->getPerson();
+            if (null === $owner || $owner->getId() === $person->getId()) {
+                $this->addFlash('error', 'Personne introuvable : donne son login GitHub, l\'adresse de sa page ou son numéro.');
+
+                return $this->redirectToRoute('person_show', ['id' => $id]);
+            }
+            $this->em->persist(new \App\Entity\PersonLink($person->getAccountKey(), $owner->getAccountKey(), \App\Entity\PersonLink::ADMIN, $user, $note ?? 'rattaché par un administrateur'));
+            $this->addFlash('success', sprintf('« %s » et ses comptes sont rattachés à %s.', $person->getLabel(), $owner->getLabel()));
+            $back = $owner->getId();
+        }
+        $this->em->flush();
+        $recalculator->resum(); // the accounts to their person, then the scores of the people
+
+        return $this->redirectToRoute('person_show', ['id' => $back, '_fragment' => 'comptes']);
+    }
+
     private function actor(Editor|Person $actor, string $type, string $key, Request $request): void
     {
         if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {

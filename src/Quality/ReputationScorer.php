@@ -34,7 +34,7 @@ final class ReputationScorer
     public const OBSOLETE = [Activity::ABANDONED, Activity::REPLACED, Activity::CORE, Activity::WITHDRAWN];
     // the n-th best module weighs 1 / (1 + rank_decay × n) (setting): the best modules make the score
 
-    public function __construct(private readonly Connection $db)
+    public function __construct(private readonly Connection $db, private readonly \App\People\PeopleLinker $linker)
     {
     }
 
@@ -84,6 +84,7 @@ final class ReputationScorer
     public function run(array $modules, ?\DateTimeImmutable $now = null): array
     {
         $now ??= new \DateTimeImmutable();
+        $this->linker->run(); // each account to its person (RM3976), before the scores of the people
         $decisions = [];
         foreach ($this->db->fetchAllAssociative("SELECT target_type, target_key, value, note FROM status_decision WHERE field = 'activity'") as $d) {
             $decisions[$d['target_type']][$d['target_key']] = $d;
@@ -170,16 +171,43 @@ final class ReputationScorer
             SQL) as $r) {
             $core[mb_strtolower($r['author_login'])] = $r;
         }
+        // a person groups its accounts (RM3976): their commits and their core items count together
+        $groups = [];
+        $people = $this->db->fetchAllAssociative('SELECT id, login, name_key, owner_id FROM person');
+        foreach ($people as $p) {
+            $groups[(int) ($p['owner_id'] ?? $p['id'])][] = $p;
+        }
         $count = [];
         $this->db->beginTransaction();
-        foreach ($this->db->fetchAllAssociative('SELECT id, login, name_key FROM person') as $p) {
-            $items = [];
-            $dates = [];
-            foreach ($byPerson[$p['id']] ?? [] as $c) {
-                $items[] = ['c' => $modules[$c['module_id']] ?? null, 'share' => (int) $c['total'] > 0 ? (int) $c['commits'] / (int) $c['total'] : 1.0];
-                $dates[] = $c['last_at'];
+        foreach ($people as $p) {
+            if (null !== $p['owner_id']) {
+                // an account of another person: its figures are the person's
+                $this->db->executeStatement('UPDATE person SET quality_score = NULL, scored_modules = 0, core_score = NULL, core_detail = NULL WHERE id = ? AND (quality_score IS NOT NULL OR scored_modules <> 0 OR core_score IS NOT NULL)', [$p['id']]);
+                continue;
             }
-            $pr = null !== $p['login'] ? ($core[mb_strtolower($p['login'])] ?? null) : null;
+            $perModule = [];
+            $dates = [];
+            $pr = null;
+            foreach ($groups[(int) $p['id']] ?? [$p] as $account) {
+                foreach ($byPerson[$account['id']] ?? [] as $c) {
+                    $m = $perModule[$c['module_id']] ?? ['commits' => 0, 'total' => (int) $c['total']];
+                    $m['commits'] += (int) $c['commits'];
+                    $perModule[$c['module_id']] = $m;
+                    $dates[] = $c['last_at'];
+                }
+                $a = null !== $account['login'] ? ($core[mb_strtolower($account['login'])] ?? null) : null;
+                if (null !== $a) {
+                    $pr ??= ['merged' => 0, 'unmerged' => 0, 'open' => 0, 'issues' => 0, 'last_at' => null];
+                    foreach (['merged', 'unmerged', 'open', 'issues'] as $k) {
+                        $pr[$k] += (int) $a[$k];
+                    }
+                    $pr['last_at'] = max((string) $pr['last_at'], (string) $a['last_at']) ?: null;
+                }
+            }
+            $items = [];
+            foreach ($perModule as $moduleId => $m) {
+                $items[] = ['c' => $modules[$moduleId] ?? null, 'share' => $m['total'] > 0 ? min(1.0, $m['commits'] / $m['total']) : 1.0];
+            }
             $dates[] = $pr['last_at'] ?? null;
             [$moduleScore, $n] = $this->average($items, 0);
             $element = null !== $pr ? self::coreElement($pr, $now) : null;

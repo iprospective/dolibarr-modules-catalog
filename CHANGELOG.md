@@ -4,6 +4,10 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- **RM3976** — Personnes et comptes : une personne regroupe ses comptes (compte GitHub, simple nom de commit) ; ses commits, ses contributions au cœur et sa note comptent tous ses comptes, la fiche d'un compte rattaché renvoie vers la personne, les listes et le tableau de bord comptent des personnes. Un nom de commit est rattaché quand GitHub relie lui-même ses commits à un compte (`app:people:link-github`, jamais sur une ressemblance de noms) ; un administrateur rattache ou détache librement depuis la fiche (décisions gardées dans `person_link`, prioritaires, jamais écrasées par un lot).
+- **RM3975** — Éléments de score enregistrés séparément (`score_item` : critère, points, explication, signal connu ou non) ; la note d'un module est leur somme aux poids de la configuration. Un changement de poids dans Administration › Configuration › Qualité refait aussitôt la somme (sans rien relire), puis les notes des éditeurs et intervenants ; boutons « Refaire la somme » et « Recalcul complet », commande `app:quality:resum`. Historique hebdomadaire des notes (`score_history`). Calculés dans chaque base à partir de ses propres données : jamais dans un lot.
+
 ### Modifié
 - **RM3974** — Critère de compatibilité : 4 points de moins (sur 20) par version de retard sur la dernière version stable, réglable (Administration › Configuration › Qualité) — un module pour la 22 a 12/20, pour la 20 4/20 (avant : 5 points par version, 0 dès 4 versions).
 

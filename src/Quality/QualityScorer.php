@@ -54,7 +54,7 @@ class QualityScorer
         $known = \count(array_filter($criteria, static fn ($c) => $c['known']));
 
         return [
-            'total' => (int) round(array_sum(array_column($criteria, 'points'))),
+            'total' => self::sum(array_column($criteria, 'raw', 'key')), // the same sum as ScoreRecalculator (RM3975)
             'known' => $known,
             'confidence' => $known >= 5 ? 'bonne' : ($known >= 3 ? 'moyenne' : 'faible'),
             'criteria' => $criteria,
@@ -95,14 +95,32 @@ class QualityScorer
         return $sum > 0 ? array_map(static fn ($v) => $v * 100 / $sum, $w) : array_map(static fn ($c) => (float) $c[1], self::CRITERIA);
     }
 
+    /**
+     * The total of stored elements (RM3975) with the weights of the configuration.
+     *
+     * @param array<string, float> $raw criterion => points on its default scale
+     */
+    public static function sum(array $raw): int
+    {
+        $w = self::weights();
+        $total = 0.0;
+        foreach (self::CRITERIA as $key => [, $default]) {
+            $total += $default > 0 ? ($raw[$key] ?? 0) * $w[$key] / $default : 0;
+        }
+
+        return (int) round($total);
+    }
+
     /** $points on the default scale of the criterion (CRITERIA), brought to its configured weight. */
     private function item(string $key, float $points, string $why, bool $known = true): array
     {
         [$label, $default] = self::CRITERIA[$key];
         $max = self::weights()[$key];
-        $points = max(0, min($default, $points)) * ($default > 0 ? $max / $default : 0);
+        $raw = max(0, min($default, $points));
+        $points = $raw * ($default > 0 ? $max / $default : 0);
 
-        return ['key' => $key, 'label' => $label, 'points' => round($points, 1), 'max' => (int) round($max), 'why' => $why, 'known' => $known];
+        // raw: on the default scale, what is stored (RM3975) — the weights apply at the sum
+        return ['key' => $key, 'label' => $label, 'points' => round($points, 1), 'max' => (int) round($max), 'why' => $why, 'known' => $known, 'raw' => round($raw, 3)];
     }
 
     /**

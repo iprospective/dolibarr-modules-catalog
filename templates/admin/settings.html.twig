@@ -35,5 +35,16 @@
     </fieldset>
     {% endfor %}
     <button type="submit">Enregistrer l'onglet « {{ current[0] }} »</button>
+    {% if tab == 'qualite' %}<p class="muted help">Un changement de poids refait aussitôt la somme des éléments de score enregistrés ; un autre réglage de cet onglet change le calcul des éléments eux-mêmes : lancer le recalcul complet.</p>{% endif %}
 </form>
+{% if tab == 'qualite' %}
+<form method="post" action="{{ path('admin_scores_recalculate') }}" class="settings recalc">
+    <input type="hidden" name="_token" value="{{ csrf_token('recalculate') }}">
+    <fieldset><legend>Recalcul des notes</legend>
+        <p class="muted help">Les éléments de chaque note (entretien, compatibilité, popularité, avis, éditeur, transparence) sont enregistrés séparément : la note est leur somme, aux poids ci-dessus.</p>
+        <button name="mode" value="sum" class="light">Refaire la somme (quelques secondes)</button>
+        <button name="mode" value="full" class="light">Recalcul complet des éléments (une dizaine de secondes)</button>
+    </fieldset>
+</form>
+{% endif %}
 {% endblock %}

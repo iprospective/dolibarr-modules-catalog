@@ -4,6 +4,10 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- **RM3968** — Les collectes et les calculs n'écrivent plus que ce qui change : notes et activités des éditeurs et intervenants mises à jour seulement si elles bougent, dates de dernière activité inchangées gardées telles quelles, dates « vu le » / « lu le » des modules, versions et sources avancées une fois par semaine au plus, README réappliqués seulement s'ils ont changé. Un calcul des notes sans nouveauté passe de ~8 500 lignes réécrites à 0.
+- **RM3968** — Cache des pages : chaque requête SQL qui écrit au moins une ligne (ORM ou SQL direct) note sa table (middleware DBAL) ; seules ces tables invalident les pages, au lieu de toutes à la fin de chaque commande.
+
 ## 2026-11-29 — colonnes des logos
 
 ### Modifié

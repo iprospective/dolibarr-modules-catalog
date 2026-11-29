@@ -261,7 +261,7 @@ class Module
     public function getScreenshots(): array { return $this->screenshots ?? []; }
     public function setScreenshots(?array $shots): static { $this->screenshots = $shots; return $this; } // [] = searched, none found
     public function setDocs(?string $readme, ?string $changelog, ?array $docs): static { $this->readme = $readme; $this->changelog = $changelog; $this->docs = $docs; return $this; }
-    public function setLastActivityAt(?\DateTimeImmutable $d): static { $this->lastActivityAt = $d; return $this; }
+    public function setLastActivityAt(?\DateTimeImmutable $d): static { if ($d != $this->lastActivityAt) { $this->lastActivityAt = $d; } return $this; } // same date: same object, nothing for Doctrine to write
 
     public function setLifecycle(string $status, ?string $reason, bool $decided = false, ?Module $replacedBy = null): static
     {
@@ -286,7 +286,7 @@ class Module
     public function getRightsCount(): int { return $this->rightsCount; }
     public function setRightsCount(int $rightsCount): static { $this->rightsCount = $rightsCount; return $this; }
     public function getLastSeenAt(): \DateTimeImmutable { return $this->lastSeenAt; }
-    public function touch(): static { $this->lastSeenAt = new \DateTimeImmutable(); return $this; }
+    public function touch(): static { if (Seen::stale($this->lastSeenAt)) { $this->lastSeenAt = new \DateTimeImmutable(); } return $this; } // once a week at most (RM3968)
 
     /** Hook contexts declared in module_parts['hooks'] (both Dolibarr syntaxes). */
     public function getHookContexts(): array

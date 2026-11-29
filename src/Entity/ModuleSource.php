@@ -101,9 +101,14 @@ class ModuleSource
         });
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
         $changed = $hash !== $this->payloadHash;
-        $this->payload = $payload;
-        $this->payloadHash = $hash;
-        $this->fetchedAt = new \DateTimeImmutable();
+        if ($changed) {
+            $this->payload = $payload;
+            $this->payloadHash = $hash;
+        }
+        // unchanged (RM3968): nothing written, except the date of the last reading once a week
+        if ($changed || \App\Entity\Seen::stale($this->fetchedAt)) {
+            $this->fetchedAt = new \DateTimeImmutable();
+        }
 
         return $changed;
     }

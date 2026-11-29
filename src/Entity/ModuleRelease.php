@@ -55,5 +55,5 @@ class ModuleRelease
     public function getReleasedAt(): ?\DateTimeImmutable { return $this->releasedAt; }
     public function setReleasedAt(?\DateTimeImmutable $d): static { $this->releasedAt = $d; return $this; }
     public function getSeenAt(): \DateTimeImmutable { return $this->seenAt; }
-    public function touch(): static { $this->seenAt = new \DateTimeImmutable(); return $this; }
+    public function touch(): static { if (Seen::stale($this->seenAt)) { $this->seenAt = new \DateTimeImmutable(); } return $this; } // once a week at most (RM3968)
 }

@@ -135,9 +135,12 @@ final class ReputationScorer
             }
             [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
             $count[$status] = ($count[$status] ?? 0) + 1;
+            $values = [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last];
             $this->db->executeStatement(
-                'UPDATE editor SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?',
-                [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, $id],
+                // only what changed (RM3968): a computation that changes nothing writes nothing
+                'UPDATE editor SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?'
+                .' AND (quality_score, scored_modules, activity, activity_reason, activity_decided, last_activity_at) IS DISTINCT FROM (?::int, ?::int, ?, ?, ?::boolean, ?::timestamp)',
+                [...$values, $id, ...$values],
             );
         }
         $this->db->commit();
@@ -180,9 +183,12 @@ final class ReputationScorer
             $key = null !== $p['login'] ? 'login:'.$p['login'] : 'name:'.$p['name_key'];
             [$status, $reason, $decided, $last] = $this->activity($dates, $decisions[$key] ?? null, $now, 'commits, contributions au cœur');
             $count[$status] = ($count[$status] ?? 0) + 1;
+            $values = [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last];
             $this->db->executeStatement(
-                'UPDATE person SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?',
-                [null !== $score ? (int) round($score) : null, $n, $status, $reason, $decided ? 'true' : 'false', $last, $p['id']],
+                // only what changed (RM3968): a computation that changes nothing writes nothing
+                'UPDATE person SET quality_score = ?, scored_modules = ?, activity = ?, activity_reason = ?, activity_decided = ?, last_activity_at = ? WHERE id = ?'
+                .' AND (quality_score, scored_modules, activity, activity_reason, activity_decided, last_activity_at) IS DISTINCT FROM (?::int, ?::int, ?, ?, ?::boolean, ?::timestamp)',
+                [...$values, $p['id'], ...$values],
             );
         }
         $this->db->commit();

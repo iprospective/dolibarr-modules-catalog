@@ -66,10 +66,14 @@ final class DocsApplier
                     continue;
                 }
                 $read = fn (?string $p) => null === $p ? null : self::clean((string) $this->store->read($url, $p));
-                $module->setDocs($read($readme), $read($changelog), [
-                    'repo' => $url, 'commit' => $meta['commit'] ?? null, 'root' => $root,
-                    'readme_path' => $readme, 'changelog_path' => $changelog, 'fetched_at' => $meta['fetched_at'] ?? null,
-                ]);
+                $docs = ['repo' => $url, 'commit' => $meta['commit'] ?? null, 'root' => $root, 'readme_path' => $readme, 'changelog_path' => $changelog];
+                $old = $module->getDocs();
+                $same = null !== $old && array_intersect_key($old, $docs) == $docs;
+                // same files of the same commit (RM3968): nothing written, the date of the check once a week
+                if ($same && !\App\Entity\Seen::stale(isset($old['fetched_at']) ? new \DateTimeImmutable($old['fetched_at']) : null)) {
+                    return true;
+                }
+                $module->setDocs($same ? $module->getReadme() : $read($readme), $same ? $module->getChangelog() : $read($changelog), $docs + ['fetched_at' => $meta['fetched_at'] ?? null]);
 
                 return true;
             }

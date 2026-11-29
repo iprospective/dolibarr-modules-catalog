@@ -66,7 +66,9 @@ final class DocsApplier
                     continue;
                 }
                 $read = fn (?string $p) => null === $p ? null : self::clean((string) $this->store->read($url, $p));
-                $docs = ['repo' => $url, 'commit' => $meta['commit'] ?? null, 'root' => $root, 'readme_path' => $readme, 'changelog_path' => $changelog];
+                $docs = ['repo' => $url, 'commit' => $meta['commit'] ?? null, 'root' => $root, 'readme_path' => $readme, 'changelog_path' => $changelog,
+                    // the branches named after a version of Dolibarr (RM3974): what it is maintained for
+                    'version_branches' => array_values(array_filter($meta['branches'] ?? [], static fn ($b) => null !== \App\Quality\Compatibility::branchMajor($b))), ];
                 $old = $module->getDocs();
                 $same = null !== $old && array_intersect_key($old, $docs) == $docs;
                 // same files of the same commit (RM3968): nothing written, the date of the check once a week

@@ -78,12 +78,15 @@ final class RawStore
         $fs->rename($tmp, $dir);
     }
 
-    /** Marks a repository as checked now (same commit: nothing else changes). */
-    public function touch(string $url): void
+    /** Marks a repository as checked now (same commit: nothing else changes but its branches). */
+    public function touch(string $url, ?array $branches = null): void
     {
         $meta = $this->meta($url);
         if (null !== $meta) {
             $meta['fetched_at'] = date(DATE_ATOM);
+            if (null !== $branches) {
+                $meta['branches'] = array_values($branches);
+            }
             file_put_contents($this->repoDir($url).'/meta.json', json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         }
     }

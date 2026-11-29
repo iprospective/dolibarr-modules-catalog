@@ -135,17 +135,16 @@ final class CollectDocsCommand extends Command
         foreach ($repos as $url => $info) {
             $io?->progressAdvance();
             $meta = $this->store->meta($url);
-            if (null !== $meta && !$force && $olderThan > 0 && time() - strtotime($meta['fetched_at']) < $olderThan) {
+            // branches not read yet (RM3974): checked again, whatever the date
+            if (null !== $meta && isset($meta['branches']) && !$force && $olderThan > 0 && time() - strtotime($meta['fetched_at']) < $olderThan) {
                 ++$stats['recent'];
                 continue;
             }
-            if (null !== $meta && !$force) {
-                $head = $this->fetcher->headCommit($url);
-                if (null !== $head && $head === $meta['commit']) {
-                    $this->store->touch($url);
-                    ++$stats['same'];
-                    continue;
-                }
+            $refs = $this->fetcher->refs($url);
+            if (null !== $meta && !$force && null !== ($refs['head'] ?? null) && $refs['head'] === $meta['commit']) {
+                $this->store->touch($url, $refs['branches']);
+                ++$stats['same'];
+                continue;
             }
             $result = $this->fetcher->fetch($url, $info['roots']);
             if (null === $result) {
@@ -153,6 +152,7 @@ final class CollectDocsCommand extends Command
                 continue;
             }
             $this->store->save($url, $result['commit'], $result['files']);
+            $this->store->touch($url, $refs['branches'] ?? []);
             ++$stats['read'];
             $stats['files'] += \count($result['files']);
         }

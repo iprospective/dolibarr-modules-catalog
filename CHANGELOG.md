@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Corrigé
+- **RM3974** — Compatibilité Dolibarr sous-estimée : seul le minimum déclaré (`need_dolibarr_version`) était lu, d'où « jusqu'à 13 » pour des modules maintenus pour la 20. La version la plus récente est maintenant déduite aussi des branches du dépôt nommées d'après une version (« 20.0 », « v21 » : lues par `ls-remote`), des versions citées dans le README et le changelog, et à défaut d'autre indice de l'activité récente (présumé : version actuelle − 2). La source est affichée dans l'explication du critère.
+
 ### Ajouté
 - **RM3973** — Note des intervenants : nouvel élément « contributions au cœur de Dolibarr » (PR fusionnées, taux d'acceptation, tickets, récence ; sur 100, poids réglables), qui compte pour un tiers à la moitié de la note selon le volume, sans jamais faire baisser celle d'un auteur de modules ; c'est toute la note d'un intervenant sans module. Il remplace le petit bonus des PR fusionnées. Détail affiché sur la fiche, réglages dans Administration › Configuration › Qualité.
 - **RM3968** — Migration de données par lots : `app:data:export` écrit le lot de ce qui a changé dans le catalogue depuis le précédent (lignes repérées par leur clé naturelle — clé de module, slug, référence… — relations comprises : portables entre dev et prod), `app:data:apply` l'applique en une transaction, dans l'ordre, sans rien réécrire d'identique (rejouer ne change rien), registre `data_batch`. Les comptes, la configuration, les avis, les décisions, les chiffres privés et les jetons de la prod ne sont jamais dans un lot. Lot complet (`--full`) : un instantané qui aligne une base.

@@ -172,15 +172,40 @@ class QualityScorer
     /** The most recent major version of Dolibarr a module declares it supports (null = not declared). */
     public function bestSupported(Module $module): ?int
     {
+        return $this->supported($module)['major'] ?? null;
+    }
+
+    /**
+     * The most recent version of Dolibarr the module is known to support, and where it comes from:
+     * a declared maximum; else the best of the declared minimum + 2, the branches of its repository,
+     * its README and changelog (RM3974); failing those, its recent activity.
+     *
+     * @return array{major: int, source: string}|null
+     */
+    public function supported(Module $module): ?array
+    {
+        $current = $this->currentMajor();
         $best = null;
+        $consider = static function (?array $c) use (&$best): void {
+            if (null !== $c && (null === $best || $c['major'] > $best['major'])) {
+                $best = $c;
+            }
+        };
         foreach ($module->getReleases() as $r) {
             $max = self::major($r->getDolibarrMax());
             $min = self::major($r->getDolibarrMin());
             // no declared maximum: assume the 2 next major versions from the declared minimum
-            $supported = $max ?? (null !== $min ? $min + 2 : null);
-            if (null !== $supported) {
-                $best = max($best ?? 0, $supported);
-            }
+            $consider(null !== $max ? ['major' => $max, 'source' => 'déclaré'] : (null !== $min ? ['major' => $min + 2, 'source' => sprintf('minimum déclaré %d, + 2 versions', $min)] : null));
+        }
+        $docs = $module->getDocs() ?? [];
+        $consider(Compatibility::fromBranches($docs['version_branches'] ?? [], $current));
+        $consider(Compatibility::fromText($module->getReadme(), 'README', $current));
+        $consider(Compatibility::fromText($module->getChangelog(), 'changelog', $current));
+        $last = $module->getLastActivityAt();
+        // presumed only without a better clue than the declared minimum
+        $weak = null === $best || str_starts_with($best['source'], 'minimum déclaré');
+        if ($weak && null !== $last && Activity::months($last, new \DateTimeImmutable()) < 12 && (null === $best || $best['major'] < $current - 2)) {
+            $best = ['major' => $current - 2, 'source' => sprintf('présumé : activité récente (%s)', $last->format('m/Y'))];
         }
 
         return $best;
@@ -190,14 +215,16 @@ class QualityScorer
     private function compatibility(Module $module): array
     {
         $current = $this->currentMajor();
-        $best = $this->bestSupported($module);
-        if (null === $best) {
+        $supported = $this->supported($module);
+        if (null === $supported) {
             return $this->item('compatibilite', 8, 'compatibilité non déclarée', false);
         }
+        [$best, $source] = [$supported['major'], $supported['source']];
         $gap = $current - $best;
         $points = match (true) { $gap <= 0 => 20, 1 === $gap => 15, 2 === $gap => 10, 3 === $gap => 5, default => 0 };
+        $from = 'déclaré' === $source ? '' : ' ('.$source.')';
 
-        return $this->item('compatibilite', $points, $gap <= 0 ? sprintf('déclaré compatible avec Dolibarr %d (version actuelle : %d)', $best, $current) : sprintf('déclaré jusqu\'à Dolibarr %d, la version actuelle est %d', $best, $current));
+        return $this->item('compatibilite', $points, $gap <= 0 ? sprintf('compatible avec Dolibarr %d%s (version actuelle : %d)', $best, $from, $current) : sprintf('jusqu\'à Dolibarr %d%s, la version actuelle est %d', $best, $from, $current));
     }
 
     /** Stars of its own repositories, copies and forks, and the private figures of the editor. */

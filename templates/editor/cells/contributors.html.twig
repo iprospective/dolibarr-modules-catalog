@@ -1,4 +1,4 @@
-{% block c_name %}<a href="{{ path('person_show', {id: item.person.id}) }}">{{ item.person.name }}</a>{% endblock %}
+{% block c_name %}{% import 'media/_macros.html.twig' as media %}<a class="with-avatar" href="{{ path('person_show', {id: item.person.id}) }}">{{ media.person_avatar(item.person) }}<span>{{ item.person.name }}</span></a>{% endblock %}
 {% block c_login %}{% if item.person.githubUrl %}<a href="{{ item.person.githubUrl }}" rel="noopener nofollow">@{{ item.person.login }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_commits %}{{ item.commits }}{% endblock %}
 {% block c_modules %}{{ item.modules }}{% endblock %}

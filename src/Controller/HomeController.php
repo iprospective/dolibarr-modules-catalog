@@ -104,7 +104,12 @@ final class HomeController extends AbstractController
             $panels[$key] = $cache->get('panel.v2.'.$key.'.'.$v, $queries[$key]);
         }
 
-        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
+        // logos of the main editors, avatars of the main contributors (RM3958)
+        $showcase = $cache->get('showcase.'.$stamps->key(['editor', 'person', 'module', 'module_contribution']), static fn () => [
+            'editors' => $db->fetchAllAssociative("SELECT e.slug, e.name, e.logo, COUNT(m.id) AS n FROM editor e JOIN module m ON m.editor_id = e.id AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = 'admin:real') WHERE e.logo IS NOT NULL GROUP BY e.id ORDER BY n DESC, e.name LIMIT 30"),
+            'people' => $db->fetchAllAssociative('SELECT p.id, p.name, p.login, p.avatar, COUNT(DISTINCT c.module_id) AS modules, SUM(c.commits) AS commits FROM person p JOIN module_contribution c ON c.person_id = p.id WHERE p.avatar IS NOT NULL GROUP BY p.id ORDER BY modules DESC, commits DESC LIMIT 90'),
+        ]);
+        return $this->render('home/index.html.twig', ['figures' => $figures, 'panels' => $panels, 'showcase' => $showcase, 'titles' => array_map(static fn ($p) => $p[0], Preferences::PANELS)]);
     }
 
     /** The names the Dolibear pulls out of the blocks (loaded by assets/modules/dolibear.js, not in the page). */

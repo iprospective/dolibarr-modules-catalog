@@ -25,6 +25,10 @@ class Person
     #[ORM\Column(length: 100, unique: true, nullable: true)]
     private ?string $login = null;
 
+    /** GitHub avatar kept in the media store (RM3958) */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $avatar = null;
+
     #[ORM\Column(length: 255)]
     private string $name;
 
@@ -47,6 +51,8 @@ class Person
 
     public function getId(): ?int { return $this->id; }
     public function getLogin(): ?string { return $this->login; }
+    public function getAvatar(): ?string { return $this->avatar; }
+    public function setAvatar(?string $file): static { $this->avatar = $file; return $this; }
     public function setLogin(?string $l): static { $this->login = null !== $l ? mb_strtolower($l) : null; return $this; }
     public function getName(): string { return $this->name; }
     public function setName(string $n): static { $this->name = mb_substr(trim($n), 0, 255); $this->nameKey = self::key($n); return $this; }

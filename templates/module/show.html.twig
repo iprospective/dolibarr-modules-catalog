@@ -3,7 +3,7 @@
 {% block title %}{{ module.name }} — {{ parent() }}{% endblock %}
 
 
-{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% if module.readme or module.changelog %}<a href="#documentation">Documentation</a>{% endif %}<a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
+{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% if module.screenshots %}<a href="#captures">Captures</a>{% endif %}{% if module.readme or module.changelog %}<a href="#documentation">Documentation</a>{% endif %}<a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
 {% if is_granted('ROLE_ADMIN') and not module.core %}
 <form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="admin">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
@@ -19,6 +19,11 @@
 {% elseif module.lifecycle == 'core' %}<p class="notice">Ce module est intégré au cœur de Dolibarr : la fonction est disponible en standard.</p>{% endif %}
 {% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
 {% include 'module/_sources.html.twig' with {sources: module.sources} %}
+{% if module.screenshots %}
+<div class="shots" id="captures" aria-label="Captures d'écran">
+    {% for shot in module.screenshots %}<a href="{{ media_url(shot.file) }}" target="_blank" rel="noopener" title="{{ shot.source == 'README' ? 'Image du README' : 'Image de la fiche ' ~ shot.source }} — ouvrir en grand"><img src="{{ media_url(shot.thumb) }}" alt="Capture d'écran {{ loop.index }} de {{ module.name }}" loading="lazy"></a>{% endfor %}
+</div>
+{% endif %}
 
 {% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
 

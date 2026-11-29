@@ -1,0 +1,45 @@
+// Logos des éditeurs, avatars des intervenants, captures d'écran des modules (RM3958)
+$logo-h: 44px;
+
+.with-logo, .with-avatar { display:inline-flex; align-items:center; gap:.5rem; vertical-align:middle; }
+h1.with-logo, h1.with-avatar { display:flex; flex-wrap:wrap; gap:.7rem; }
+img.logo { object-fit:contain; background:#fff; border-radius:4px; }
+img.logo-xs { height:18px; max-width:56px; }
+img.logo-sm { height:24px; max-width:80px; }
+img.logo-lg { height:56px; max-width:220px; padding:4px; border:1px solid var(--line); }
+img.avatar-img { border-radius:50%; object-fit:cover; background:#c9d3df; }
+img.avatar-sm { width:24px; height:24px; }
+img.avatar-lg { width:56px; height:56px; }
+.initials { display:inline-flex; align-items:center; justify-content:center; flex:none; font-weight:700; color:#fff; background:#8a9bb0; border-radius:4px; letter-spacing:.02em; }
+.initials::before { content:attr(data-initials); }
+.initials.round { border-radius:50%; }
+.initials-xs { width:18px; height:18px; font-size:.55rem; }
+.initials-sm { width:24px; height:24px; font-size:.65rem; }
+.initials-lg { width:56px; height:56px; font-size:1.2rem; }
+
+// carrousel des logos du dashboard : défilement continu, arrêté au survol
+.logo-strip { position:relative; overflow:hidden; margin:.2rem 0 1.4rem; padding:.7rem 0; background:#fff; border:1px solid var(--line); border-radius:8px;
+    mask-image:linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.logo-track { display:flex; align-items:center; gap:2.6rem; width:max-content; animation:logo-scroll 70s linear infinite; }
+.logo-strip:hover .logo-track, .logo-strip:focus-within .logo-track { animation-play-state:paused; }
+.logo-track a { display:inline-flex; align-items:center; height:$logo-h; opacity:.85; filter:grayscale(.35); transition:opacity .2s, filter .2s, transform .2s; }
+.logo-track a:hover, .logo-track a:focus-visible { opacity:1; filter:none; transform:scale(1.06); }
+.logo-track img { height:$logo-h; max-width:170px; object-fit:contain; }
+@keyframes logo-scroll { to { transform:translateX(-50%); } }
+
+// trois lignes d'avatars des contributeurs
+.avatar-wall { display:flex; flex-wrap:wrap; gap:.45rem; max-height:calc(3 * 40px + 2 * .45rem); overflow:hidden; margin:0 0 1.6rem; }
+.avatar-wall a { display:block; width:40px; height:40px; border-radius:50%; transition:transform .15s, box-shadow .15s; }
+.avatar-wall a:hover, .avatar-wall a:focus-visible { transform:scale(1.15); box-shadow:0 0 0 2px var(--accent); position:relative; z-index:1; }
+.avatar-wall img { width:40px; height:40px; border-radius:50%; object-fit:cover; background:#c9d3df; }
+
+// captures d'écran sur la fiche module
+.shots { display:flex; gap:.6rem; overflow-x:auto; padding:.3rem 0 .6rem; margin:.6rem 0 1rem; }
+.shots a { flex:none; border:1px solid var(--line); border-radius:6px; background:#fff; padding:3px; transition:border-color .15s, box-shadow .15s; }
+.shots a:hover { border-color:var(--accent); box-shadow:0 4px 12px rgba(29,36,48,.12); }
+.shots img { display:block; height:150px; width:auto; max-width:260px; object-fit:contain; border-radius:4px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-track { animation:none; }
+    .logo-strip { overflow-x:auto; }
+}

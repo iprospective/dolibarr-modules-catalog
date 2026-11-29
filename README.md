@@ -60,6 +60,8 @@ bin/console app:collect:contributors     # intervenants : committers des modules
 bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et intervenants
 ```
 
+Mise à jour de la production par lots (`push-data.sh` côté infra) : `app:data:export "libellé"` écrit le lot de ce qui a changé depuis le précédent dans `RAW_DIR/batches/`, `app:data:apply <dossier>` applique en prod les lots pas encore appliqués, chacun en une transaction.
+
 Le magasin brut (`RAW_DIR`) garde les fichiers lus avec leur commit : `app:collect:docs --offline` retraite sans réseau. Les images (`RAW_DIR/media`) y sont gardées réencodées et nommées par leur contenu ; aucune n'est chargée chez un tiers par le navigateur des visiteurs. Les étapes confiées à des agents (classement, extraction et regroupement des fonctionnalités, domaines), les instantanés et la restauration sont décrits dans [`docs/DATA.md`](docs/DATA.md) ; les consignes données aux agents dans [`docs/agents/`](docs/agents/). Les données ne sont jamais dans git.
 
 ## Cache

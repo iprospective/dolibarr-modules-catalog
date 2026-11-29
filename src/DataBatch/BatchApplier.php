@@ -100,6 +100,11 @@ final class BatchApplier
                     }
                 }
                 if (null !== $existing) {
+                    foreach (RowCodec::PROD_KEPT[$table] ?? [] as $col => $prefix) {
+                        if (\is_string($existing['data'][$col] ?? null) && str_starts_with($existing['data'][$col], $prefix)) {
+                            unset($row[$col]); // decided by an administrator in prod
+                        }
+                    }
                     $this->db->update($table, $row, ['id' => $existing['id']]);
                     ++$stats[$table]['update'];
                 } else {

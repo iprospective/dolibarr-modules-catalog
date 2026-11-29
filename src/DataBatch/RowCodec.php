@@ -34,6 +34,19 @@ final class RowCodec
         'module_id_range' => ['start_id', 'end_id'],
     ];
 
+    /**
+     * Columns computed from what lives in prod only (reviews, private figures, decisions of the
+     * administrators): never in a batch — app:quality:compute recomputes them in prod after an apply.
+     */
+    public const PROD_COMPUTED = [
+        'module' => ['rating_avg', 'rating_count', 'quality_score', 'lifecycle', 'lifecycle_reason', 'lifecycle_decided', 'replaced_by_id'],
+        'editor' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided'],
+        'person' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided', 'core_score', 'core_detail'],
+    ];
+
+    /** A value set by an administrator in prod (prefix), kept when a batch brings another one. */
+    public const PROD_KEPT = ['module' => ['test_flag' => 'admin:']];
+
     /** @var array<string, array<string, string>> table => fk column => referenced table */
     private array $fks = [];
     /** @var array<string, list<string>> */
@@ -47,10 +60,11 @@ final class RowCodec
     {
         $sm = $db->createSchemaManager();
         foreach (array_keys(self::KEYS) as $table) {
-            $this->columns[$table] = array_values(array_filter(array_map(static fn ($c) => $c->getName(), $sm->listTableColumns($table)), static fn ($c) => 'id' !== $c));
+            $skip = ['id', ...(self::PROD_COMPUTED[$table] ?? [])];
+            $this->columns[$table] = array_values(array_filter(array_map(static fn ($c) => $c->getName(), $sm->listTableColumns($table)), static fn ($c) => !\in_array($c, $skip, true)));
             foreach ($sm->listTableForeignKeys($table) as $fk) {
                 $target = $fk->getForeignTableName();
-                if (isset(self::KEYS[$target])) {
+                if (isset(self::KEYS[$target]) && \in_array($fk->getLocalColumns()[0], $this->columns[$table], true)) {
                     $this->fks[$table][$fk->getLocalColumns()[0]] = $target;
                 }
             }

@@ -1,0 +1,28 @@
+// Composants : étiquettes, sources, faits, doublons
+img.avatar { border-radius:50%; vertical-align:middle; background:#c9d3df; }
+.tag { display:inline-block; font-size:.78em; padding:.05rem .45rem; border-radius:3px; background:#e8eef6; color:var(--accent); margin:0 .2rem .2rem 0; }
+.tag.warn { background:#fbf0de; color:var(--warn); }
+.tag.src-dolistore { background:#e6f1ea; color:#2c6b40; }
+.tag.src-github { background:#ececf3; color:#3b3b5c; }
+.tag.src-forge { background:#f3ece6; color:#6b4423; }
+.tag.src-marketplace { background:#f3e9f6; color:#6b3a7d; }
+.tag.src-local { background:#f1f1f1; color:#555; }
+dl.facts { display:grid; grid-template-columns:max-content 1fr; gap:.3rem 1.2rem; background:#fff; border:1px solid var(--line); padding:1rem; margin:0; }
+dl.facts dt { color:var(--muted); }
+dl.facts dd { margin:0; }
+p.links { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .8rem; margin:0 0 1rem; }
+.dup { background:#fff; border:1px solid var(--line); border-radius:8px; margin:0 0 1rem; }
+.dup-head { display:flex; gap:.8rem; align-items:center; padding:.55rem .9rem; border-bottom:1px solid var(--line); background:#fafbfd; border-radius:8px 8px 0 0; }
+.dup-head .score { margin-left:auto; color:var(--muted); font-size:.85em; }
+.dup-pair { display:grid; grid-template-columns:1fr 1fr; }
+.dup-pair > div { padding:.7rem .9rem; min-width:0; }
+.dup-pair > div + div { border-left:1px solid var(--line); }
+.dup-pair h3 { margin:0 0 .3rem; font-size:1rem; }
+.dup-pair dl { display:grid; grid-template-columns:max-content 1fr; gap:.15rem .8rem; margin:.4rem 0; font-size:.9em; }
+.dup-pair dt { color:var(--muted); }
+.dup-pair dd { margin:0; overflow-wrap:anywhere; }
+.dup-pair .desc { color:var(--muted); font-size:.88em; max-height:7.5em; overflow:auto; }
+.dup-actions { display:flex; gap:.6rem; align-items:center; padding:.55rem .9rem; border-top:1px solid var(--line); }
+.dup-actions button.distinct { background:#fff; color:var(--fg); border-color:var(--line); }
+.dup-actions button.distinct:hover { border-color:var(--fg); }
+.dup-actions .hint { color:var(--muted); font-size:.85em; margin-left:auto; }

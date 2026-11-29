@@ -2,6 +2,8 @@
 
 {% block page_tools %}{% if app.user %}<a href="{{ path('account_settings') }}#panneaux">⚙ Choisir les panneaux affichés</a>{% endif %}{% endblock %}
 
+{% block importmap %}{{ importmap(setting('dolibear') ? ['app', 'dolibear'] : 'app') }}{% endblock %}
+
 {% block body %}
 <h1 class="home-title"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="64" height="64" title="Dolibarr® est une marque de l'association Dolibarr"><span class="title-end">Catalogue des modules Dolibarr</span></h1>
 <p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>

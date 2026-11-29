@@ -1,0 +1,19 @@
+// Qualité : scores, critères, avis, statuts
+.score { display:inline-block; min-width:3.2rem; text-align:center; padding:.1rem .5rem; border-radius:6px; color:#fff; font-size:.95em; }
+.score small { font-size:.7em; opacity:.85; }
+.score-a { background:#2e7d4f; } .score-b { background:#5c8f2f; } .score-c { background:#c08a1e; } .score-d { background:#b54848; }
+.stars { color:#e0a100; letter-spacing:.05em; white-space:nowrap; }
+article.review { border-top:1px solid var(--line); padding:.5rem 0; }
+article.review header { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.inline-form { display:inline; margin-left:auto; } button.link { background:none; border:0; color:var(--muted); text-decoration:underline; padding:0; cursor:pointer; }
+.star-input { display:inline-flex; flex-direction:row-reverse; gap:.1rem; font-size:1.6rem; }
+.star-input input { position:absolute; opacity:0; width:1px; }
+.star-input label { color:#c9d3df; cursor:pointer; }
+.star-input input:checked ~ label, .star-input label:hover, .star-input label:hover ~ label { color:#e0a100; }
+details.review-form summary, details.admin-box summary { cursor:pointer; font-weight:600; margin:.5rem 0; }
+details.admin-box { border:1px dashed var(--line); border-radius:6px; padding:.4rem .8rem; margin:0 0 1rem; background:#fffdf6; }
+form.lifecycle-form label { margin-right:.6rem; }
+.status { display:inline-block; font-size:.78em; padding:.05rem .5rem; border-radius:10px; border:1px solid; vertical-align:middle; white-space:nowrap; }
+.status-ok { color:#2e6b45; border-color:#9cc9ad; background:#eef7f1; } .status-warn { color:var(--warn); border-color:#e2c08a; background:#fbf4e7; }
+.status-bad { color:#a03a3a; border-color:#e0a9a9; background:#fbeeee; } .status-info { color:var(--accent); border-color:#a9c1dd; background:#edf3fa; }
+.status-muted { color:var(--muted); border-color:var(--line); background:#f4f5f7; }

@@ -21,7 +21,14 @@ Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup
 
 ## Pile
 
-Symfony 8, PHP ≥ 8.4, PostgreSQL (16 en dev, 14 en production ; extension `pg_trgm`), Doctrine ORM, Twig, league/commonmark (affichage des README). Aucune dépendance front : CSS et JavaScript dans `templates/base.html.twig`.
+Symfony 8, PHP ≥ 8.4, PostgreSQL (16 en dev, 14 en production ; extension `pg_trgm`), Doctrine ORM, Twig, league/commonmark (affichage des README).
+
+Assets sans Node : AssetMapper (modules JavaScript natifs, noms versionnés), Dart Sass via symfonycasts/sass-bundle, minification par sensiolabs/minify-bundle.
+
+- `assets/styles/app.scss` assemble les modules de `assets/styles/modules/` (base, en-tête, listes, formulaires, qualité, dashboard, documentation, Dolibear, petits écrans) ;
+- `assets/app.js` charge les modules de `assets/modules/` (menu, colonnes, listes en AJAX, modales) ; `assets/dolibear.js` n'est chargé que sur le dashboard ;
+- en dev : `bin/console sass:build --watch` pendant qu'on modifie les styles ;
+- en production, `deploy.sh` lance `sass:build` (CSS compressé) puis `asset-map:compile` (JS et CSS minifiés dans `public/assets/`).
 
 ## Démarrage
 

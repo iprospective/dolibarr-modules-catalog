@@ -1,0 +1,35 @@
+// Le Dolibear animé du dashboard (RM3946) et les noms qu'il fait apparaître
+.dolibear-roam { position:fixed; left:0; top:0; width:72px; height:84px; z-index:40; pointer-events:none; will-change:transform; }
+.dolibear-roam svg { width:100%; height:100%; display:block; overflow:visible; transition:transform .2s; }
+.dolibear-roam.left svg { transform:scaleX(-1); }
+.dolibear-roam .arm, .dolibear-roam .leg, .dolibear-roam .torso { transform-box:view-box; transition:transform .25s; }
+.dolibear-roam .arm-l { transform-origin:34px 84px; }
+.dolibear-roam .arm-r { transform-origin:86px 84px; }
+.dolibear-roam.walk .torso, .dolibear-roam.flee .torso { animation:bear-bob .36s ease-in-out infinite alternate; }
+.dolibear-roam.walk .leg-l, .dolibear-roam.flee .leg-l { animation:bear-step .36s ease-in-out infinite alternate; }
+.dolibear-roam.walk .leg-r, .dolibear-roam.flee .leg-r { animation:bear-step .36s ease-in-out infinite alternate-reverse; }
+.dolibear-roam.flee .torso, .dolibear-roam.flee .leg { animation-duration:.16s; }
+.dolibear-roam.flee .arm-l { transform:rotate(60deg); } .dolibear-roam.flee .arm-r { transform:rotate(-60deg); }
+.dolibear-roam.climb .arm-l { animation:bear-climb-l .5s ease-in-out infinite alternate; }
+.dolibear-roam.climb .arm-r { animation:bear-climb-r .5s ease-in-out infinite alternate; }
+.dolibear-roam.hang svg { transform-origin:50% 30%; animation:bear-swing 1.6s ease-in-out infinite alternate; }
+.dolibear-roam.hang .arm-l { transform:rotate(165deg); } .dolibear-roam.hang .arm-r { transform:rotate(-165deg); }
+.dolibear-roam.hang .leg-l { transform:translate(4px, 4px) rotate(10deg); } .dolibear-roam.hang .leg-r { transform:translate(-4px, 4px) rotate(-10deg); }
+.dolibear-roam.fall .arm-l { transform:rotate(120deg); } .dolibear-roam.fall .arm-r { transform:rotate(-120deg); }
+.dolibear-roam.tap .arm-r { animation:bear-tap .3s ease-in-out infinite alternate; }
+.dolibear-roam.magic .arm-r { transform:rotate(-115deg); }
+.dolibear-roam.magic .star { animation:bear-twinkle .25s linear infinite alternate; }
+.dolibear-roam .star { transform-box:fill-box; transform-origin:center; }
+@keyframes bear-bob { to { transform:translateY(-3px); } }
+@keyframes bear-step { from { transform:translateY(0); } to { transform:translateY(-5px); } }
+@keyframes bear-climb-l { from { transform:rotate(120deg); } to { transform:rotate(170deg); } }
+@keyframes bear-climb-r { from { transform:rotate(-170deg); } to { transform:rotate(-120deg); } }
+@keyframes bear-swing { from { transform:rotate(-7deg); } to { transform:rotate(7deg); } }
+@keyframes bear-tap { from { transform:rotate(0); } to { transform:rotate(-55deg); } }
+@keyframes bear-twinkle { from { transform:scale(1) rotate(0); } to { transform:scale(1.5) rotate(40deg); } }
+a.bear-word { position:fixed; left:0; top:0; z-index:39; white-space:nowrap; font-weight:700; font-size:1.05rem; color:#25588f; background:#fffbe8; border:2px solid #f2c94c; border-radius:999px; padding:.15rem .7rem; text-decoration:none; box-shadow:0 4px 14px rgba(37,88,143,.25); }
+a.bear-word:hover { background:#25588f; color:#fff; }
+a.bear-word small { font-weight:400; color:#8a6d1a; margin-right:.35rem; }
+a.bear-word:hover small { color:#ffe9a8; }
+span.bear-spark { position:fixed; left:0; top:0; z-index:39; pointer-events:none; color:#f2b632; font-size:14px; }
+@media (prefers-reduced-motion: reduce) { .dolibear-roam, a.bear-word, span.bear-spark { display:none; } }

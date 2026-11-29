@@ -1,0 +1,27 @@
+// Petits écrans (mobile, tablette) et grands écrans
+@media (max-width: 1300px) { .grid2, .kpi-groups { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+    header { flex-wrap:wrap; gap:.5rem .8rem; padding:.5rem 1rem; }
+    header .brand { font-size:.95rem; min-width:0; }
+    header .nav-toggle { display:inline-flex; order:-1; }
+    header nav { display:none; order:10; flex-basis:100%; flex-direction:column; gap:0; border-top:1px solid var(--line); padding-top:.3rem; }
+    header.nav-open nav { display:flex; }
+    header nav a { padding:.55rem .6rem; border-bottom:0; border-left:3px solid transparent; border-radius:0; }
+    header nav a.active { border-left-color:var(--accent); }
+    header .user .account-menu summary.account { max-width:11rem; overflow:hidden; text-overflow:ellipsis; }
+    main { margin:1rem auto; padding:0 .8rem; }
+    .grid2, .kpi-groups { grid-template-columns:1fr; }
+    table { display:block; overflow-x:auto; }
+    h1.home-title { font-size:1.4rem; }
+    h1.home-title img { width:48px; height:48px; }
+    .dup-pair { grid-template-columns:1fr; }
+    .dup-pair > div + div { border-left:0; border-top:1px solid var(--line); }
+}
+@media (max-width: 420px) { header .brand span.tiny { display:none; } }
+@media (max-width: 520px) {
+    header .brand span.long { display:none; }
+    header { gap:.5rem; }
+    header .user .account-menu summary.account .name { display:none; }
+    a.cta { padding:.8rem 1rem; }
+    .kpis { grid-template-columns:repeat(2, 1fr); gap:.5rem; }
+}

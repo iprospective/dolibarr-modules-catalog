@@ -3,6 +3,8 @@ $logo-h: 44px;
 
 .with-logo, .with-avatar { display:inline-flex; align-items:center; gap:.5rem; vertical-align:middle; }
 h1.with-logo, h1.with-avatar { display:flex; flex-wrap:wrap; gap:.7rem; }
+td.logo-cell, th.logo-cell { width:1%; white-space:nowrap; text-align:center; }
+td.logo-cell a { display:inline-flex; vertical-align:middle; }
 img.logo { object-fit:contain; background:#fff; border-radius:4px; }
 img.logo-xs { height:18px; max-width:56px; }
 img.logo-sm { height:24px; max-width:80px; }

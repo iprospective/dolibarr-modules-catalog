@@ -65,7 +65,7 @@ final class DataApplyCommand extends Command
             }
             $io->table(['Table', 'ajouts', 'modifications', 'retraits', 'identiques'], $rows);
         }
-        $io->success($input->getOption('dry-run') ? 'Essai : rien n\'a été écrit.' : sprintf('%d lot(s) appliqué(s).', \count($files)));
+        $io->success($input->getOption('dry-run') ? 'Essai : rien n\'a été écrit.' : sprintf('%d lot(s) appliqué(s). Notes, cycles de vie et activités ne voyagent pas : lancer app:quality:compute.', \count($files)));
 
         return Command::SUCCESS;
     }

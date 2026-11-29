@@ -65,6 +65,29 @@ final class BatchTest extends DatabaseTestCase
         (new \Symfony\Component\Filesystem\Filesystem())->remove($root);
     }
 
+    public function testWhatLivesInProdIsKept(): void
+    {
+        $em = $this->resetSchema();
+        /** @var Connection $db */
+        $db = static::getContainer()->get(Connection::class);
+        $root = sys_get_temp_dir().'/dmc-batch-test-'.bin2hex(random_bytes(4));
+        $exporter = new BatchExporter($db, new RawStore($root, '/unused'));
+        $em->persist($m = new Module('acmestock', 'modAcmeStock', 'Acme Stock'));
+        $em->flush();
+        $db->executeStatement("UPDATE module SET quality_score = 40, rating_count = 0, test_flag = 'auto:name'");
+        $full = $exporter->export('dev', true)['file'];
+        [, $lines] = BatchApplier::open($full);
+        foreach ($lines as $line) {
+            self::assertArrayNotHasKey('quality_score', $line['d'], 'computed in prod: not in a batch');
+        }
+        // « prod »: its own score, an administrator's decision, a new name comes with the batch
+        $db->executeStatement("UPDATE module SET quality_score = 77, rating_count = 3, test_flag = 'admin:real', name = 'ancien nom'");
+        (new BatchApplier($db))->apply($full);
+        $row = $db->fetchAssociative('SELECT quality_score, rating_count, test_flag, name FROM module');
+        self::assertSame(['quality_score' => 77, 'rating_count' => 3, 'test_flag' => 'admin:real', 'name' => 'Acme Stock'], $row);
+        (new \Symfony\Component\Filesystem\Filesystem())->remove($root);
+    }
+
     private function expectOrderRefused(BatchApplier $applier, string $diff): void
     {
         try {

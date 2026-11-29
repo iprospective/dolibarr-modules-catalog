@@ -61,11 +61,11 @@ final class RowCodec
         $sm = $db->createSchemaManager();
         foreach (array_keys(self::KEYS) as $table) {
             $skip = ['id', ...(self::PROD_COMPUTED[$table] ?? [])];
-            $this->columns[$table] = array_values(array_filter(array_map(static fn ($c) => $c->getName(), $sm->listTableColumns($table)), static fn ($c) => !\in_array($c, $skip, true)));
+            $this->columns[$table] = array_values(array_filter(array_map(static fn ($c) => $c->getObjectName()->toString(), $sm->listTableColumns($table)), static fn ($c) => !\in_array($c, $skip, true)));
             foreach ($sm->listTableForeignKeys($table) as $fk) {
-                $target = $fk->getForeignTableName();
-                if (isset(self::KEYS[$target]) && \in_array($fk->getLocalColumns()[0], $this->columns[$table], true)) {
-                    $this->fks[$table][$fk->getLocalColumns()[0]] = $target;
+                $target = $fk->getReferencedTableName()->toString();
+                if (isset(self::KEYS[$target]) && \in_array($fk->getReferencingColumnNames()[0]->toString(), $this->columns[$table], true)) {
+                    $this->fks[$table][$fk->getReferencingColumnNames()[0]->toString()] = $target;
                 }
             }
         }

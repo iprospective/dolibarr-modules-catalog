@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-29 — logos, avatars et captures d'écran
+
 ### Ajouté
 - **RM3958** — Logos des éditeurs (logo de leur site, sinon leur compte GitHub, sinon l'icône du site ; logos blancs sur fond transparent écartés), avatars GitHub des intervenants, captures d'écran des modules (images de leur README et galerie de leur fiche Dolistore) : `app:collect:media`, images gardées chez nous (réencodées en WebP, SVG sans script ni référence externe), servies par `/media/…` avec un cache d'un an. Carrousel des logos des principaux éditeurs et trois lignes d'avatars des principaux contributeurs sur le dashboard ; logos et avatars dans les listes et sur les fiches (initiales à défaut) ; captures sur la fiche module.
 

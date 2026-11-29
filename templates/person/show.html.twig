@@ -10,6 +10,32 @@
     <dt>Éditeurs associés</dt><dd>{% for e in editors %}<a href="{{ path('editor_show', {slug: e.slug}) }}">{{ e.name }}</a>{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</dd>
 </dl>
 
+<section id="comptes">
+<h2>Comptes ({{ accounts|length }})</h2>
+<p class="muted small">Une personne regroupe ses comptes : sur GitHub, ou un simple nom de commit. Un nom de commit est rattaché quand GitHub relie lui-même ses commits à un compte, ou sur décision. Commits, contributions au cœur et note comptent tous les comptes.</p>
+<table class="list compact"><thead><tr><th>Compte</th><th>Plateforme</th><th>Rattachement</th>{% if is_granted('ROLE_ADMIN') %}<th></th>{% endif %}</tr></thead><tbody>
+{% for a in accounts %}
+<tr>
+    <td>{% if a.login %}<a href="{{ a.githubUrl }}" rel="noopener nofollow">@{{ a.login }}</a>{% if a.name != a.login %} <span class="muted">{{ a.name }}</span>{% endif %}{% else %}{{ a.name }}{% endif %}</td>
+    <td>{{ a.platform == 'github' ? 'GitHub' : 'nom de commit' }}</td>
+    <td class="muted small">{% if loop.first %}la personne{% elseif a.linkedLogin and person.login == a.linkedLogin %}GitHub relie ses commits à @{{ a.linkedLogin }}{% else %}décision{% endif %}</td>
+    {% if is_granted('ROLE_ADMIN') %}<td>{% if not loop.first %}<form method="post" action="{{ path('admin_person_link', {id: person.id}) }}" class="inline"><input type="hidden" name="_token" value="{{ csrf_token('person-link') }}"><button name="detach" value="{{ a.id }}" class="light">Détacher</button></form>{% endif %}</td>{% endif %}
+</tr>
+{% endfor %}
+</tbody></table>
+{% if is_granted('ROLE_ADMIN') %}
+<form method="post" action="{{ path('admin_person_link', {id: person.id}) }}" class="admin lifecycle-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('person-link') }}">
+    <label>Admin : rattacher {{ person.name }} et ses comptes à la personne <input name="owner" size="28" placeholder="login GitHub, adresse ou n° de sa page" required></label>
+    <label>note <input name="note" size="30" placeholder="ex. même personne, confirmé par mail"></label>
+    <button>Rattacher</button>
+</form>
+{% if links %}<details class="small"><summary>Historique des rattachements ({{ links|length }})</summary><ul>
+    {% for l in links %}<li>{{ l.createdAt|date('d/m/Y') }} — {{ l.accountKey }} → {{ l.ownerKey ?? 'à part' }} ({{ l.source }}{% if l.decidedBy %}, {{ l.decidedBy.displayName }}{% endif %}){% if l.note %} : {{ l.note }}{% endif %}{% if l.undoneAt %} <em>défait le {{ l.undoneAt|date('d/m/Y') }}</em>{% endif %}</li>{% endfor %}
+</ul></details>{% endif %}
+{% endif %}
+</section>
+
 {% include 'quality/_actor.html.twig' with {actor: person, action: path('admin_person_activity', {id: person.id}), what: 'intervenant'} %}
 
 <h2>Modules sur lesquels il ou elle a commité ({{ lists.contributions.pager.total }})</h2>

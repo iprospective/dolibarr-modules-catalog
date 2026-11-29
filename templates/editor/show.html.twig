@@ -8,7 +8,7 @@
 {% block page_tools %}<a href="{{ path('module_index', {editor: editor.slug, scope: 'all'}) }}">Ses modules dans la liste</a><a href="#note">Note</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% endblock %}
 
 {% block body %}
-<h1 class="with-logo">{{ media.editor_logo(editor, 'lg') }}<span>{{ editor.name }}</span> {% if editor.preferredPartner %}<span class="status status-info" title="Partenaire officiel de l'association Dolibarr">Partenaire privilégié Dolibarr</span> {% endif %}{{ activity_badge(editor.activity, editor.activityReason) }}</h1>
+<h1 class="with-logo"><span>{{ editor.name }}</span>{{ media.editor_logo(editor, 'lg') }} {% if editor.preferredPartner %}<span class="status status-info" title="Partenaire officiel de l'association Dolibarr">Partenaire privilégié Dolibarr</span> {% endif %}{{ activity_badge(editor.activity, editor.activityReason) }}</h1>
 {% if editor.summary %}<p>{{ editor.summary }}{{ _self.origin(editor, 'summary') }}</p>{% endif %}
 
 <dl class="facts">
@@ -70,5 +70,5 @@
 {% include 'review/_section.html.twig' with {target_kind: 'editor', action: path('review_editor', {slug: editor.slug}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::EDITOR_CRITERIA'), can_review: can_review} %}
 
 <h2 id="modules">Modules</h2>
-{% include '_list.html.twig' with lists.modules|merge({id: 'editor-modules', cells: 'module/_cells.html.twig', label: 'module(s)', empty: 'Aucun module', hide: ['editor', 'editor_score', 'editor_activity', 'partner']}) %}
+{% include '_list.html.twig' with lists.modules|merge({id: 'editor-modules', cells: 'module/_cells.html.twig', label: 'module(s)', empty: 'Aucun module', hide: ['editor', 'editor_logo', 'editor_score', 'editor_activity', 'partner']}) %}
 {% endblock %}

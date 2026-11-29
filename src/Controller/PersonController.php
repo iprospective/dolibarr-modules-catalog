@@ -37,6 +37,7 @@ final class PersonController extends AbstractController
         ], 'commits', 'desc');
         $columns = [
             new \App\ListView\Column('name', 'Personne', true, \App\ListView\Column::text('name', 'nom ou pseudo…')),
+            new \App\ListView\Column('avatar', 'Avatar', false, null, 'logo-cell'),
             new \App\ListView\Column('login', 'GitHub', true, \App\ListView\Column::select('login', ['yes' => 'connu', 'no' => 'inconnu'])),
             new \App\ListView\Column('commits', 'Commits (modules)', true, \App\ListView\Column::select('role', ['committer' => 'committer de modules', 'core_merged' => 'PR mergée au cœur', 'core_pr' => 'PR au cœur', 'core_issue' => 'ticket au cœur']), 'num'),
             new \App\ListView\Column('modules', 'Modules', true, \App\ListView\Column::text('editor', 'éditeur…'), 'num'),

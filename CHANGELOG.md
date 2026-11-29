@@ -4,6 +4,11 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-29 — colonnes des logos
+
+### Modifié
+- **RM3958** — Logos et avatars dans une colonne dédiée des listes (Logo, Logo éd., Avatar ; masquables par le menu Colonnes), et après le nom dans le titre des fiches.
+
 ## 2026-11-29 — logos, avatars et captures d'écran
 
 ### Ajouté

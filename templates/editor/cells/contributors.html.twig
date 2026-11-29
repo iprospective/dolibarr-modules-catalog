@@ -1,7 +1,8 @@
-{% block c_name %}{% import 'media/_macros.html.twig' as media %}<a class="with-avatar" href="{{ path('person_show', {id: item.person.id}) }}">{{ media.person_avatar(item.person) }}<span>{{ item.person.name }}</span></a>{% endblock %}
+{% block c_name %}<a href="{{ path('person_show', {id: item.person.id}) }}">{{ item.person.name }}</a>{% endblock %}
 {% block c_login %}{% if item.person.githubUrl %}<a href="{{ item.person.githubUrl }}" rel="noopener nofollow">@{{ item.person.login }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_commits %}{{ item.commits }}{% endblock %}
 {% block c_modules %}{{ item.modules }}{% endblock %}
 {% block c_last %}{{ item.lastAt ? item.lastAt|date('Y-m-d') : '—' }}{% endblock %}
 {% block c_score %}{% if item.person.qualityScore is not null %}<span class="score {{ score_class(item.person.qualityScore) }}">{{ item.person.qualityScore }}</span>{% else %}—{% endif %}{% endblock %}
 {% block c_activity %}{{ activity_badge(item.person.activity, item.person.activityReason) }}{% endblock %}
+{% block c_avatar %}{% import 'media/_macros.html.twig' as media %}<a href="{{ path('person_show', {id: item.person.id}) }}" tabindex="-1">{{ media.person_avatar(item.person) }}</a>{% endblock %}

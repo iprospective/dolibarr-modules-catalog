@@ -1,0 +1,24 @@
+// Barre de page : fil d'Ariane, outils, onglets, messages
+.page-bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin:-.4rem 0 1rem; min-height:2rem; }
+nav.breadcrumb { color:var(--muted); font-size:.9em; display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; }
+nav.breadcrumb a { color:var(--muted); }
+nav.breadcrumb a:hover { color:var(--accent); }
+nav.breadcrumb [aria-current] { color:var(--fg); font-weight:600; }
+nav.breadcrumb .sep { color:#b8c3cf; }
+.page-tools { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin-left:auto; font-size:.9em; }
+.page-tools a, .page-tools button { display:inline-flex; align-items:center; gap:.3rem; padding:.3rem .7rem; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--fg); text-decoration:none; font-size:1em; cursor:pointer; }
+.page-tools a:hover, .page-tools button:hover { border-color:var(--accent); color:var(--accent); }
+.page-tools a.active { border-color:var(--accent); color:var(--accent); background:#e8eef6; font-weight:600; }
+.page-tools form { display:inline-flex; gap:.4rem; margin:0; }
+.page-tools form.admin button { border-style:dashed; color:var(--muted); }
+nav.tabs { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; margin:.5rem 0 1rem; }
+nav.tabs a { padding:.35rem .8rem; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--fg); text-decoration:none; }
+nav.tabs a:hover { border-color:var(--accent); color:var(--accent); }
+nav.tabs a.current { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+nav.tabs .aside { margin-left:auto; }
+@media (min-width: 1200px) { main { padding:0 5.5vw; } header { padding-left:5.5vw; padding-right:5.5vw; } }
+.notice { padding:.5rem .8rem; border-left:4px solid var(--accent); background:#edf3fa; }
+.flash { padding:.6rem .9rem; border-radius:6px; margin:0 0 1rem; border:1px solid var(--line); background:#fff; }
+.flash-success { border-color:#9bc8a8; background:#eef7f0; }
+.flash-warning { border-color:#e3c48d; background:#fbf4e6; }
+.flash-error { border-color:#e0a0a0; background:#fbeeee; }

@@ -1,0 +1,20 @@
+// Formulaires : champs, boutons, réglages, connexion
+form.settings fieldset { border:1px solid var(--line); border-radius:6px; margin:0 0 1rem; padding:.6rem 1rem; max-width:44rem; background:#fff; }
+form.settings label { display:block; margin:.35rem 0; }
+form.settings label.check { display:flex; gap:.4rem; align-items:center; }
+form.settings fieldset.plain { border:0; padding:0; margin:0; background:none; max-width:none; }
+button.small { padding:.2rem .6rem; }
+form.settings p.help { margin:-.2rem 0 .5rem 1.6rem; font-size:.85em; }
+form.auth { display:grid; gap:.6rem; max-width:420px; }
+form.auth input { width:100%; }
+form.auth fieldset.captcha { border:1px solid var(--line); border-radius:8px; background:#fff; padding:.5rem .8rem; }
+form.auth fieldset.captcha legend { font-weight:600; }
+form.auth .dolibear svg { width:100%; height:auto; display:block; }
+form.auth fieldset.captcha input { width:5rem; }
+form.auth .hp { position:absolute; left:-9999px; }
+form.inline { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
+button.secondary { background:#fff; color:var(--fg); border:1px solid var(--line); }
+button.secondary:hover { border-color:#b54848; color:#b54848; background:#fff; }
+form.settings .identity { display:flex; gap:.6rem; align-items:center; }
+input, select, button { font:inherit; padding:.35rem .55rem; border:1px solid var(--line); border-radius:4px; background:#fff; }
+button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }

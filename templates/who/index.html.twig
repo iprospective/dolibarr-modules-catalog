@@ -49,7 +49,7 @@
 </form>
 {% if q %}
 {# Suggestions in a modal: closed by adding a feature (the search is then cleared), the ✕ button, Esc or a click outside. #}
-<dialog id="suggestions" class="modal" open aria-labelledby="suggestions-title">
+<dialog id="suggestions" data-modal class="modal" open aria-labelledby="suggestions-title">
     <div class="modal-head">
         <h2 id="suggestions-title">Fonctionnalités correspondant à « {{ q }} » <span class="count">({{ suggestions|length }}{{ suggestions|length >= 100 ? '+' }})</span></h2>
         <a class="modal-close" href="{{ path('who_worked_on', {features: refs, mode: mode}) }}#resultats" aria-label="fermer">✕</a>
@@ -69,16 +69,6 @@
     {% else %}<p class="muted">Aucune fonctionnalité ne correspond à « {{ q }} ».</p>{% endif %}
     </div>
 </dialog>
-<script>
-(() => {
-    const d = document.getElementById('suggestions');
-    if (!d || !d.showModal) return;          // old browser: the dialog simply stays open in the page
-    d.close(); d.showModal();                // modal: backdrop, focus trapped, Esc closes
-    const leave = () => { location.href = d.querySelector('.modal-close').href; };
-    d.addEventListener('cancel', e => { e.preventDefault(); leave(); });
-    d.addEventListener('click', e => { if (e.target === d) leave(); });   // click on the backdrop
-})();
-</script>
 {% endif %}
 
 {% endif %}

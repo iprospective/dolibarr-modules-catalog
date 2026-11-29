@@ -4,6 +4,11 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-29 — assets en modules
+
+### Modifié
+- **RM3955** — Assets en modules : styles en SCSS (un module par sujet) compilés compressés, JavaScript découpé en modules ES (menu, colonnes, listes, modales ; Dolibear chargé sur le dashboard seulement), minifiés et versionnés par AssetMapper ; plus aucun style ni script dans les gabarits.
+
 ## 2026-11-29 — troisième mise en production du jour
 
 ### Corrigé

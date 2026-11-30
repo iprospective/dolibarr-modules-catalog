@@ -17,7 +17,7 @@ final class DevcampExtension extends AbstractExtension
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('devcamps', $this->devcamps(...)), new TwigFunction('editor_team', $this->team(...)), new TwigFunction('module_contributors', $this->moduleContributors(...))];
+        return [new TwigFunction('devcamps', $this->devcamps(...)), new TwigFunction('editor_team', $this->team(...)), new TwigFunction('module_contributors', $this->moduleContributors(...)), new TwigFunction('core_history_known', $this->coreHistoryKnown(...))];
     }
 
     /**
@@ -33,6 +33,12 @@ final class DevcampExtension extends AbstractExtension
         $contributors = (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id = ?', [$editor->getId()]);
 
         return ['members' => $members, 'contributors' => $contributors, 'points' => \App\Quality\ReputationScorer::teamPoints($members, $contributors)];
+    }
+
+    /** The git history of the core has been read (RM4009): without it, no editor has commits in the core. */
+    public function coreHistoryKnown(): bool
+    {
+        return (bool) $this->db->fetchOne("SELECT EXISTS (SELECT 1 FROM person_email_month WHERE scope = '@core')");
     }
 
     /** The people who committed in a module, forks included (RM4009), the accounts of one person once. */

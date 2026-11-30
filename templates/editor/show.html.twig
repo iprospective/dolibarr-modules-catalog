@@ -29,7 +29,8 @@
 <h2 id="commits">Contribution en commits</h2>
 <p class="muted small">Les commits faits pour l'éditeur : signés d'une adresse de son domaine, ou d'un compte à son nom, ou par l'un de ses membres pendant la période où il en faisait partie. Un commit n'est compté que pour un éditeur.</p>
 <table><thead><tr><th>Où</th><th class="num">3 dernières années</th><th class="num">En tout</th></tr></thead><tbody>
-{% for k, label in {core: 'Cœur de Dolibarr', others: 'Modules des autres éditeurs', own: 'Ses modules'} %}<tr><td>{{ label }}</td><td class="num">{{ cs[k].y3 ?? 0 }}</td><td class="num">{{ cs[k].all ?? 0 }}</td></tr>
+{% set core_known = core_history_known() %}
+{% for k, label in {core: 'Cœur de Dolibarr', others: 'Modules des autres éditeurs', own: 'Ses modules'} %}<tr><td>{{ label }}</td>{% if k == 'core' and not core_known %}<td class="muted" colspan="2">historique du cœur pas encore lu</td>{% else %}<td class="num">{{ cs[k].y3 ?? 0 }}</td><td class="num">{{ cs[k].all ?? 0 }}</td>{% endif %}</tr>
 {% endfor %}</tbody></table>
 {% endif %}
 

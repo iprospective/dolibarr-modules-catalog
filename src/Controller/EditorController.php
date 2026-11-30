@@ -117,9 +117,11 @@ final class EditorController extends AbstractController
             'features' => ArrayList::build($request, 'features', $stats['features'], [
                 'label' => static fn ($f) => $f['label'].' '.$f['ref'],
                 'n' => static fn ($f) => $f['n'],
+                'modules' => static fn ($f) => implode(' ', array_column($f['modules'], 'name')),
             ], 'n', 'desc') + ['columns' => [
                 new Column('label', 'Fonctionnalité', true, Column::text('label', 'fonctionnalité…')),
                 new Column('n', 'Modules', true, null, 'num'),
+                new Column('modules', 'Modules concernés', false, Column::text('modules', 'module…')),
             ]],
         ];
 

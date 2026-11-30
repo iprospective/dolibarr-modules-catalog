@@ -12,7 +12,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 - Membres d'un éditeur trouvés aussi par leur compte (« société-prénom ») et par leurs adresses de commit, chacun avec sa période d'appartenance ; un compte au nom de l'éditeur et d'une personne n'est plus compté parmi les comptes de l'éditeur.
 
 ### Corrigé
-- Fonctionnalités d'un éditeur : toutes celles de ses modules, chacune ramenée à sa classe d'équivalence (seules celles du référentiel étaient montrées).
+- Fonctionnalités d'un éditeur : toutes celles de ses modules, chacune ramenée à sa classe d'équivalence (seules celles du référentiel étaient montrées), avec une colonne des modules concernés.
 - Un auteur de commits dont le nom git est une adresse e-mail ne garde que ce qui précède l'@.
 
 ## 2026-11-30 — version dc6bf3539e99 (surface d'impact des modules, DevCamps, notes de la communauté, cycle de vie selon la compatibilité)

@@ -93,7 +93,7 @@
 {% endif %}
 
 <h2>Fonctionnalités couvertes</h2>
-{% include '_list.html.twig' with lists.features|merge({id: 'editor-features', cells: 'editor/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité du référentiel rattachée pour l\'instant'}) %}
+{% include '_list.html.twig' with lists.features|merge({id: 'editor-features', cells: 'editor/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité connue pour ses modules'}) %}
 
 {% include 'review/_section.html.twig' with {target_kind: 'editor', action: path('review_editor', {slug: editor.slug}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::EDITOR_CRITERIA'), can_review: can_review} %}
 

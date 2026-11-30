@@ -57,8 +57,9 @@ final class AppSettings
         'core_full_merged' => ['PR fusionnées pour la part max.', 'int', 100, 'Nombre de PR acceptées dans le cœur pour atteindre la part max. et tous les points de volume.', [2, 10000]],
         // Cycle de vie et activité
         'module_active_months' => ['Module actif : activité de moins de (mois)', 'int', 12, 'Au-delà, « stable » s\'il reste compatible, sinon « en sommeil ».', [1, 120]],
-        'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois)', 'int', 36, 'Et compatible au mieux avec une version trop ancienne de Dolibarr (ci-dessous) : sinon « en sommeil », ou « stable » s\'il reste compatible avec l\'une des 2 dernières.', [2, 240]],
-        'module_abandoned_versions' => ['Module abandonné : compatible au mieux avec une version de Dolibarr d\'au moins (versions de retard)', 'int', 5, 'Un module sans activité reste « en sommeil » tant qu\'il est déclaré compatible avec une version plus récente. Compatibilité inconnue : abandonné.', [1, 20]],
+        'module_dormant_versions' => ['Module en sommeil : compatible au mieux avec une version au-delà des N dernières', 'int', 3, 'Sans activité récente : compatible avec l\'une des N dernières versions de Dolibarr, il est « stable » ; au-delà, « en sommeil » (3 versions : un an et demi).', [1, 20]],
+        'module_abandoned_versions' => ['Module abandonné : compatible au mieux avec une version au-delà des N dernières', 'int', 6, 'Sans activité récente et compatible au mieux avec une version plus ancienne : « abandonné ».', [2, 30]],
+        'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois), compatibilité inconnue', 'int', 36, 'Seulement quand le module ne déclare aucune version de Dolibarr : avant, « en sommeil ».', [2, 240]],
         'actor_active_months' => ['Éditeur ou contributeur actif : moins de (mois)', 'int', 12, 'Au-delà : « ralentit ».', [1, 120]],
         'actor_stopped_months' => ['Éditeur ou contributeur arrêté : sans activité depuis (mois)', 'int', 36, '', [2, 240]],
         // Affichage
@@ -86,7 +87,7 @@ final class AppSettings
             'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'partner_points', 'devcamp_points', 'devcamp_max', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [
-            'Modules' => ['module_active_months', 'module_abandoned_months', 'module_abandoned_versions'],
+            'Modules' => ['module_active_months', 'module_dormant_versions', 'module_abandoned_versions', 'module_abandoned_months'],
             'Éditeurs et contributeurs' => ['actor_active_months', 'actor_stopped_months'],
         ], 'Appliqué au prochain calcul (app:quality:compute). Les statuts décidés par un administrateur ne changent pas.'],
         'affichage' => ['Affichage', [

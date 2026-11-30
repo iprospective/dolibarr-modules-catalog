@@ -10,7 +10,7 @@
     <dt>Nature</dt><dd>{{ kind == 'hook' ? 'hook : méthode de class/actions_*.class.php, appelée par le cœur' : 'trigger : événement du cœur, traité dans core/triggers/' }}</dd>
     <dt>Domaine</dt><dd>{{ item.domain ? domain_label(item.domain) : '—' }}</dd>
     <dt>Modules</dt><dd><a href="{{ path('module_index', kind == 'hook' ? {hook: item.name} : {trigger: item.name}) }}">{{ list.pager.total }} dans la liste des modules</a></dd>
-    {% if contexts %}<dt>Contextes testés</dt><dd>{% for c, n in contexts|slice(0, 30, true) %}<span class="tag" title="{{ n }} module(s)">{{ c }} · {{ n }}</span>{% endfor %}</dd>{% endif %}
+    {% if contexts %}<dt>Contextes</dt><dd>{% for c, n in contexts|slice(0, 30, true) %}<a class="tag" href="{{ path('feature_context_show', {name: c}) }}" title="{{ n }} module(s)">{{ c }} · {{ n }}</a>{% endfor %}</dd>{% endif %}
 </dl>
 
 <h2>Fonctionnalités qu'il sert</h2>

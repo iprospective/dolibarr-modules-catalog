@@ -96,7 +96,8 @@ PHP;
         self::assertSame(4, $figures['avec des hooks']);
 
         $db = $em->getConnection();
-        self::assertSame(['doActions', '["invoicecard"]'], array_values($db->fetchAssociative("SELECT h.method, mh.contexts::text FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id JOIN module m ON m.id = mh.module_id WHERE m.module_key = 'acme1'")));
+        self::assertSame(['doActions', 'invoicecard', 'code', 'fiche facture client'], array_values($db->fetchAssociative("SELECT h.method, c.name, x.origin, c.label FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id JOIN module m ON m.id = mh.module_id
+            JOIN module_hook_context x ON x.module_hook_id = mh.id JOIN dolibarr_hook_context c ON c.id = x.context_id WHERE m.module_key = 'acme1'")));
         self::assertSame(['BILL_VALIDATE', 'facture client', 'validation'], array_values($db->fetchAssociative('SELECT code, object, action FROM dolibarr_trigger')));
         self::assertStringContainsString('/blob/abc123/class/actions_acme.class.php#L4', (string) $db->fetchOne('SELECT evidence FROM module_hook LIMIT 1'));
 

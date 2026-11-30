@@ -85,8 +85,8 @@
 <p class="muted small">Lu dans son dépôt{% if module.codeAnalysis %} ({{ module.codeAnalysis.files }} fichier(s) PHP){% endif %}, sans exécuter le code.</p>
 {% if hooks %}
 <h3>Hooks implémentés ({{ hooks|length }})</h3>
-<table><thead><tr><th>Hook</th><th>Contextes testés</th><th></th></tr></thead><tbody>
-{% for h in hooks %}<tr><td><a href="{{ path('feature_hook_show', {method: h.method}) }}"><code>{{ h.method }}</code></a>{% if h.label %} <span class="muted">{{ h.label }}</span>{% endif %}</td><td>{% for c in h.contexts %}<span class="tag">{{ c }}</span>{% else %}<span class="muted">tous ceux déclarés</span>{% endfor %}</td><td>{% if h.evidence %}<a href="{{ h.evidence }}" rel="noopener nofollow">code</a>{% endif %}</td></tr>{% endfor %}
+<table><thead><tr><th>Hook</th><th>Contextes où il est implémenté</th><th></th></tr></thead><tbody>
+{% for h in hooks %}<tr><td><a href="{{ path('feature_hook_show', {method: h.method}) }}"><code>{{ h.method }}</code></a>{% if h.label %} <span class="muted">{{ h.label }}</span>{% endif %}</td><td>{% for c in h.contexts %}<a class="tag{{ c.origin == 'declared' ? ' muted' }}" href="{{ path('feature_context_show', {name: c.name}) }}" title="{{ c.label ?? c.name }}{{ c.origin == 'declared' ? ' — déclaré par le module (la méthode ne teste pas le contexte)' }}">{{ c.name }}</a>{% else %}<span class="muted">aucun contexte connu</span>{% endfor %}</td><td>{% if h.evidence %}<a href="{{ h.evidence }}" rel="noopener nofollow">code</a>{% endif %}</td></tr>{% endfor %}
 </tbody></table>
 {% endif %}
 {% if triggers %}

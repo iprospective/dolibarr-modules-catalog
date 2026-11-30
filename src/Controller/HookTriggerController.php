@@ -42,17 +42,58 @@ final class HookTriggerController extends AbstractController
         return $this->render('hook/index.html.twig', ['kind' => 'trigger', 'list' => $this->list($request, $rows, 'code', 'Code', $taxonomy)]);
     }
 
+    /** The contexts of hooks (RM3985): where the modules hook into Dolibarr. */
+    #[Route('/features/contexts', name: 'feature_context_index', priority: 10)]
+    public function contexts(Request $request, \App\Catalog\DomainTaxonomy $taxonomy): Response
+    {
+        $rows = $this->db->fetchAllAssociative('SELECT c.name AS method, c.label, c.domain, COUNT(DISTINCT mh.module_id) AS modules, COUNT(DISTINCT mh.hook_id) AS classes
+            FROM dolibarr_hook_context c JOIN module_hook_context x ON x.context_id = c.id JOIN module_hook mh ON mh.id = x.module_hook_id GROUP BY c.id');
+        $list = $this->list($request, $rows, 'method', 'Contexte', $taxonomy);
+        $list['columns'][3] = new Column('classes', 'Hooks', true, null, 'num');
+
+        return $this->render('hook/index.html.twig', ['kind' => 'context', 'list' => $list]);
+    }
+
+    #[Route('/features/contexts/{name}', name: 'feature_context_show', priority: 10, requirements: ['name' => '[A-Za-z0-9_-]+'])]
+    public function context(string $name, Request $request): Response
+    {
+        $item = $this->db->fetchAssociative('SELECT id, name, label, domain FROM dolibarr_hook_context WHERE name = ?', [$name]) ?: throw $this->createNotFoundException();
+        $rows = $this->db->fetchAllAssociative("SELECT m.module_key, m.name, COALESCE(e.name, m.editor_name) AS editor, m.quality_score AS score, string_agg(h.method, ' ' ORDER BY h.method) AS hooks, MIN(x.origin) AS origin
+            FROM module_hook_context x JOIN module_hook mh ON mh.id = x.module_hook_id JOIN dolibarr_hook h ON h.id = mh.hook_id JOIN module m ON m.id = mh.module_id LEFT JOIN editor e ON e.id = m.editor_id
+            WHERE x.context_id = ? GROUP BY m.id, e.name", [$item['id']]);
+        $hooks = [];
+        foreach ($rows as $r) {
+            foreach (explode(' ', $r['hooks']) as $h) {
+                $hooks[$h] = ($hooks[$h] ?? 0) + 1;
+            }
+        }
+        arsort($hooks);
+        $list = ArrayList::build($request, 'modules', $rows, [
+            'module' => static fn ($m) => $m['name'].' '.$m['module_key'],
+            'editor' => static fn ($m) => $m['editor'],
+            'hooks' => static fn ($m) => $m['hooks'],
+            'score' => static fn ($m) => $m['score'],
+        ], 'module') + ['columns' => [
+            new Column('module', 'Module', true, Column::text('module', 'module…')),
+            new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+            new Column('hooks', 'Hooks implémentés ici', true, Column::text('hooks', 'hook…')),
+            new Column('score', 'Score', true, null, 'num'),
+        ]];
+
+        return $this->render('hook/context.html.twig', ['item' => $item, 'list' => $list, 'hooks' => $hooks]);
+    }
+
     #[Route('/features/hooks/{method}', name: 'feature_hook_show', priority: 10, requirements: ['method' => '[A-Za-z0-9_]+'])]
     public function hook(string $method, Request $request): Response
     {
         $item = $this->db->fetchAssociative('SELECT id, method AS name, label, domain FROM dolibarr_hook WHERE method = ?', [$method]) ?: throw $this->createNotFoundException();
-        $modules = $this->db->fetchAllAssociative('SELECT m.module_key, m.name, COALESCE(e.name, m.editor_name) AS editor, m.quality_score AS score, mh.contexts, mh.evidence
-            FROM module_hook mh JOIN module m ON m.id = mh.module_id LEFT JOIN editor e ON e.id = m.editor_id WHERE mh.hook_id = ?', [$item['id']]);
+        $modules = $this->db->fetchAllAssociative("SELECT m.module_key, m.name, COALESCE(e.name, m.editor_name) AS editor, m.quality_score AS score, (SELECT json_agg(json_build_object('name', hc.name, 'label', hc.label, 'origin', x.origin) ORDER BY hc.name) FROM module_hook_context x JOIN dolibarr_hook_context hc ON hc.id = x.context_id WHERE x.module_hook_id = mh.id) AS contexts, mh.evidence
+            FROM module_hook mh JOIN module m ON m.id = mh.module_id LEFT JOIN editor e ON e.id = m.editor_id WHERE mh.hook_id = ?", [$item['id']]);
         $contexts = [];
         foreach ($modules as &$m) {
             $m['contexts'] = json_decode((string) $m['contexts'], true) ?: [];
             foreach ($m['contexts'] as $c) {
-                $contexts[$c] = ($contexts[$c] ?? 0) + 1;
+                $contexts[$c['name']] = ($contexts[$c['name']] ?? 0) + 1;
             }
         }
         arsort($contexts);
@@ -76,12 +117,12 @@ final class HookTriggerController extends AbstractController
         $list = ArrayList::build($request, 'modules', $modules, [
             'module' => static fn ($m) => $m['name'].' '.$m['module_key'],
             'editor' => static fn ($m) => $m['editor'],
-            'contexts' => static fn ($m) => implode(' ', $m['contexts'] ?? []),
+            'contexts' => static fn ($m) => implode(' ', array_column($m['contexts'] ?? [], 'name')),
             'score' => static fn ($m) => $m['score'],
         ], 'module') + ['columns' => array_values(array_filter([
             new Column('module', 'Module', true, Column::text('module', 'module…')),
             new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
-            'hook' === $kind ? new Column('contexts', 'Contextes testés', true, Column::text('contexts', 'contexte…')) : null,
+            'hook' === $kind ? new Column('contexts', 'Contextes', true, Column::text('contexts', 'contexte…')) : null,
             new Column('score', 'Score', true, null, 'num'),
             new Column('evidence', 'Dans le code'),
         ]))];

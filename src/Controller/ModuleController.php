@@ -207,7 +207,7 @@ final class ModuleController extends AbstractController
 
         // what its code implements (RM3985) and the good practices checked in it (RM3986)
         $hooks = array_map(static fn (array $r) => ['contexts' => json_decode((string) $r['contexts'], true) ?: []] + $r, $this->db->fetchAllAssociative(
-            'SELECT h.method, h.label, mh.contexts, mh.evidence FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id WHERE mh.module_id = ? ORDER BY h.method', [$module->getId()]));
+            "SELECT h.method, h.label, (SELECT json_agg(json_build_object('name', hc.name, 'label', hc.label, 'origin', x.origin) ORDER BY hc.name) FROM module_hook_context x JOIN dolibarr_hook_context hc ON hc.id = x.context_id WHERE x.module_hook_id = mh.id) AS contexts, mh.evidence FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id WHERE mh.module_id = ? ORDER BY h.method", [$module->getId()]));
         $triggers = $this->db->fetchAllAssociative('SELECT t.code, t.object, t.action, mt.evidence FROM module_trigger mt JOIN dolibarr_trigger t ON t.id = mt.trigger_id WHERE mt.module_id = ? ORDER BY t.code', [$module->getId()]);
 
         return $this->render('module/show.html.twig', [

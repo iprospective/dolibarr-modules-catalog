@@ -13,11 +13,18 @@
 <tr><td>{{ criteria.popularite[0] }}</td><td class="num">{{ criteria.popularite[1] }}</td><td>Les étoiles de ses dépôts (GitHub, GitLab, Codeberg…), ses copies et forks, et les chiffres d'usage transmis par l'éditeur (téléchargements, installations), sur une échelle logarithmique. Le Dolistore ne publie ni téléchargements ni notes : un module vendu n'est pas pénalisé, son critère reste neutre.</td></tr>
 <tr><td>{{ criteria.avis[0] }}</td><td class="num">{{ criteria.avis[1] }}</td><td>La note des membres, en moyenne bayésienne (comme si chaque module avait déjà 3 avis à 3/5) : un seul avis à 5/5 ne suffit pas à faire un excellent module.</td></tr>
 <tr><td>{{ criteria.collaboration[0] }}</td><td class="num">{{ criteria.collaboration[1] }}</td><td>Le nombre de personnes qui ont commité dans le module, forks compris : un module construit à plusieurs plutôt que l'œuvre d'une seule personne. Une personne : 0 ; puis sur une échelle logarithmique, tous les points à partir de {{ setting('collab_full') }} personnes. Neutre quand l'historique de ses dépôts n'est pas connu (module vendu seulement).</td></tr>
+<tr><td>{{ criteria.pratiques[0] }}</td><td class="num">{{ criteria.pratiques[1] }}</td><td>La note des <a href="#analyse-code">contrôles automatiques de son code</a> : paramètres lus par GETPOST, valeurs échappées dans le SQL, jeton anti-CSRF, droits vérifiés, hooks et triggers qui renvoient une valeur, menus protégés, modèle du ModuleBuilder adapté, tables du cœur non modifiées… Neutre quand son code n'est pas public.</td></tr>
 <tr><td>{{ criteria.editeur[0] }}</td><td class="num">{{ criteria.editeur[1] }}</td><td>Les avis des membres sur l'éditeur (support, qualité, transparence), même calcul.</td></tr>
 <tr><td>{{ criteria.transparence[0] }}</td><td class="num">{{ criteria.transparence[1] }}</td><td>Licence connue, code public, description détaillée.</td></tr>
 </tbody>
 </table>
 <p>Les avis sont donnés par les membres (pas par les comptes communs), un par membre et par module ou éditeur ; un administrateur peut retirer un avis abusif.</p>
+
+<h2 id="analyse-code">Bonnes pratiques Dolibarr : les contrôles du code</h2>
+<p>Le code public de chaque module est lu, jamais exécuté. Chaque règle est vérifiée là où elle s'applique ; elle est respectée quand aucun endroit ne l'enfreint, et ne compte pas quand le module n'a rien de ce qu'elle regarde. La note est la part des poids des règles respectées ; chaque défaut est montré sur la fiche du module avec sa ligne, à juger par un humain.</p>
+<table><thead><tr><th>Règle</th><th class="num">Poids</th><th>Ce qui est vérifié</th></tr></thead><tbody>
+{% for rule, r in code_rules %}<tr><td>{{ r[0] }}</td><td class="num">{{ r[2] }}</td><td>{{ r[1] }}</td></tr>
+{% endfor %}</tbody></table>
 
 <h2 id="cycle-de-vie">Cycle de vie des modules</h2>
 <p>Chaque module a un statut, calculé d'après son dernier signe de vie (sortie, activité de son dépôt, mise à jour sur une boutique), sa compatibilité déclarée et ce qu'annonce sa description. Un administrateur peut le corriger : sa décision est conservée et réappliquée à chaque recalcul.</p>

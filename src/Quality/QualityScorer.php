@@ -23,7 +23,8 @@ class QualityScorer
         'compatibilite' => ['Compatibilité Dolibarr', 20],
         'popularite' => ['Popularité', 10],
         'collaboration' => ['Collaboration', 5],
-        'avis' => ['Avis des membres', 25],
+        'pratiques' => ['Bonnes pratiques Dolibarr', 10],
+        'avis' => ['Avis des membres', 15],
         'editeur' => ['Éditeur', 10],
         'transparence' => ['Transparence', 5],
     ];
@@ -49,6 +50,7 @@ class QualityScorer
             $this->compatibility($module),
             $this->popularity($module, $now),
             $this->collaboration($module),
+            $this->practices($module),
             $this->memberReviews($module),
             $this->editor($module),
             $this->transparency($module),
@@ -299,16 +301,30 @@ class QualityScorer
         return $this->item('collaboration', 5 * min(1.0, log($n) / log($full)), 1 === $n ? 'une seule personne a commité' : sprintf('%d personnes ont commité (forks compris)', $n));
     }
 
+    /**
+     * The good practices of Dolibarr checked in its code (RM3986: App\Analysis\CodeRules), their score out
+     * of 100 brought to the criterion. Neutral when its code is not known (sold only, no public repository).
+     */
+    private function practices(Module $module): array
+    {
+        $score = $module->getCodeAnalysis()['score'] ?? null;
+        if (null === $score) {
+            return $this->item('pratiques', 5, 'code non analysé (pas de dépôt public lu)', false);
+        }
+
+        return $this->item('pratiques', $score / 10, sprintf('%d/100 aux contrôles du code', $score));
+    }
+
     /** Bayesian average: few reviews weigh little, an average of 5 out of one review is not a 5. */
     private function memberReviews(Module $module): array
     {
         $s = $this->reviews->summary($module);
         if (0 === $s['n']) {
-            return $this->item('avis', 12, 'pas encore d\'avis', false);
+            return $this->item('avis', 0.48 * self::CRITERIA['avis'][1], 'pas encore d\'avis', false);
         }
         $bayes = (3 * 3 + $s['avg'] * $s['n']) / (3 + $s['n']);
 
-        return $this->item('avis', ($bayes - 1) / 4 * 25, sprintf('%s/5 sur %d avis', number_format($s['avg'], 1, ',', ''), $s['n']));
+        return $this->item('avis', ($bayes - 1) / 4 * self::CRITERIA['avis'][1], sprintf('%s/5 sur %d avis', number_format($s['avg'], 1, ',', ''), $s['n']));
     }
 
     private function editor(Module $module): array

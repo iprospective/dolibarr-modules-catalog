@@ -35,7 +35,8 @@ final class AppSettings
         'weight_popularite' => ['Popularité', 'int', 10, 'Étoiles, copies et forks, chiffres privés transmis par l\'éditeur.', [0, 100]],
         'weight_collaboration' => ['Collaboration', 'int', 5, 'Nombre de personnes qui ont commité dans le module (forks compris) : un module collaboratif ou l\'œuvre d\'une seule personne.', [0, 100]],
         'collab_full' => ['Contributeurs d\'un module pour avoir tous les points de collaboration', 'int', 8, 'Progression logarithmique : 1 personne → 0, puis jusqu\'à ce nombre.', [2, 100]],
-        'weight_avis' => ['Avis des membres', 'int', 25, 'Notes et avis déposés dans l\'outil.', [0, 100]],
+        'weight_pratiques' => ['Bonnes pratiques Dolibarr', 'int', 10, 'Note des contrôles automatiques du code du module (GETPOST, échappement SQL, jeton CSRF, droits, menus protégés, tables du cœur…).', [0, 100]],
+        'weight_avis' => ['Avis des membres', 'int', 15, 'Notes et avis déposés dans l\'outil.', [0, 100]],
         'weight_editeur' => ['Éditeur', 'int', 10, 'Avis sur l\'éditeur, partenaire privilégié.', [0, 100]],
         'weight_transparence' => ['Transparence', 'int', 5, 'Licence libre, code public.', [0, 100]],
         'compat_points_per_version' => ['Compatibilité : points perdus par version de retard', 'float', 4.0, 'Sur 20 : un module maintenu pour la dernière version stable a tout ; pour 2 versions de moins, 20 − 2 × 4 = 12.', [0, 20]],
@@ -89,7 +90,7 @@ final class AppSettings
             'Consultation sans compte' => ['rate_limit', 'rate_limit_whitelist'],
         ], null],
         'qualite' => ['Qualité', [
-            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'weight_collaboration', 'collab_full', 'compat_points_per_version'],
+            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'weight_collaboration', 'weight_pratiques', 'collab_full', 'compat_points_per_version'],
             'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'partner_points', 'devcamp_points', 'devcamp_max', 'team_members_max', 'team_members_full', 'team_contributors_max', 'team_contributors_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [

@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- **RM3988** — Fiche d'un module : le bloc Qualité est à droite du cycle de vie et de la description (moitié de l'écran ; 4/12 - 8/12 sur écran moyen, avec les informations l'une sous l'autre ; empilés sur mobile, la qualité d'abord). Compatibilité : une version citée dans une phrase qui annonce un travail en cours (« en cours », « prévu », « planned », « WIP »…) ne compte plus comme prise en charge.
+
 ### Ajouté
 - **RM3983** — Collecte du Dolistore par son API (`app:collect:dolistore --api`, clé publique de Dolibarr dans `DOLISTORE_API_KEY`) : tous les produits en quelques minutes au lieu d'heures (version, compatibilité min/max déclarée sur la boutique, prix HT, éditeur, dates). Ce que l'API ne donne pas (catégories, version de PHP, description longue) est gardé des pages. L'API ne publie pas de nombre de téléchargements.
 - **RM3982** — Versions de Dolibarr prises en charge visibles sur la fiche d'un module et dans les listes : minimum déclaré → version la plus récente, déclarée ou déduite (branches du dépôt, README, changelog, activité récente), avec sa source. Colonne « Dolibarr » triable, filtre « prend en charge la version N ». Les tables des versions et des sources indiquent « Dolibarr déclaré ».

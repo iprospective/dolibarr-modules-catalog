@@ -22,24 +22,3 @@ nav.tabs .aside { margin-left:auto; }
 .flash-success { border-color:#9bc8a8; background:#eef7f0; }
 .flash-warning { border-color:#e3c48d; background:#fbf4e6; }
 .flash-error { border-color:#e0a0a0; background:#fbeeee; }
-
-/* RM3988 : fiche module — cycle de vie et description à gauche, qualité à droite */
-.module-top { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-areas:"main side"; gap:1.2rem; align-items:start; margin:1rem 0; }
-.module-top-main { grid-area:main; min-width:0; }
-.module-top-side { grid-area:side; min-width:0; }
-.module-top-main > section:first-child, .module-top-side > section:first-child { margin-top:0; }
-.module-top-main > section:first-child > h2:first-child, .module-top-side > section:first-child > h2:first-child { margin-top:0; }
-.module-top dl.facts dd { min-width:0; overflow-wrap:anywhere; }
-@media (max-width: 1300px) {
-  .module-top { grid-template-columns:minmax(0, 4fr) minmax(0, 8fr); }
-  /* colonne étroite : libellé au-dessus de la valeur */
-  .module-top dl.facts { grid-template-columns:minmax(0, 1fr); gap:0; }
-  .module-top dl.facts dt { margin-top:.45rem; font-size:.85em; }
-  .module-top dl.facts dt:first-child { margin-top:0; }
-}
-/* étroit : empilés, la qualité d'abord (comme avant) */
-@media (max-width: 900px) {
-  .module-top { grid-template-columns:minmax(0, 1fr); grid-template-areas:"side" "main"; }
-  .module-top dl.facts { grid-template-columns:max-content minmax(0, 1fr); gap:.3rem 1.2rem; }
-  .module-top dl.facts dt { margin-top:0; font-size:inherit; }
-}

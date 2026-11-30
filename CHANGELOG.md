@@ -5,7 +5,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
-- DevCamps de Dolibarr (Communauté › DevCamps, `app:collect:devcamps`) : lus sur le wiki, avec leur date et les éditeurs et contributeurs du catalogue reconnus parmi les inscrits (même nom, ou la société avec laquelle ils sont venus ; un éditeur est présent quand l'un de ses membres l'est). Seule la présence est gardée : jamais un nom isolé, ni rien d'autre de l'inscription.
+- DevCamps de Dolibarr (Communauté › DevCamps, `app:collect:devcamps`) : lus sur le wiki et sur les pages d'inscription de dolibarr.org (sociétés des participants validés), avec leur date, les éditions annulées à part, et les éditeurs et contributeurs du catalogue reconnus parmi les inscrits (même nom, ou la société avec laquelle ils sont venus ; un éditeur est présent quand l'un de ses membres l'est). Seule la présence est gardée : jamais un nom isolé, ni rien d'autre de l'inscription.
 - Notes des éditeurs et contributeurs : 2 points par DevCamp où ils étaient (6 au plus), 5 points pour un éditeur partenaire privilégié de l'association Dolibarr (réglables).
 
 ### Corrigé

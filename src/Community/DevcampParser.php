@@ -9,13 +9,32 @@ namespace App\Community;
  */
 final class DevcampParser
 {
-    /** @return array{slug: string, name: string, city: ?string, year: int}|null null: not the page of one DevCamp */
+    /**
+     * « DevCamp Valence 2021 Organization » (wiki), « Dolibarr DevCamp Spring 2026 Noisy le grand »,
+     * « International Devcamp 2024 in Munich Germany - November/december 2024 » (dolibarr.org).
+     *
+     * @return array{slug: string, name: string, city: ?string, year: int}|null null: not the page of one DevCamp
+     */
     public static function title(string $title): ?array
     {
-        if (!preg_match('/^Dev ?Camp\s+(.*?)\b((?:19|20)\d{2})\b/iu', $title, $m)) {
+        $title = trim(preg_replace('/^(Dolibarr|International)\s+/i', '', html_entity_decode($title)));
+        $title = preg_replace('/\s+-\s+.*$/u', '', $title);
+        if (!preg_match('/^Dev\'? ?Camp\s+(.*?)\b((?:19|20)\d{2})\b(.*)$/iu', $title, $m)) {
             return null;
         }
-        $city = trim(preg_replace('/\b(HackWeek|April|Mars|novembre|hiver|Organi[sz]ation)\b|\(.*?\)/iu', '', $m[1]));
+        $noise = '/\b(HackWeek|April|Mars|novembre|hiver|Organi[sz]ation|Winter|Summer|Spring|Autumn|Xmas|at|in|Germany|Austria|France|Italy|Belgium|Spain)\b|\(.*?\)|[,.]/iu';
+        $months = 'january|february|march|april|may|june|july|august|september|october|november|december|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre';
+        $clean = static fn (string $s) => trim(preg_replace(['/'.substr($noise, 1, -3).'/iu', "/\\b($months)\\b|\\d+(-\\d+)*/iu", '/\\s+/'], ['', '', ' '], $s));
+        // « … at Pau, France, on Technopole… », « … in Bavaria (Germany) september 2023 »: the place named after at / in
+        if (preg_match('/\\b(?:at|in|à)\\s+(\\p{Lu}[\\p{L}\'-]+(?:\\s+(?:le|la|les|de|sur|en)\\s+\\p{L}+)*)/u', $m[1].' '.$m[3], $at)) {
+            $city = $at[1];
+        } else {
+            $city = $clean($m[1]);
+            if ('' === $city) {
+                $city = $clean($m[3]); // « Spring 2026 Noisy le grand »
+            }
+        }
+        $city = mb_convert_case($city, MB_CASE_TITLE);
         if ('' === $city) {
             return null; // « DevCamp 2013 Organisation »: a page about organising, not one DevCamp
         }
@@ -72,7 +91,13 @@ final class DevcampParser
         if (!preg_match('/^=+\s*Dates?\b[^=]*=+\s*$(.{0,600})/imsu', $wikitext, $m)) {
             return null;
         }
-        $text = mb_strtolower(preg_replace('/<[^>]*>/', ' ', $m[1]));
+        return self::dateIn($m[1], $year);
+    }
+
+    /** The first date written in a text: 27/11/25, « 19 april », « october 2021, 21th ». */
+    public static function dateIn(string $text, int $year): ?\DateTimeImmutable
+    {
+        $text = mb_strtolower(preg_replace('/<[^>]*>/', ' ', $text));
         if (preg_match('#\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b#', $text, $d)) {
             $y = (int) $d[3] < 100 ? 2000 + (int) $d[3] : (int) $d[3];
 
@@ -82,8 +107,11 @@ final class DevcampParser
             'june' => 6, 'juin' => 6, 'july' => 7, 'juillet' => 7, 'august' => 8, 'août' => 8, 'aout' => 8, 'september' => 9, 'septembre' => 9, 'october' => 10, 'octobre' => 10,
             'november' => 11, 'novembre' => 11, 'december' => 12, 'décembre' => 12, 'decembre' => 12];
         $names = implode('|', array_map('preg_quote', array_keys($months)));
-        // « 19 april » (the day first), else « october 2021, 21th » (the month first)
-        if (preg_match("/\b(\d{1,2})(?:st|nd|rd|th|er)?\s+($names)\b/u", $text, $d)) {
+        // « 16 - Sunday 19 november », « 8 to Sunday 11 june » (a range: its first day), « 19 april » (the
+        // day first), else « october 2021, 21th » (the month first)
+        if (preg_match("/\\b(\\d{1,2})(?:st|nd|rd|th|er)?\\s*(?:-|–|to|au|à)\\s*(?:[a-z]+\\s+)?\\d{1,2}(?:st|nd|rd|th|er)?\\s+($names)\\b/u", $text, $d)) {
+            [$day, $month] = [(int) $d[1], $months[$d[2]]];
+        } elseif (preg_match("/\b(\d{1,2})(?:st|nd|rd|th|er)?\s+($names)\b/u", $text, $d)) {
             [$day, $month] = [(int) $d[1], $months[$d[2]]];
         } elseif (preg_match("/\b($names)\b(?:\s*\/\s*(?:$names)\b)?[\s,]*(?:(?:19|20)\d{2}[\s,]*)?(\d{1,2})(?:st|nd|rd|th|er)?\b/u", $text, $d)) {
             // « november / december 2018, 30-1-2 »: the first month
@@ -93,6 +121,36 @@ final class DevcampParser
         }
 
         return checkdate($month, $day, $year) ? new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day)) : null;
+    }
+
+    /**
+     * The registration page of a DevCamp on dolibarr.org: its first day and the companies of the
+     * attendees whose registration was validated (their e-mail, partly hidden on the page, is never read).
+     *
+     * @return array{starts: ?\DateTimeImmutable, companies: list<string>}
+     */
+    public static function eventPage(string $html, int $year): array
+    {
+        $text = html_entity_decode(preg_replace(['/<(script|style)\b.*?<\/\1>/is', '/<[^>]*>/'], ['', "\n"], $html));
+        $text = preg_replace('/\n\s*:\s*/', ': ', $text); // « Company\n: Eoxia » → « Company: Eoxia »
+        $companies = [];
+        if (preg_match_all('/^\s*(?:Company|Soci[ée]t[ée])\s*:\s*(.+?)\s*$/imu', $text, $m)) {
+            foreach ($m[1] as $c) {
+                '' !== trim($c) && $companies[trim($c)] = true;
+            }
+        }
+        $starts = null;
+        if (preg_match('/\b(?:from|du|thursday|friday|jeudi|vendredi)\b(.{0,120})/isu', $text, $m)) {
+            $starts = self::dateIn($m[0], $year);
+        }
+
+        return ['starts' => $starts, 'companies' => array_keys($companies)];
+    }
+
+    /** A DevCamp cancelled, as its page says. */
+    public static function cancelled(string $wikitext): bool
+    {
+        return (bool) preg_match('/\b(event\s+cancell?ed|annul[ée]e?)\b/iu', $wikitext);
     }
 
     /** A name in any order: « Botella John » = « John Botella ». */

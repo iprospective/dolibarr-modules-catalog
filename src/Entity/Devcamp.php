@@ -6,7 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A DevCamp of Dolibarr (RM4007): a meeting of the contributors, organised with the association,
- * read from its page on the wiki (app:collect:devcamps). Who was there: DevcampEditor, DevcampPerson.
+ * read from its page on the wiki and its registration page on dolibarr.org (app:collect:devcamps). Who was there: DevcampEditor, DevcampPerson.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'devcamp')]
@@ -16,6 +16,14 @@ class Devcamp
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    /** its registration page on dolibarr.org */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $pageUrl = null;
+
+    /** cancelled: nobody was there */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $cancelled = false;
 
     /** its first day, when the page of the wiki gives it */
     #[ORM\Column(type: 'date_immutable', nullable: true)]
@@ -43,6 +51,8 @@ class Devcamp
     public function setName(string $v): static { $this->name = $v; return $this; }
     public function getCity(): ?string { return $this->city; }
     public function getYear(): int { return $this->year; }
+    public function getPageUrl(): ?string { return $this->pageUrl; }
+    public function isCancelled(): bool { return $this->cancelled; }
     public function getStartsOn(): ?\DateTimeImmutable { return $this->startsOn; }
     public function getWikiTitle(): ?string { return $this->wikiTitle; }
     public function setWikiTitle(?string $v): static { $this->wikiTitle = $v; return $this; }

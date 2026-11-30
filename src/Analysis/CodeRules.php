@@ -19,6 +19,9 @@ final class CodeRules
         'triggers_return' => ['Triggers qui renvoient un entier', 'runTrigger() renvoie un entier (0 : rien fait, 1 : fait, -1 : erreur) sur chaque chemin.', 2],
         'langs' => ['Traductions chargées', 'Un module qui traduit ses textes ($langs->trans()) charge ses fichiers de langue ($langs->load()/loadLangs()).', 1],
         'debug' => ['Pas de code de mise au point', 'Pas de var_dump(), ni de print_r() affiché, oubliés dans le code.', 1],
+        'menus_rights' => ['Menus protégés par un droit', 'Chaque entrée de menu déclarée dit quel droit la montre (perms) : pas de « 1 », qui la montre à tous les utilisateurs.', 1],
+        'builder_leftovers' => ['Modèle du ModuleBuilder adapté', 'Les menus, onglets et droits du descripteur ne gardent rien du modèle du ModuleBuilder (mymodule, myobject, level1->level2).', 1],
+        'core_tables' => ['Tables du cœur non modifiées', 'Le module n\'ajoute, ne supprime ni ne change de colonne dans les tables du cœur (ALTER TABLE) : il passe par les extrafields ou par ses propres tables.', 2],
         'dangerous' => ['Pas d\'exécution de code ou de commandes', 'Pas d\'eval(), exec(), shell_exec(), system(), passthru() ni popen().', 3],
     ];
 

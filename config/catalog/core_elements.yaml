@@ -1,0 +1,109 @@
+# The elements of Dolibarr a module can touch (its « surface d'impact »): each with the names under which
+# the code of the modules refers to it — its $element, its tables (without llx_), the object types of the
+# tabs, the element types of the extrafields, the names of its rights, its main menu, the folders of its
+# document and numbering models. Matched in lower case; a line table (…det) is its parent element.
+thirdparty:
+  label: Tiers
+  aliases: [societe, thirdparty, company, companies, customer, supplier, prospect, societe_commerciaux, societe_rib, societe_account, societe_remise, client, fournisseur_societe]
+contact:
+  label: Contacts
+  aliases: [contact, socpeople, contacts, element_contact]
+product:
+  label: Produits et services
+  aliases: [product, produit, products, service, product_price, product_fournisseur_price, product_attribute, product_attribute_combination, variants, product_customer_price, product_association]
+productlot:
+  label: Lots et numéros de série
+  aliases: [productlot, product_lot, lot, product_batch, batch]
+stock:
+  label: Stocks et entrepôts
+  aliases: [stock, stock_movement, entrepot, warehouse, stock_mouvement, stockmouvement, mouvement, movement, product_stock, inventory, inventorydet]
+category:
+  label: Catégories
+  aliases: [category, categorie, categories, categorie_product, categorie_societe, categorie_contact, tags]
+propal:
+  label: Propositions commerciales
+  aliases: [propal, propale, propaldet, proposal, propals, commercial_proposal]
+order:
+  label: Commandes clients
+  aliases: [order, commande, commandedet, orders, customer_order]
+invoice:
+  label: Factures clients
+  aliases: [invoice, bill, billrec, payment_customer, facture, facturedet, invoices, billing, facture_rec, facturedet_rec, paiement, payment, paiement_facture]
+supplier_proposal:
+  label: Demandes de prix fournisseurs
+  aliases: [supplier_proposal, proposal_supplier, supplier_proposaldet, askpricesupplier]
+supplier_order:
+  label: Commandes fournisseurs
+  aliases: [supplier_order, order_supplier, commande_fournisseur, commande_fournisseurdet, commande_fournisseur_dispatch, fournisseur_commande]
+supplier_invoice:
+  label: Factures fournisseurs
+  aliases: [supplier_invoice, bill_supplier, supplierbillrec, payment_supplier, invoice_supplier, facture_fourn, facture_fourn_det, facture_fournisseur, fournisseur_facture, paiementfourn]
+shipping:
+  label: Expéditions
+  aliases: [shipping, expedition, expeditiondet, shipment, sending, sendings]
+reception:
+  label: Réceptions
+  aliases: [reception, receptiondet, receptiondet_batch]
+delivery:
+  label: Bons de livraison
+  aliases: [delivery, livraison, deliverydet, livraisondet]
+contract:
+  label: Contrats
+  aliases: [contract, contrat, contratdet, contracts]
+intervention:
+  label: Interventions
+  aliases: [intervention, fichinter, fichinterdet, ficheinter, interventions]
+project:
+  label: Projets
+  aliases: [project, projet, projects, projet_task, project_task, task, tasks, element_time, projet_task_time, timesheet]
+agenda:
+  label: Agenda
+  aliases: [agenda, action, actioncomm, actioncomm_resources, event, events, actions]
+user:
+  label: Utilisateurs et groupes
+  aliases: [user, users, usergroup, group, usergroup_user, user_rights, rights, login]
+member:
+  label: Adhérents
+  aliases: [member, members, adherent, adherents, adherent_type, subscription, cotisation]
+bank:
+  label: Banques et caisses
+  aliases: [bank, banque, bank_account, bank_url, account, accounts, cashdesk, takepos, pos]
+accounting:
+  label: Comptabilité
+  aliases: [accounting, accountancy, comptabilite, compta, accounting_bookkeeping, accounting_account, tax, tva, salaries, salary, loan, charges, chargesociales]
+expensereport:
+  label: Notes de frais
+  aliases: [expensereport, expensereport_det, deplacement, trip]
+holiday:
+  label: Congés
+  aliases: [holiday, holidays, conges, leave]
+hrm:
+  label: Ressources humaines
+  aliases: [hrm, hrm_evaluation, hrm_skill, hrm_job, recruitment, recruitmentjobposition, recruitmentcandidature, salary_hrm]
+mrp:
+  label: Fabrication et nomenclatures
+  aliases: [mrp, mo, mrp_mo, mrp_production, bom, bom_bom, bom_bomline, manufacturing]
+ticket:
+  label: Tickets
+  aliases: [ticket, tickets]
+donation:
+  label: Dons
+  aliases: [donation, don, dons]
+document:
+  label: Documents (GED)
+  aliases: [ecm, ecm_files, ecm_directories, document, documents, ged]
+email:
+  label: E-mails et publipostage
+  aliases: [emailing, mailing, mailing_cibles, email, mail, c_email_templates, email_template, emailcollector]
+website:
+  label: Sites web
+  aliases: [website, website_page, websites]
+knowledge:
+  label: Base de connaissances
+  aliases: [knowledgemanagement, knowledgerecord]
+resource:
+  label: Ressources
+  aliases: [resource, resources, element_resources]
+setup:
+  label: Configuration
+  aliases: [const, setup, admin, config, home, tools, menu, boxes, extrafields]

@@ -17,6 +17,16 @@ final class DevcampParserTest extends TestCase
         self::assertNull(DevcampParser::title('DevCamps Organization'));
     }
 
+    public function testStartsOn(): void
+    {
+        $day = static fn (string $dates, int $year) => DevcampParser::startsOn("==Dates==\n$dates\n==Location==", $year)?->format('Y-m-d');
+        self::assertSame('2025-11-27', $day('Event dates and duration :  27/11/25 till 30/11/25', 2025));
+        self::assertSame('2021-10-21', $day('October 2021, 21th - 24th', 2021));
+        self::assertSame('2013-04-19', $day('* Date of event: From Friday 19 april 14h to sunday 21 april 2013', 2013));
+        self::assertSame('2018-11-30', $day('November / December 2018, 30-1-2', 2018));
+        self::assertNull($day('to be defined', 2020));
+    }
+
     public function testAttendees(): void
     {
         $wiki = <<<'WIKI'

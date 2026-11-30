@@ -28,7 +28,7 @@ final class CommunityController extends AbstractController
     #[Route('/devcamps', name: 'community_devcamps')]
     public function devcamps(): Response
     {
-        $camps = $this->db->fetchAllAssociative('SELECT id, slug, name, year, wiki_title FROM devcamp ORDER BY year DESC, name');
+        $camps = $this->db->fetchAllAssociative('SELECT id, slug, name, year, starts_on, wiki_title FROM devcamp ORDER BY year DESC, starts_on DESC NULLS LAST, name');
         $editors = $people = [];
         foreach ($this->db->fetchAllAssociative('SELECT x.devcamp_id, e.slug, e.name FROM devcamp_editor x JOIN editor e ON e.id = x.editor_id ORDER BY e.name') as $r) {
             $editors[$r['devcamp_id']][] = $r;

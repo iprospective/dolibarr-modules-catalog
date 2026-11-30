@@ -63,6 +63,38 @@ final class DevcampParser
         return ['people' => array_keys($people), 'companies' => array_keys($companies)];
     }
 
+    /**
+     * The first day of the DevCamp, read in the « Dates » section of its page (27/11/25 till 30/11/25,
+     * « October 2021, 21th - 24th », « Friday 19 april 14h »…); null when not found.
+     */
+    public static function startsOn(string $wikitext, int $year): ?\DateTimeImmutable
+    {
+        if (!preg_match('/^=+\s*Dates?\b[^=]*=+\s*$(.{0,600})/imsu', $wikitext, $m)) {
+            return null;
+        }
+        $text = mb_strtolower(preg_replace('/<[^>]*>/', ' ', $m[1]));
+        if (preg_match('#\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b#', $text, $d)) {
+            $y = (int) $d[3] < 100 ? 2000 + (int) $d[3] : (int) $d[3];
+
+            return checkdate((int) $d[2], (int) $d[1], $y) ? new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $y, $d[2], $d[1])) : null;
+        }
+        $months = ['january' => 1, 'janvier' => 1, 'february' => 2, 'février' => 2, 'fevrier' => 2, 'march' => 3, 'mars' => 3, 'april' => 4, 'avril' => 4, 'may' => 5, 'mai' => 5,
+            'june' => 6, 'juin' => 6, 'july' => 7, 'juillet' => 7, 'august' => 8, 'août' => 8, 'aout' => 8, 'september' => 9, 'septembre' => 9, 'october' => 10, 'octobre' => 10,
+            'november' => 11, 'novembre' => 11, 'december' => 12, 'décembre' => 12, 'decembre' => 12];
+        $names = implode('|', array_map('preg_quote', array_keys($months)));
+        // « 19 april » (the day first), else « october 2021, 21th » (the month first)
+        if (preg_match("/\b(\d{1,2})(?:st|nd|rd|th|er)?\s+($names)\b/u", $text, $d)) {
+            [$day, $month] = [(int) $d[1], $months[$d[2]]];
+        } elseif (preg_match("/\b($names)\b(?:\s*\/\s*(?:$names)\b)?[\s,]*(?:(?:19|20)\d{2}[\s,]*)?(\d{1,2})(?:st|nd|rd|th|er)?\b/u", $text, $d)) {
+            // « november / december 2018, 30-1-2 »: the first month
+            [$day, $month] = [(int) $d[2], $months[$d[1]]];
+        } else {
+            return null;
+        }
+
+        return checkdate($month, $day, $year) ? new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day)) : null;
+    }
+
     /** A name in any order: « Botella John » = « John Botella ». */
     public static function nameKey(string $name): string
     {

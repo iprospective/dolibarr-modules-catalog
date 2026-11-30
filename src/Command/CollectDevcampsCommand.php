@@ -14,7 +14,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * The DevCamps of Dolibarr and who was there (RM4007), read from their pages on the wiki and their
- * registration pages on dolibarr.org (found in its sitemap; the companies of the validated attendees,
+ * registration pages on dolibarr.org (found in its sitemap and on its home page; the companies of the validated attendees,
  * their date): the people registered are tied to the contributors of the catalogue (same name, in any order, when only one
  * matches), the companies to the editors (same name or alias); an editor whose member came was there
  * too. Only these ties are kept: never a name alone, nor anything else of a registration.
@@ -66,7 +66,15 @@ final class CollectDevcampsCommand extends Command
         // the registration pages of dolibarr.org: validated attendees (companies), dates, DevCamps the wiki misses
         $sitemap = $this->http->request('GET', 'https://www.dolibarr.org/sitemap.xml', ['headers' => ['User-Agent' => 'doli-modules-catalog']])->getContent(false);
         preg_match_all('#<loc>(https://www\.dolibarr\.org/(?:dolibarr-devcamp|international-devcamp)-[a-z0-9_-]+\.php)</loc>#i', $sitemap, $pages);
-        foreach (array_unique($pages[1]) as $url) {
+        $urls = $pages[1];
+        // the latest one is announced on the home page before it reaches the sitemap
+        $home = $this->http->request('GET', 'https://www.dolibarr.org/', ['headers' => ['User-Agent' => 'doli-modules-catalog']])->getContent(false);
+        if (preg_match_all('#href="(?:https://www\.dolibarr\.org/)?((?:dolibarr-devcamp|international-devcamp)-[a-z0-9_-]+\.php)"#i', $home, $links)) {
+            foreach ($links[1] as $l) {
+                $urls[] = 'https://www.dolibarr.org/'.$l;
+            }
+        }
+        foreach (array_unique($urls) as $url) {
             usleep(500_000);
             $r = $this->http->request('GET', $url, ['headers' => ['User-Agent' => 'doli-modules-catalog']]);
             $html = 200 === $r->getStatusCode() ? $r->getContent() : '';

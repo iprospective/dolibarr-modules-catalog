@@ -66,26 +66,26 @@ final class LifecycleResolver
         if ($months < (int) \App\Account\AppSettings::value('module_active_months')) {
             return [Activity::ACTIVE, $since];
         }
+        // past the active time, the versions of Dolibarr it supports decide (RM4006): within the last
+        // 3 versions it is stable, past them asleep, past the last 6 abandoned
         $best = $this->scorer->bestSupported($module);
         $gap = null !== $best ? $this->scorer->currentMajor() - $best : null;
+        if (null !== $gap) {
+            $dormant = (int) \App\Account\AppSettings::value('module_dormant_versions');
+            $abandoned = (int) \App\Account\AppSettings::value('module_abandoned_versions');
+
+            return match (true) {
+                $gap < $dormant => [Activity::STABLE, $since.', compatible avec Dolibarr '.$best],
+                $gap < $abandoned => [Activity::DORMANT, $since.', compatible au mieux avec Dolibarr '.$best.' (au-delà des '.$dormant.' dernières versions)'],
+                default => [Activity::ABANDONED, $since.', compatible au mieux avec Dolibarr '.$best.' (au-delà des '.$abandoned.' dernières versions)'],
+            };
+        }
+        // compatibility unknown: the time without activity decides
         $abandon = (int) \App\Account\AppSettings::value('module_abandoned_months');
-        if ($months < $abandon) {
-            return null !== $gap && $gap <= 2
-                ? [Activity::STABLE, $since.', compatible avec Dolibarr '.$best]
-                : [Activity::DORMANT, $since.(null !== $best ? ', déclaré jusqu\'à Dolibarr '.$best : ', compatibilité non déclarée')];
-        }
 
-        if (null !== $gap && $gap <= 1) {
-            return [Activity::STABLE, $since.', toujours compatible avec Dolibarr '.$best];
-        }
-        // abandoned only when its compatibility is far behind too (RM4006): a module declared for a
-        // recent version is asleep, not abandoned
-        $behind = (int) \App\Account\AppSettings::value('module_abandoned_versions');
-        if (null !== $gap && $gap < $behind) {
-            return [Activity::DORMANT, $since.', mais déclaré compatible avec Dolibarr '.$best];
-        }
-
-        return [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois)'.(null !== $best ? ', déclaré au mieux pour Dolibarr '.$best : ', compatibilité inconnue')];
+        return $months < $abandon
+            ? [Activity::DORMANT, $since.', compatibilité non déclarée']
+            : [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois, compatibilité non déclarée)'];
     }
 
     /**

@@ -52,7 +52,8 @@ final class CollectDevcampsCommand extends Command
                 continue;
             }
             $a = DevcampParser::attendees($raw);
-            $camps[$t['slug']] ??= $t + ['wiki' => $title, 'people' => [], 'companies' => []];
+            $camps[$t['slug']] ??= $t + ['wiki' => $title, 'people' => [], 'companies' => [], 'starts' => null];
+            $camps[$t['slug']]['starts'] ??= DevcampParser::startsOn($raw, $t['year'])?->format('Y-m-d');
             $camps[$t['slug']]['people'] = array_merge($camps[$t['slug']]['people'], $a['people']);
             $camps[$t['slug']]['companies'] = array_merge($camps[$t['slug']]['companies'], $a['companies']);
             if (str_contains($title, 'Organization') || \count($a['people']) > 0) {
@@ -66,10 +67,10 @@ final class CollectDevcampsCommand extends Command
         foreach ($camps as $slug => $c) {
             $id = $this->db->fetchOne('SELECT id FROM devcamp WHERE slug = ?', [$slug]);
             if (false === $id) {
-                $this->db->insert('devcamp', ['slug' => $slug, 'name' => $c['name'], 'city' => $c['city'], 'year' => $c['year'], 'wiki_title' => $c['wiki']]);
+                $this->db->insert('devcamp', ['slug' => $slug, 'name' => $c['name'], 'city' => $c['city'], 'year' => $c['year'], 'wiki_title' => $c['wiki'], 'starts_on' => $c['starts']]);
                 $id = $this->db->lastInsertId();
             } else {
-                $this->db->update('devcamp', ['name' => $c['name'], 'wiki_title' => $c['wiki']], ['id' => $id]);
+                $this->db->update('devcamp', ['name' => $c['name'], 'wiki_title' => $c['wiki'], 'starts_on' => $c['starts']], ['id' => $id]);
             }
             $p = $e = [];
             foreach (array_unique($c['people']) as $name) {
@@ -90,10 +91,10 @@ final class CollectDevcampsCommand extends Command
             }
             $this->sync('devcamp_person', 'person_id', (int) $id, array_keys($p));
             $this->sync('devcamp_editor', 'editor_id', (int) $id, array_keys($e));
-            $rows[] = [$c['name'], \count(array_unique($c['people'])), \count($p), \count($e)];
+            $rows[] = [$c['name'], $c['starts'] ?? '—', \count(array_unique($c['people'])), \count($p), \count($e)];
         }
         usort($rows, static fn ($a, $b) => strcmp($a[0], $b[0]));
-        $io->table(['DevCamp', 'inscrits nommés', 'contributeurs reconnus', 'éditeurs'], $rows);
+        $io->table(['DevCamp', 'début', 'inscrits nommés', 'contributeurs reconnus', 'éditeurs'], $rows);
         if ($output->isVerbose() && $unknown) {
             $io->writeln('Non rapprochés (pas de contributeur connu de ce nom) : '.implode(', ', array_keys($unknown)));
         }

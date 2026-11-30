@@ -24,8 +24,8 @@ final class LifecycleAbandonTest extends DatabaseTestCase
         $now = new \DateTimeImmutable('2026-11-30');
         $life = ['last' => new \DateTimeImmutable('2023-09-20'), 'archived' => false, 'repos' => 0];
         $cur = static::getContainer()->get(\App\Quality\QualityScorer::class)->currentMajor();
-        // 2 and 4 versions behind: asleep; 5 behind, or unknown: abandoned
-        foreach ([(string) ($cur - 2) => Activity::DORMANT, (string) ($cur - 4) => Activity::DORMANT, (string) ($cur - 5) => Activity::ABANDONED, '' => Activity::ABANDONED] as $max => $expected) {
+        // within the last 3 versions: stable; past them: asleep; past the last 6: abandoned; unknown: by the time
+        foreach ([(string) ($cur - 2) => Activity::STABLE, (string) ($cur - 3) => Activity::DORMANT, (string) ($cur - 5) => Activity::DORMANT, (string) ($cur - 6) => Activity::ABANDONED, '' => Activity::ABANDONED] as $max => $expected) {
             $m = new Module('m'.$max, 'modM', 'M');
             if ('' !== (string) $max) {
                 $m->addRelease((new ModuleRelease($m, '1.0'))->setDolibarrMin('14')->setDolibarrMax((string) $max));

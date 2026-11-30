@@ -324,7 +324,7 @@ final class ReputationScorer
             WHERE NOT EXISTS (SELECT 1 FROM editor_member_decision d WHERE d.editor_slug = e.slug AND d.login = p.login AND NOT d.member) GROUP BY m.editor_id") as $r) {
             $out[(int) $r['editor_id']]['members'] = (int) $r['n'];
         }
-        foreach ($this->db->fetchAllAssociative('SELECT m.editor_id, COUNT(DISTINCT COALESCE(p.owner_id, p.id)) n FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id IS NOT NULL GROUP BY m.editor_id') as $r) {
+        foreach ($this->db->fetchAllAssociative('SELECT m.editor_id, COUNT(DISTINCT COALESCE(p.owner_id, p.id)) n FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id IS NOT NULL AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = \'admin:real\') GROUP BY m.editor_id') as $r) {
             $out[(int) $r['editor_id']]['contributors'] = (int) $r['n'];
         }
 

@@ -24,6 +24,13 @@
     <dt>Numéros réservés</dt><dd>{% for r in id_ranges %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ r.start }} – {{ r.end }}</a>{{ not loop.last ? ' · ' }}{% else %}<span class="muted">aucune plage rattachée sur <a href="{{ path('community_numbers') }}">le wiki</a></span>{% endfor %}</dd>
     <dt>Graphies rencontrées</dt><dd>{{ editor.aliases|join(' · ') }}</dd>
 </dl>
+{% if criteria %}
+<h2 id="criteres">Ses modules, critère par critère</h2>
+<p class="muted small">Les critères du score des modules, ramenés à l'éditeur : des parts pour l'entretien et la compatibilité (sans les modules remplacés, intégrés au cœur ou retirés), des sommes pour la popularité, les avis de tous ses modules mis en commun, chaque règle du code sur l'ensemble de ses modules. « Moyenne » : la part des points obtenue en moyenne là où le critère est connu.</p>
+<table><thead><tr><th>Critère</th><th class="num">Moyenne</th><th>Ce que donnent ses modules</th></tr></thead><tbody>
+{% for key, c in criteria %}<tr><td>{{ c.label }}</td><td class="num">{% if c.average is not null %}<span class="score {{ score_class(c.average) }}">{{ c.average }}</span><small class="muted"> % · {{ c.known }}/{{ c.of }}</small>{% else %}—{% endif %}</td><td>{{ c.facts|join(' ; ') }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
 {% set cs = editor.commitStats %}
 {% if cs %}
 <h2 id="commits">Contribution en commits</h2>

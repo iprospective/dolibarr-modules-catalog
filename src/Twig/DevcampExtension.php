@@ -30,7 +30,7 @@ final class DevcampExtension extends AbstractExtension
     {
         $members = (int) $this->db->fetchOne("SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM editor_member m JOIN person p ON p.id = m.person_id
             WHERE m.editor_id = ? AND NOT EXISTS (SELECT 1 FROM editor_member_decision d WHERE d.editor_slug = ? AND d.login = p.login AND NOT d.member)", [$editor->getId(), $editor->getSlug()]);
-        $contributors = (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id = ?', [$editor->getId()]);
+        $contributors = (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id = ? AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = \'admin:real\')', [$editor->getId()]);
 
         return ['members' => $members, 'contributors' => $contributors, 'points' => \App\Quality\ReputationScorer::teamPoints($members, $contributors)];
     }

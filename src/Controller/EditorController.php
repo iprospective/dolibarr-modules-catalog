@@ -64,7 +64,7 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/editors/{slug}', name: 'editor_show', requirements: ['slug' => '[a-z0-9-]+'])]
-    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList, \App\Editor\EditorMembers $editorMembers): Response
+    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList, \App\Editor\EditorMembers $editorMembers, \App\Quality\EditorCriteria $criteria): Response
     {
         $editor = $this->editors->findOneBySlug($slug) ?? throw $this->createNotFoundException();
         $stats = $this->editors->stats($editor);
@@ -128,6 +128,7 @@ final class EditorController extends AbstractController
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
             'stats' => $stats,
+            'criteria' => $criteria->of($editor),
             'members' => $members,
             'lists' => $lists,
             'forges' => $forges->ofEditor($editor->getSlug()),

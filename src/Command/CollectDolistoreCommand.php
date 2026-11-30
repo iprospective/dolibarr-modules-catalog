@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Catalog\ModuleCatalogUpdater;
+use App\Dolistore\DolistoreApi;
 use App\Dolistore\DolistoreClient;
 use App\Dolistore\DolistoreParser;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,6 +18,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * category of each product), then every product page. Respects robots.txt
  * (Crawl-delay) and keeps pages in var/collect/dolistore, so an interrupted
  * run resumes without re-fetching what it already has.
+ *
+ * --api (RM3983): every product read from the API of the Dolistore instead (a few minutes instead of
+ * hours): version, compatibility min/max, price, editor, dates. Neither categories nor PHP version:
+ * the pages remain the source of those, and what the API does not give is kept.
  */
 #[AsCommand(name: 'app:collect:dolistore', description: 'Collecte les produits du Dolistore (pages publiques, délai robots.txt respecté).')]
 final class CollectDolistoreCommand extends Command
@@ -27,6 +32,7 @@ final class CollectDolistoreCommand extends Command
         private readonly DolistoreClient $client,
         private readonly DolistoreParser $parser,
         private readonly ModuleCatalogUpdater $updater,
+        private readonly DolistoreApi $api,
     ) {
         parent::__construct();
     }
@@ -38,12 +44,16 @@ final class CollectDolistoreCommand extends Command
             ->addOption('ids', null, InputOption::VALUE_REQUIRED, 'Ne traiter que ces ids produit (séparés par des virgules)')
             ->addOption('listing-max-age', null, InputOption::VALUE_REQUIRED, 'Âge maximal (heures) des listes en cache (défaut : configuration)')
             ->addOption('product-max-age', null, InputOption::VALUE_REQUIRED, 'Âge maximal (jours) des fiches en cache (défaut : configuration)')
-            ->addOption('listing-only', null, InputOption::VALUE_NONE, 'Découvrir les produits sans lire leurs fiches');
+            ->addOption('listing-only', null, InputOption::VALUE_NONE, 'Découvrir les produits sans lire leurs fiches')
+            ->addOption('api', null, InputOption::VALUE_NONE, 'Lire tous les produits par l\'API du Dolistore (clé DOLISTORE_API_KEY) au lieu des pages');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        if ($input->getOption('api')) {
+            return $this->fromApi($io, null !== $input->getOption('limit') ? (int) $input->getOption('limit') : null);
+        }
         $listingMaxAge = (int) ($input->getOption('listing-max-age') ?? \App\Account\AppSettings::value('dolistore_listing_hours')) * 3600;
         $productMaxAge = (int) ($input->getOption('product-max-age') ?? \App\Account\AppSettings::value('dolistore_product_days')) * 86400;
         $io->note(sprintf('Délai entre deux requêtes : %.1f s (robots.txt).', $this->client->crawlDelay()));
@@ -129,6 +139,37 @@ final class CollectDolistoreCommand extends Command
             ['Illisibles' => $stats['unparsable']],
         );
         $io->success('Collecte Dolistore terminée.');
+
+        return Command::SUCCESS;
+    }
+
+    private function fromApi(SymfonyStyle $io, ?int $limit): int
+    {
+        if (!$this->api->available()) {
+            $io->error('Clé de l\'API du Dolistore absente (DOLISTORE_API_KEY dans .env.local).');
+
+            return Command::FAILURE;
+        }
+        $stats = ['created' => 0, 'matched' => 0, 'updated' => 0];
+        $n = 0;
+        foreach ($this->api->products($limit) as $raw) {
+            $product = DolistoreApi::toProduct($raw, $this->parser);
+            $result = $this->updater->upsertStoreProduct($product, [], $this->client->url('product.php', ['id' => $product['id']]), partial: true);
+            ++$stats[$result['created'] ? 'created' : ($result['matched'] ? 'matched' : 'updated')];
+            if (0 === ++$n % 20) {
+                $this->updater->flush();
+                $io->write('.');
+            }
+        }
+        $this->updater->flush();
+        $io->newLine();
+        $io->definitionList(
+            ['Produits lus (API)' => $n],
+            ['Modules créés (Dolistore seul)' => $stats['created']],
+            ['Rattachés à un module déjà catalogué' => $stats['matched']],
+            ['Mis à jour' => $stats['updated']],
+        );
+        $io->success('Collecte Dolistore par l\'API terminée. Lancer app:quality:compute pour les notes.');
 
         return Command::SUCCESS;
     }

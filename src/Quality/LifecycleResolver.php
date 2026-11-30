@@ -75,9 +75,17 @@ final class LifecycleResolver
                 : [Activity::DORMANT, $since.(null !== $best ? ', déclaré jusqu\'à Dolibarr '.$best : ', compatibilité non déclarée')];
         }
 
-        return null !== $gap && $gap <= 1
-            ? [Activity::STABLE, $since.', toujours compatible avec Dolibarr '.$best]
-            : [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois)'];
+        if (null !== $gap && $gap <= 1) {
+            return [Activity::STABLE, $since.', toujours compatible avec Dolibarr '.$best];
+        }
+        // abandoned only when its compatibility is far behind too (RM4006): a module declared for a
+        // recent version is asleep, not abandoned
+        $behind = (int) \App\Account\AppSettings::value('module_abandoned_versions');
+        if (null !== $gap && $gap < $behind) {
+            return [Activity::DORMANT, $since.', mais déclaré compatible avec Dolibarr '.$best];
+        }
+
+        return [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois)'.(null !== $best ? ', déclaré au mieux pour Dolibarr '.$best : ', compatibilité inconnue')];
     }
 
     /**

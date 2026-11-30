@@ -47,6 +47,15 @@ class Editor
     #[ORM\Column(type: Types::JSON)]
     private array $githubOwners = [];
 
+    /**
+     * The commits made for the editor (RM4009), by scope — its modules (own), the modules of the others
+     * (others), the core (core) — over the last 3 years (y3) and in all (all): app:editors:commits.
+     *
+     * @var array<string, array{y3: int, all: int}>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $commitStats = null;
+
     /** logo (RM3958, app:collect:media): a file of the media store, and where it was found */
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $logo = null;
@@ -90,6 +99,7 @@ class Editor
     public function getWebsite(): ?string { return $this->website; }
     public function getCountry(): ?string { return $this->country; }
     public function getGithubOwners(): array { return $this->githubOwners; }
+    public function getCommitStats(): ?array { return $this->commitStats; }
     public function getLogo(): ?string { return $this->logo; }
     public function getLogoSource(): ?string { return $this->logoSource; }
     public function setLogo(?string $file, ?string $source): static { $this->logo = $file; $this->logoSource = $source; return $this; }

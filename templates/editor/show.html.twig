@@ -24,6 +24,14 @@
     <dt>Numéros réservés</dt><dd>{% for r in id_ranges %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ r.start }} – {{ r.end }}</a>{{ not loop.last ? ' · ' }}{% else %}<span class="muted">aucune plage rattachée sur <a href="{{ path('community_numbers') }}">le wiki</a></span>{% endfor %}</dd>
     <dt>Graphies rencontrées</dt><dd>{{ editor.aliases|join(' · ') }}</dd>
 </dl>
+{% set cs = editor.commitStats %}
+{% if cs %}
+<h2 id="commits">Contribution en commits</h2>
+<p class="muted small">Les commits faits pour l'éditeur : signés d'une adresse de son domaine, ou d'un compte à son nom, ou par l'un de ses membres pendant la période où il en faisait partie. Un commit n'est compté que pour un éditeur.</p>
+<table><thead><tr><th>Où</th><th class="num">3 dernières années</th><th class="num">En tout</th></tr></thead><tbody>
+{% for k, label in {core: 'Cœur de Dolibarr', others: 'Modules des autres éditeurs', own: 'Ses modules'} %}<tr><td>{{ label }}</td><td class="num">{{ cs[k].y3 ?? 0 }}</td><td class="num">{{ cs[k].all ?? 0 }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
 
 {% include 'quality/_actor.html.twig' with {actor: editor, action: path('admin_editor_activity', {slug: editor.slug}), what: 'éditeur'} %}
 

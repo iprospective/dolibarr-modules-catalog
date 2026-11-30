@@ -20,10 +20,23 @@ class EditorMember
     public const PUBLISHES = 'publishes';
     /** public member of a GitHub organisation of the editor (app:editors:github-members) */
     public const ORGANISATION = 'organisation';
+    /** an account named after the editor and a person: « atm-greg », « nicolas-eoxia » (RM4009) */
+    public const NAME = 'name';
+    /** signs commits with an address of the editor's domain (RM4009) */
+    public const EMAIL = 'email';
     public const LABELS = [
         self::PUBLISHES => 'publie ses modules sous son compte',
         self::ORGANISATION => 'membre public de son organisation GitHub',
+        self::NAME => 'son compte porte le nom de l\'éditeur',
+        self::EMAIL => 'signe des commits avec une adresse de l\'éditeur',
     ];
+
+    /** the period it was a member, as its commits show it (RM4009): null, open */
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $since = null;
+
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $until = null;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -53,4 +66,7 @@ class EditorMember
     public function setOrigin(string $o): static { $this->origin = $o; return $this; }
     public function getOriginLabel(): string { return self::LABELS[$this->origin] ?? $this->origin; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function getSince(): ?\DateTimeImmutable { return $this->since; }
+    public function getUntil(): ?\DateTimeImmutable { return $this->until; }
+    public function setPeriod(?\DateTimeImmutable $since, ?\DateTimeImmutable $until): static { $this->since = $since; $this->until = $until; return $this; }
 }

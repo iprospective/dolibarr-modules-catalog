@@ -6,6 +6,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ### Ajouté
 - Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.
+- Contribution des éditeurs en commits (fiche éditeur) : les commits faits pour chaque éditeur, sur ses modules, sur les modules des autres et dans le cœur de Dolibarr, sur 3 ans et en tout (`app:editors:commits`). Chaque commit est rattaché à une société : par l'adresse qui le signe (domaine de l'éditeur), par le compte qui le pousse (un compte à son nom), sinon par la période où son auteur en était membre — et à aucune quand plusieurs se chevauchent.
+- Membres d'un éditeur trouvés aussi par leur compte (« société-prénom ») et par leurs adresses de commit, chacun avec sa période d'appartenance ; un compte au nom de l'éditeur et d'une personne n'est plus compté parmi les comptes de l'éditeur.
 
 ### Corrigé
 - Un auteur de commits dont le nom git est une adresse e-mail ne garde que ce qui précède l'@.

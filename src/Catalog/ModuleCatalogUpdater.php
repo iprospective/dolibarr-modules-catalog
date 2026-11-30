@@ -185,12 +185,19 @@ final class ModuleCatalogUpdater
      *
      * @return array{module: Module, created: bool, matched: bool}
      */
-    public function upsertStoreProduct(array $product, array $categories, string $url, SourceType $sourceType = SourceType::Dolistore, string $keyPrefix = 'dolistore'): array
+    public function upsertStoreProduct(array $product, array $categories, string $url, SourceType $sourceType = SourceType::Dolistore, string $keyPrefix = 'dolistore', bool $partial = false): array
     {
         $key = $keyPrefix.'-'.$product['id'];
         $module = null;
         foreach ($this->modules->findBySourceReference($sourceType, $url) as $candidate) {
             $module = $candidate;
+        }
+        if ($partial) {
+            // a partial reading (API of the Dolistore, RM3983): what it does not give is what the source already holds
+            $known = $module?->findSource($sourceType, $url)?->getPayload() ?? [];
+            $product += $known + ['name' => (string) $product['id'], 'summary' => null, 'description' => null, 'priceEur' => null, 'author' => null, 'version' => null, 'releasedAt' => null, 'dolibarrMin' => null, 'dolibarrMax' => null, 'phpMin' => null];
+            $categories = [] !== $categories ? $categories : ($known['categories'] ?? []);
+            unset($product['categories']);
         }
         $matched = false;
         if (null === $module) {
@@ -228,7 +235,7 @@ final class ModuleCatalogUpdater
             $release->setDolibarrMin($product['dolibarrMin'] ?? $release->getDolibarrMin())
                 ->setDolibarrMax($product['dolibarrMax'])
                 ->setPhpMin($product['phpMin'] ?? $release->getPhpMin())
-                ->setReleasedAt(null !== $product['releasedAt'] ? new \DateTimeImmutable($product['releasedAt']) : null)
+                ->setReleasedAt(null !== $product['releasedAt'] ? new \DateTimeImmutable($product['releasedAt']) : $release->getReleasedAt())
                 ->touch();
         }
 

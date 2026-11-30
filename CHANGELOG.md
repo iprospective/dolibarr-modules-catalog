@@ -4,7 +4,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
-## 2026-12-01 — version à venir (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
+## 2026-12-01 — version e925421e773c (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
 
 ### Ajouté
 - Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.

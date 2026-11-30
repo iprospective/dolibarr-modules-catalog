@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Limite de consultation sans compte : au-delà de 30 pages du même type par minute (fiches de modules, d'éditeurs…) depuis une même adresse IP, erreur 403 avec le délai d'attente (`Retry-After`) ; les membres connectés ne sont jamais limités. Réglages dans Administration › Configuration › Comptes : limite active ou non, adresses IP jamais limitées (adresses ou plages CIDR). `robots.txt` demande aux robots de ne rien parcourir.
+
 ### Modifié
 - Documentation (README, changelog, `docs/`) : plus de références internes (numéros de tickets, chemins de la machine de développement) ni de modules cités nommément ; le dossier des données est noté `<DATA_DIR>`.
 

@@ -17,7 +17,7 @@ Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup
 - **« Qui a travaillé sur… ? »** : on choisit des fonctionnalités, l'outil liste modules, PR, tickets, éditeurs et contributeurs à contacter (export CSV).
 - **Communauté** : partenaires, plages de numéros de modules réservées (wiki), forges explorées, sources de l'outil.
 - **Listes** : un modèle unique — tri, filtres, pagination, colonnes à ajouter, plusieurs listes par page rechargées en AJAX.
-- **Comptes** : consultation libre ; inscription avec confirmation par e-mail et activation par un administrateur (captcha « Dolibear », sans service tiers) pour déposer des avis.
+- **Comptes** : consultation libre (sans compte : 30 pages du même type par minute et par adresse IP, liste blanche réglable) ; inscription avec confirmation par e-mail et activation par un administrateur (captcha « Dolibear », sans service tiers) pour déposer des avis.
 
 ## Pile
 

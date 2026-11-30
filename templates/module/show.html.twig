@@ -20,8 +20,8 @@
 {% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
 {% include 'module/_sources.html.twig' with {sources: module.sources} %}
 {% if module.screenshots %}
-<div class="shots" id="captures" aria-label="Captures d'écran">
-    {% for shot in module.screenshots %}<a href="{{ media_url(shot.file) }}" target="_blank" rel="noopener" title="{{ shot.source == 'README' ? 'Image du README' : 'Image de la fiche ' ~ shot.source }} — ouvrir en grand"><img src="{{ media_url(shot.thumb) }}" alt="Capture d'écran {{ loop.index }} de {{ module.name }}" loading="lazy"></a>{% endfor %}
+<div class="shots" id="captures" aria-label="Captures d'écran" data-gallery>
+    {% for shot in module.screenshots %}{% set from = shot.source == 'README' ? 'Image du README' : 'Image de la fiche ' ~ shot.source %}<a href="{{ media_url(shot.file) }}" target="_blank" rel="noopener" title="{{ from }} — agrandir" data-caption="{{ module.name }} — {{ from }}"><img src="{{ media_url(shot.thumb) }}" alt="Capture d'écran {{ loop.index }} de {{ module.name }}" loading="lazy"></a>{% endfor %}
 </div>
 {% endif %}
 

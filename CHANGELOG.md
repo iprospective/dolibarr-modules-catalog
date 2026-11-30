@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- **RM3989** — Images : un clic sur une capture d'écran d'un module ouvre un carrousel en fenêtre modale (image en grand, précédente / suivante, flèches du clavier, balayage au doigt, vignettes, Échap pour fermer). Sans JavaScript, le lien ouvre l'image comme avant.
+
 ### Modifié
 - **RM3988** — Fiche d'un module : retour à la mise en page d'avant (bloc Qualité en tête, puis cycle de vie et description), la mise en deux colonnes ne convenait pas.
 

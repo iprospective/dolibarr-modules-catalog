@@ -4,8 +4,10 @@ import { initNav } from './modules/nav.js';
 import { initAllColumns } from './modules/columns.js';
 import { initLists } from './modules/lists.js';
 import { initModals } from './modules/modal.js';
+import { initGalleries } from './modules/gallery.js';
 
 initNav();
 initAllColumns();
 initLists();
 initModals();
+initGalleries();

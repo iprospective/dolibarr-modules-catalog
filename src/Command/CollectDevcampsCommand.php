@@ -13,8 +13,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * The DevCamps of Dolibarr and who was there (RM4007), read from their pages on the wiki: the people
- * registered are tied to the contributors of the catalogue (same name, in any order, when only one
+ * The DevCamps of Dolibarr and who was there (RM4007), read from their pages on the wiki and their
+ * registration pages on dolibarr.org (found in its sitemap; the companies of the validated attendees,
+ * their date): the people registered are tied to the contributors of the catalogue (same name, in any order, when only one
  * matches), the companies to the editors (same name or alias); an editor whose member came was there
  * too. Only these ties are kept: never a name alone, nor anything else of a registration.
  */
@@ -52,13 +53,31 @@ final class CollectDevcampsCommand extends Command
                 continue;
             }
             $a = DevcampParser::attendees($raw);
-            $camps[$t['slug']] ??= $t + ['wiki' => $title, 'people' => [], 'companies' => [], 'starts' => null];
+            $camps[$t['slug']] ??= $t + ['wiki' => $title, 'page' => null, 'people' => [], 'companies' => [], 'starts' => null, 'cancelled' => false];
             $camps[$t['slug']]['starts'] ??= DevcampParser::startsOn($raw, $t['year'])?->format('Y-m-d');
+            $camps[$t['slug']]['cancelled'] = $camps[$t['slug']]['cancelled'] || DevcampParser::cancelled($raw);
             $camps[$t['slug']]['people'] = array_merge($camps[$t['slug']]['people'], $a['people']);
             $camps[$t['slug']]['companies'] = array_merge($camps[$t['slug']]['companies'], $a['companies']);
             if (str_contains($title, 'Organization') || \count($a['people']) > 0) {
                 $camps[$t['slug']]['wiki'] = $title;
             }
+        }
+
+        // the registration pages of dolibarr.org: validated attendees (companies), dates, DevCamps the wiki misses
+        $sitemap = $this->http->request('GET', 'https://www.dolibarr.org/sitemap.xml', ['headers' => ['User-Agent' => 'doli-modules-catalog']])->getContent(false);
+        preg_match_all('#<loc>(https://www\.dolibarr\.org/(?:dolibarr-devcamp|international-devcamp)-[a-z0-9_-]+\.php)</loc>#i', $sitemap, $pages);
+        foreach (array_unique($pages[1]) as $url) {
+            usleep(500_000);
+            $r = $this->http->request('GET', $url, ['headers' => ['User-Agent' => 'doli-modules-catalog']]);
+            $html = 200 === $r->getStatusCode() ? $r->getContent() : '';
+            if (!preg_match('#<title>([^<]+)#i', $html, $m) || null === $t = DevcampParser::title($m[1])) {
+                continue;
+            }
+            $e = DevcampParser::eventPage($html, $t['year']);
+            $camps[$t['slug']] ??= $t + ['wiki' => null, 'page' => null, 'people' => [], 'companies' => [], 'starts' => null, 'cancelled' => false];
+            $camps[$t['slug']]['page'] = $url;
+            $camps[$t['slug']]['starts'] = $e['starts']?->format('Y-m-d') ?? $camps[$t['slug']]['starts'];
+            $camps[$t['slug']]['companies'] = array_merge($camps[$t['slug']]['companies'], $e['companies']);
         }
 
         [$people, $editors, $members] = $this->indexes();
@@ -67,12 +86,14 @@ final class CollectDevcampsCommand extends Command
         foreach ($camps as $slug => $c) {
             $id = $this->db->fetchOne('SELECT id FROM devcamp WHERE slug = ?', [$slug]);
             if (false === $id) {
-                $this->db->insert('devcamp', ['slug' => $slug, 'name' => $c['name'], 'city' => $c['city'], 'year' => $c['year'], 'wiki_title' => $c['wiki'], 'starts_on' => $c['starts']]);
+                $this->db->insert('devcamp', ['slug' => $slug, 'name' => $c['name'], 'city' => $c['city'], 'year' => $c['year']]);
                 $id = $this->db->lastInsertId();
-            } else {
-                $this->db->update('devcamp', ['name' => $c['name'], 'wiki_title' => $c['wiki'], 'starts_on' => $c['starts']], ['id' => $id]);
             }
+            $this->db->update('devcamp', ['name' => $c['name'], 'wiki_title' => $c['wiki'], 'page_url' => $c['page'], 'starts_on' => $c['starts'], 'cancelled' => $c['cancelled'] ? 'true' : 'false'], ['id' => $id]);
             $p = $e = [];
+            if ($c['cancelled']) {
+                $c['people'] = $c['companies'] = []; // nobody was there
+            }
             foreach (array_unique($c['people']) as $name) {
                 $person = $people[DevcampParser::nameKey($name)] ?? null;
                 if (null === $person) {
@@ -87,14 +108,23 @@ final class CollectDevcampsCommand extends Command
             foreach (array_unique($c['companies']) as $company) {
                 if (null !== $editor = $this->editor($company, $editors)) {
                     $e[$editor] = true;
+                } elseif (null !== $person = $people[DevcampParser::nameKey($company)] ?? null) {
+                    $p[$person] = true; // an attendee on their own: « Company: Charlene BENKE »
+                    foreach ($members[$person] ?? [] as $editor) {
+                        $e[$editor] = true;
+                    }
                 }
             }
             $this->sync('devcamp_person', 'person_id', (int) $id, array_keys($p));
             $this->sync('devcamp_editor', 'editor_id', (int) $id, array_keys($e));
-            $rows[] = [$c['name'], $c['starts'] ?? '—', \count(array_unique($c['people'])), \count($p), \count($e)];
+            $rows[] = [$c['name'].($c['cancelled'] ? ' (annulé)' : ''), $c['starts'] ?? '—', null !== $c['page'] ? 'oui' : '', \count(array_unique($c['people'])), \count($p), \count($e)];
+        }
+        // DevCamps no longer found under this name (a title read better since)
+        if ($camps) {
+            $this->db->executeStatement('DELETE FROM devcamp WHERE slug NOT IN (?)', [array_keys($camps)], [\Doctrine\DBAL\ArrayParameterType::STRING]);
         }
         usort($rows, static fn ($a, $b) => strcmp($a[0], $b[0]));
-        $io->table(['DevCamp', 'début', 'inscrits nommés', 'contributeurs reconnus', 'éditeurs'], $rows);
+        $io->table(['DevCamp', 'début', 'page', 'inscrits nommés', 'contributeurs reconnus', 'éditeurs'], $rows);
         if ($output->isVerbose() && $unknown) {
             $io->writeln('Non rapprochés (pas de contributeur connu de ce nom) : '.implode(', ', array_keys($unknown)));
         }

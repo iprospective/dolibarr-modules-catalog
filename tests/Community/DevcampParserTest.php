@@ -13,6 +13,9 @@ final class DevcampParserTest extends TestCase
         self::assertSame(['slug' => 'valence-2021', 'name' => 'DevCamp Valence 2021', 'city' => 'Valence', 'year' => 2021], DevcampParser::title('DevCamp Valence 2021 Organization'));
         self::assertSame('genova-2016', DevcampParser::title('DevCamp Genova (Italy) 2016 Organization')['slug']);
         self::assertSame('lyon-2023', DevcampParser::title('DevCamp Lyon 2023 hiver')['slug']);
+        self::assertSame('noisy-le-grand-2026', DevcampParser::title('Dolibarr DevCamp Spring 2026 Noisy le grand')['slug']);
+        self::assertSame('vienna-2022', DevcampParser::title('International devcamp in Vienna Austria 23-25 september 2022')['slug']);
+        self::assertSame('pau-2015', DevcampParser::title('Dolibarr DevCamp will take place at Pau, France, on Technopole Hélioparc from 17 to 19 april 2015')['slug']);
         self::assertNull(DevcampParser::title('DevCamp 2013 Organisation'));
         self::assertNull(DevcampParser::title('DevCamps Organization'));
     }
@@ -25,6 +28,9 @@ final class DevcampParserTest extends TestCase
         self::assertSame('2013-04-19', $day('* Date of event: From Friday 19 april 14h to sunday 21 april 2013', 2013));
         self::assertSame('2018-11-30', $day('November / December 2018, 30-1-2', 2018));
         self::assertNull($day('to be defined', 2020));
+        self::assertSame('2023-11-16', DevcampParser::dateIn('Thursday 16 - Sunday 19 November 2023', 2023)?->format('Y-m-d'));
+        $page = DevcampParser::eventPage("<p>from</p><p>Thursday 8 to Sunday 11 June 2023</p><div>Email</div><div>: x…@y…</div><div>Company</div><div>: EOXIA</div><div>Company</div><div>: Code 42</div>", 2023);
+        self::assertSame(['2023-06-08', ['EOXIA', 'Code 42']], [$page['starts']?->format('Y-m-d'), $page['companies']]);
     }
 
     public function testAttendees(): void

@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- **RM3982** — Versions de Dolibarr prises en charge visibles sur la fiche d'un module et dans les listes : minimum déclaré → version la plus récente, déclarée ou déduite (branches du dépôt, README, changelog, activité récente), avec sa source. Colonne « Dolibarr » triable, filtre « prend en charge la version N ». Les tables des versions et des sources indiquent « Dolibarr déclaré ».
+
 ## 2026-11-29 — version aab8212ea82e (personnes et comptes, éléments de score)
 
 ### Ajouté

@@ -86,6 +86,18 @@ class Module
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $testFlag = null;
 
+    /**
+     * Versions of Dolibarr it supports (RM3982), computed with the score: the minimum declared by its
+     * latest version, the most recent one deduced from every clue (declared maximum, branches of the
+     * repository, README, changelog, recent activity) and where that one comes from.
+     */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $dolibarrMin = null;
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $dolibarrMax = null;
+    #[ORM\Column(length: 160, nullable: true)]
+    private ?string $dolibarrMaxSource = null;
+
     /** Quality score 0-100 (App\Quality\QualityScorer, app:quality:compute); null = not computed. */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $qualityScore = null;
@@ -248,6 +260,15 @@ class Module
     public function setCore(bool $core): static { $this->core = $core; return $this; }
     public function isForkOnly(): bool { return $this->forkOnly; }
     public function setForkOnly(bool $v): static { $this->forkOnly = $v; return $this; }
+    public function getDolibarrMin(): ?int { return $this->dolibarrMin; }
+    public function getDolibarrMax(): ?int { return $this->dolibarrMax; }
+    public function getDolibarrMaxSource(): ?string { return $this->dolibarrMaxSource; }
+    public function setCompatibility(?int $min, ?int $max, ?string $source): static
+    {
+        [$this->dolibarrMin, $this->dolibarrMax, $this->dolibarrMaxSource] = [$min, $max, null !== $source ? mb_substr($source, 0, 160) : null];
+
+        return $this;
+    }
     public function getQualityScore(): ?int { return $this->qualityScore; }
     public function setQualityScore(?int $s): static { $this->qualityScore = $s; return $this; }
     public function getLifecycle(): ?string { return $this->lifecycle; }

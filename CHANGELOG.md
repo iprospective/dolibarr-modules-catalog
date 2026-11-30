@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-30 — version dc6bf3539e99 (surface d'impact des modules, DevCamps, notes de la communauté, cycle de vie selon la compatibilité)
+
 ### Ajouté
 - Surface d'impact des modules (fiche module, « Ce que fait son code ») : ce qu'un module touche dans Dolibarr, élément par élément (tiers, produits, factures…) — onglets, extrafields, entrées de menu, droits du cœur vérifiés, tables du cœur modifiées ou remplies, modèles de documents et de numérotation, contextes de ses hooks, triggers — et ce qu'il ajoute en propre : objets, tables, menus, constantes, dictionnaires, droits, widgets, tâches planifiées, exports, imports, templates du cœur surchargés, feuilles de style et scripts chargés sur toutes les pages, API REST, pages publiques. Lu dans le descripteur, le code et les fichiers SQL des modules (désormais gardés dans le magasin brut), sans rien exécuter.
 - Trois règles de qualité tirées de cette lecture : menus protégés par un droit, modèle du ModuleBuilder adapté, tables du cœur non modifiées.

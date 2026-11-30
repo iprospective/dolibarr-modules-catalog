@@ -95,6 +95,39 @@ final class AdminModuleController extends AbstractController
         return $this->redirectToRoute('editor_show', ['slug' => $slug]);
     }
 
+    /**
+     * RM3995: an administrator says whether a GitHub account is a member of the editor (member=1), is
+     * not (member=0, a member found by mistake), or gives the word back to the catalogue (member=auto).
+     */
+    #[Route('/admin/editors/{slug}/membres', name: 'admin_editor_member', methods: ['POST'], requirements: ['slug' => '[a-z0-9-]+'])]
+    public function editorMember(string $slug, Request $request, \App\Editor\EditorMembers $members): Response
+    {
+        $editor = $this->em->getRepository(Editor::class)->findOneBy(['slug' => $slug]) ?? throw $this->createNotFoundException();
+        if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $login = \App\Editor\EditorMembers::login($request->request->getString('login'));
+        if (null === $login) {
+            $this->addFlash('error', 'Compte GitHub invalide : indiquez son identifiant ou l\'adresse de son profil.');
+        } else {
+            $member = match ($request->request->getString('member')) {
+                '1' => true,
+                '0' => false,
+                default => null,
+            };
+            $user = $this->getUser();
+            $members->decide($editor, $login, $member, $user instanceof \App\Entity\User ? $user : null);
+            $this->em->flush();
+            $this->addFlash('success', match ($member) {
+                true => sprintf('@%s est déclaré membre de l\'éditeur.', $login),
+                false => sprintf('@%s n\'est pas membre de l\'éditeur.', $login),
+                null => sprintf('@%s : le catalogue décide à nouveau.', $login),
+            });
+        }
+
+        return $this->redirectToRoute('editor_show', ['slug' => $slug, '_fragment' => 'membres']);
+    }
+
     #[Route('/admin/people/{id}/activite', name: 'admin_person_activity', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function personActivity(int $id, Request $request): Response
     {

@@ -6,3 +6,4 @@
 {% block c_score %}{% if item.person.qualityScore is not null %}<span class="score {{ score_class(item.person.qualityScore) }}">{{ item.person.qualityScore }}</span>{% else %}—{% endif %}{% endblock %}
 {% block c_activity %}{{ activity_badge(item.person.activity, item.person.activityReason) }}{% endblock %}
 {% block c_avatar %}{% import 'media/_macros.html.twig' as media %}<a href="{{ path('person_show', {id: item.person.id}) }}" tabindex="-1">{{ media.person_avatar(item.person) }}</a>{% endblock %}
+{% block c_member %}{% if item.member and item.member.member %}<span class="tag" title="{{ item.member.why }}">membre</span>{% elseif item.member %}<span class="muted" title="Décision d'un administrateur">non membre</span>{% else %}—{% endif %}{% endblock %}

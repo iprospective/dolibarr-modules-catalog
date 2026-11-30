@@ -30,6 +30,7 @@ final class RowCodec
         'feature_similarity' => ['feature_id', 'similar_id'],
         'module_similarity' => ['module_id', 'similar_id'],
         'module_contribution' => ['person_id', 'module_id'],
+        'editor_member' => ['editor_id', 'person_id'],
         'partner' => ['name'],
         'module_id_range' => ['start_id', 'end_id'],
     ];

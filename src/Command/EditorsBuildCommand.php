@@ -29,6 +29,7 @@ final class EditorsBuildCommand extends Command
         private readonly ModuleRepository $modules,
         private readonly EditorRepository $editors,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Editor\EditorMembers $members,
     ) {
         parent::__construct();
     }
@@ -135,10 +136,9 @@ final class EditorsBuildCommand extends Command
             }
             // only accounts that ARE the editor (same name or same web host), not third parties hosting a copy
             $editorKeys = array_filter([EditorNames::key($name), ...array_map(EditorNames::key(...), array_keys($names)), null !== $mainHost ? EditorNames::key(strtok($mainHost, '.')) : null]);
-            $own = array_filter(array_unique($owners), static function (string $owner) use ($editorKeys, $published, $totals, $root) {
-                if (self::publishesMostly(\count($published[strtolower($owner)][$root] ?? []), (int) ($totals[strtolower($owner)] ?? 0))) {
-                    return true;
-                }
+            // the accounts of the editor: under its name (same name or same web host), not third parties
+            // hosting a copy
+            $own = array_filter(array_unique($owners), static function (string $owner) use ($editorKeys) {
                 $key = EditorNames::key($owner);
                 foreach ($editorKeys as $k) {
                     if (null !== $key && strlen($key) >= 3 && (str_contains($k, $key) || str_contains($key, $k))) {
@@ -149,6 +149,9 @@ final class EditorsBuildCommand extends Command
                 return false;
             });
             $editor->setGithubOwners(array_values($own));
+            // its members (RM3995): personal accounts under another name that publish mostly its modules
+            $memberLogins = array_filter(array_diff(array_unique($owners), $own), static fn (string $owner) => self::publishesMostly(\count($published[strtolower($owner)][$root] ?? []), (int) ($totals[strtolower($owner)] ?? 0)));
+            $this->members->sync($editor, \App\Entity\EditorMember::PUBLISHES, array_values($memberLogins));
 
             if ($output->isVerbose() && count($names) > 1) {
                 $io->writeln(sprintf('  %s ← %s', $editor->getSlug(), implode(' | ', array_keys($names))));

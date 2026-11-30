@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-01 — version à venir (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
+
 ### Ajouté
 - Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.
 - Contribution des éditeurs en commits (fiche éditeur) : les commits faits pour chaque éditeur, sur ses modules, sur les modules des autres et dans le cœur de Dolibarr, sur 3 ans et en tout (`app:editors:commits`). Chaque commit est rattaché à une société : par l'adresse qui le signe (domaine de l'éditeur), par le compte qui le pousse (un compte à son nom), sinon par la période où son auteur en était membre — et à aucune quand plusieurs se chevauchent.

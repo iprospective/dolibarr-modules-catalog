@@ -1,0 +1,32 @@
+{% extends 'help/_layout.html.twig' %}
+{% from '_pills.html.twig' import pill %}
+
+{% block title %}Base de données — {{ parent() }}{% endblock %}
+
+{% block help_body %}
+<h1>Base de données</h1>
+<p class="muted">PostgreSQL, lu tel qu'il est (tables, colonnes, clés étrangères) ; chaque table d'entité est décrite par le commentaire de sa classe dans <code>src/Entity/</code>. Le schéma évolue par migrations Doctrine (<code>migrations/</code>).</p>
+<p class="help-legend">{{ pill('clé', 'key') }} clé primaire · {{ pill('→ table', 'link') }} clé étrangère · {{ pill('clé naturelle', 'natural') }} repère d'une ligne d'un lot · {{ pill('calculé', 'computed') }} recalculé en production après chaque lot · <em>italique</em> : peut être vide</p>
+<nav class="help-toc">{% for key, tables in groups %}<p><strong>{{ labels[key][0] }}</strong> {% for t in tables %}<a href="#t-{{ t.name }}">{{ t.name }}</a>{% endfor %}</p>{% endfor %}</nav>
+{% for key, tables in groups %}
+<h2 id="{{ key }}">{{ labels[key][0] }} <span class="count">{{ tables|length }} tables</span></h2>
+<p class="muted">{{ labels[key][1] }}</p>
+<div class="help-tables">
+{% for t in tables %}
+<section class="help-table" id="t-{{ t.name }}">
+    <h3><code>{{ t.name }}</code>{% if t.entity %} <span class="muted small">{{ t.entity }}</span>{% endif %}</h3>
+    {% if t.doc %}<p class="small muted">{{ t.doc }}</p>{% endif %}
+    <table>
+        <tbody>
+        {% for c in t.columns %}
+        <tr><td class="{{ c.null ? 'nullable' }}"><code>{{ c.name }}</code>{% if c.pk %} {{ pill('clé', 'key') }}{% endif %}{% if t.key and c.name in t.key %} {{ pill('clé naturelle', 'natural') }}{% endif %}{% if c.computed %} {{ pill('calculé', 'computed', null, 'recalculé en production après chaque lot') }}{% endif %}</td>
+            <td class="small">{% if c.fk %}{{ pill('→ ' ~ c.fk, 'link', '#t-' ~ c.fk) }}{% else %}<span class="muted">{{ c.type }}</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if t.referencedBy %}<p class="small muted">Référencée par : {% for r in t.referencedBy %}<a href="#t-{{ r }}">{{ r }}</a>{{ not loop.last ? ', ' }}{% endfor %}</p>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

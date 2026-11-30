@@ -1,0 +1,1 @@
+<a href="{{ path('help_index') }}">Vue d'ensemble</a><a href="{{ path('help_schema') }}">Base de données</a><a href="{{ path('help_code') }}">Code</a>{% for slug, d in constant('App\\Help\\HelpDocs::DOCS') %}<a href="{{ path('help_doc', {doc: slug}) }}">{{ d[1] }}</a>{% endfor %}

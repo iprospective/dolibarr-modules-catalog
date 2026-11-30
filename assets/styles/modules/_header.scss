@@ -5,6 +5,8 @@ header .brand img { width:28px; height:28px; }
 header nav { display:flex; flex-wrap:wrap; gap:.2rem; }
 header nav a { color:var(--muted); text-decoration:none; padding:.3rem .65rem; border-radius:5px; border-bottom:2px solid transparent; transition:background .15s, color .15s; }
 header nav a:hover { color:var(--accent); background:#f0f4f9; }
+header nav a.nav-main { font-weight:700; color:var(--fg); }   /* RM3990 : le Dashboard, toujours en gras */
+header nav a.nav-minor { color:#98a2b1; font-size:.92em; }    /* RM3990 : l'Aide, grisée (moins importante) */
 header nav a.active { color:var(--accent); font-weight:600; background:#e8eef6; border-bottom-color:var(--accent); }
 header .user { margin-left:auto; color:var(--muted); font-size:.9em; white-space:nowrap; }
 header .user { display:flex; align-items:center; gap:.5rem; }

@@ -26,3 +26,10 @@ p.links { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .8rem; mar
 .dup-actions button.distinct { background:#fff; color:var(--fg); border-color:var(--line); }
 .dup-actions button.distinct:hover { border-color:var(--fg); }
 .dup-actions .hint { color:var(--muted); font-size:.85em; margin-left:auto; }
+
+// RM3990 : petites étiquettes (templates/_pills.html.twig)
+.pill { display:inline-block; font-size:.72rem; line-height:1.4; padding:0 .35rem; border-radius:3px; background:#eef1f5; color:var(--muted); white-space:nowrap; text-decoration:none; }
+.pill-key { background:#fbf4e6; color:var(--warn); }
+.pill-link { background:#e8eef6; color:var(--accent); }
+.pill-natural { background:#eef7f0; color:#2f6b3e; }
+.pill-computed { background:#f3eefa; color:#5b3f8a; }

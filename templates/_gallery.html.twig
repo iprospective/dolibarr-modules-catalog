@@ -1,0 +1,13 @@
+{#
+  Image gallery, opened as a carousel in a modal (RM3989, assets/modules/gallery.js).
+  include '_gallery.html.twig' with {
+      items: [{href: full image, thumb: thumbnail, alt, caption (in the carousel), title (tooltip)}],
+      id: anchor (optional), label: aria-label (optional), class: 'shots' by default
+  }
+  Without JavaScript, each thumbnail opens its image.
+#}
+{% if items %}
+<div class="{{ class|default('shots') }}"{% if id is defined and id %} id="{{ id }}"{% endif %}{% if label is defined and label %} aria-label="{{ label }}"{% endif %} data-gallery>
+    {%- for it in items %}<a href="{{ it.href }}" target="_blank" rel="noopener"{% if it.title is defined and it.title %} title="{{ it.title }}"{% endif %}{% if it.caption is defined and it.caption %} data-caption="{{ it.caption }}"{% endif %}><img src="{{ it.thumb }}" alt="{{ it.alt|default('') }}" loading="lazy"></a>{% endfor -%}
+</div>
+{% endif %}

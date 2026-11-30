@@ -5,6 +5,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- **RM3990** — Menu **Aide** (grisé, en fin de menu) : comment l'outil est fait — vue d'ensemble (fonctionnalités, circuit des données, pile), base de données lue telle qu'elle est (tables, colonnes, liens, ce qui passe en production par lots et ce qui y vit), carte du code (dossiers, pages, commandes, modules JavaScript et styles), et les documents du dépôt : README, changelog, roadmap (nouvelle : `docs/ROADMAP.md`), données, comptes. Le Dashboard reste en gras dans le menu.
+
+### Ajouté
 - **RM3989** — Images : un clic sur une capture d'écran d'un module ouvre un carrousel en fenêtre modale (image en grand, précédente / suivante, flèches du clavier, balayage au doigt, vignettes, Échap pour fermer). Sans JavaScript, le lien ouvre l'image comme avant.
 
 ### Modifié

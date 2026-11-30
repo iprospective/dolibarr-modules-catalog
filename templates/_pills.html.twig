@@ -1,0 +1,4 @@
+{# Small labels (RM3990): pill(text, kind, href, title) — kind: key, link, natural, computed (assets/styles/modules/_components.scss). #}
+{% macro pill(text, kind = '', href = null, title = null) -%}
+{% if href %}<a class="pill{{ kind ? ' pill-' ~ kind }}" href="{{ href }}"{% if title %} title="{{ title }}"{% endif %}>{{ text }}</a>{% else %}<span class="pill{{ kind ? ' pill-' ~ kind }}"{% if title %} title="{{ title }}"{% endif %}>{{ text }}</span>{% endif %}
+{%- endmacro %}

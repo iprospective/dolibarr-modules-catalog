@@ -37,6 +37,9 @@ final class RowCodec
         'module_trigger' => ['module_id', 'trigger_id'],
         'feature_hook' => ['feature_id', 'hook_id'],
         'feature_trigger' => ['feature_id', 'trigger_id'],
+        'devcamp' => ['slug'],
+        'devcamp_editor' => ['devcamp_id', 'editor_id'],
+        'devcamp_person' => ['devcamp_id', 'person_id'],
         'partner' => ['name'],
         'module_id_range' => ['start_id', 'end_id'],
     ];

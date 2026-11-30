@@ -4,6 +4,10 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- DevCamps de Dolibarr (Communauté › DevCamps, `app:collect:devcamps`) : lus sur le wiki, avec les éditeurs et contributeurs du catalogue reconnus parmi les inscrits (même nom, ou la société avec laquelle ils sont venus ; un éditeur est présent quand l'un de ses membres l'est). Seule la présence est gardée : jamais un nom isolé, ni rien d'autre de l'inscription.
+- Notes des éditeurs et contributeurs : 2 points par DevCamp où ils étaient (6 au plus), 5 points pour un éditeur partenaire privilégié de l'association Dolibarr (réglables).
+
 ### Corrigé
 - Cycle de vie : un module sans activité depuis plus de 3 ans n'est « abandonné » que si sa compatibilité est elle aussi très ancienne (au moins 5 versions de Dolibarr de retard, réglable, ou inconnue). Déclaré compatible avec une version plus récente, il est « en sommeil ».
 

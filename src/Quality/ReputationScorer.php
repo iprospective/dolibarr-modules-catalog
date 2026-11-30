@@ -23,6 +23,8 @@ use Doctrine\DBAL\Connection;
  * - The reviews of an editor count for 30 % of its quality when there are some.
  * - For an editor, the size of its catalogue gives up to 15 points (the quality up to 85): with the
  *   same average quality, an editor of 10 modules is ahead of an editor of one module.
+ * - Taking part in the community (RM4007): a few points per DevCamp attended (editors and contributors,
+ *   capped), and a few for an editor that is a preferred partner of the Dolibarr association.
  * The figures above are the defaults: administration › Configuration › Qualité (AppSettings).
  */
 final class ReputationScorer
@@ -120,6 +122,8 @@ final class ReputationScorer
         foreach ($this->db->fetchAllAssociative('SELECT editor_id, AVG(rating) AS avg, COUNT(*) AS n FROM review WHERE editor_id IS NOT NULL GROUP BY editor_id') as $r) {
             $reviews[$r['editor_id']] = ['avg' => (float) $r['avg'], 'n' => (int) $r['n']];
         }
+        $devcamps = $this->db->fetchAllKeyValue('SELECT editor_id, COUNT(*) FROM devcamp_editor GROUP BY editor_id');
+        $partners = array_flip(array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM editor WHERE preferred_partner')));
         $count = [];
         $this->db->beginTransaction();
         foreach ($by as $id => $e) {
@@ -133,6 +137,7 @@ final class ReputationScorer
             }
             if (null !== $score) {
                 $score = min(100, (100 - self::volumeMax()) / 100 * $score + self::volumePoints($n));
+                $score = min(100, $score + self::communityPoints((int) ($devcamps[$id] ?? 0), isset($partners[(int) $id])));
             }
             [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
             $count[$status] = ($count[$status] ?? 0) + 1;
@@ -177,6 +182,7 @@ final class ReputationScorer
         foreach ($people as $p) {
             $groups[(int) ($p['owner_id'] ?? $p['id'])][] = $p;
         }
+        $devcamps = $this->db->fetchAllKeyValue('SELECT person_id, COUNT(*) FROM devcamp_person GROUP BY person_id');
         $count = [];
         $this->db->beginTransaction();
         foreach ($people as $p) {
@@ -212,6 +218,9 @@ final class ReputationScorer
             [$moduleScore, $n] = $this->average($items, 0);
             $element = null !== $pr ? self::coreElement($pr, $now) : null;
             $score = self::withCore($moduleScore, $element);
+            if (null !== $score) {
+                $score = min(100, $score + self::communityPoints((int) ($devcamps[$p['id']] ?? 0), false));
+            }
             $coreValues = null !== $element ? [(int) round($element['value']), json_encode($element, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)] : [null, null];
             $key = null !== $p['login'] ? 'login:'.$p['login'] : 'name:'.$p['name_key'];
             [$status, $reason, $decided, $last] = $this->activity($dates, $decisions[$key] ?? null, $now, 'commits, contributions au cœur');
@@ -291,6 +300,13 @@ final class ReputationScorer
         $mixed = (1 - $core['share']) * $modules + $core['share'] * $core['value'];
 
         return AppSettings::value('core_never_lowers') ? max($modules, $mixed) : $mixed;
+    }
+
+    /** Points for taking part in the community (RM4007): per DevCamp attended (capped), preferred partner. */
+    public static function communityPoints(int $devcamps, bool $preferredPartner): float
+    {
+        return min((float) AppSettings::value('devcamp_max'), $devcamps * (float) AppSettings::value('devcamp_points'))
+            + ($preferredPartner ? (float) AppSettings::value('partner_points') : 0.0);
     }
 
     /** 1 module → 3 points, 5 → 7.8, 10 → 10.5, 30 and more → 15 (logarithmic: the first modules count most). */

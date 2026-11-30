@@ -154,9 +154,9 @@ final class SearchAndPeopleTest extends DatabaseTestCase
             self::assertSame(['Bob', 'Jane'], $names, 'bots ignored, Carol did not touch modA');
             self::assertSame(['janedev', 2, '2024-01-02', '2024-03-04'], [$byName['Jane']['login'], $byName['Jane']['commits'], $byName['Jane']['first'], $byName['Jane']['last']]);
             self::assertNull($byName['Bob']['login']);
-            // the addresses that signed (RM4009), month by month; a noreply address only gives the login
+            // the addresses that signed (RM4009), month by month
             self::assertSame(['bob@private.example' => ['commits' => 1, 'first' => '2024-02-01', 'last' => '2024-02-01', 'months' => ['2024-02' => 1]]], $byName['Bob']['emails']);
-            self::assertSame([], $byName['Jane']['emails']);
+            self::assertSame(['123+janedev@users.noreply.github.com'], array_keys($byName['Jane']['emails']), 'a noreply address names the account: kept too');
             self::assertCount(3, $authors['']);
         } finally {
             $fs->remove($dir);

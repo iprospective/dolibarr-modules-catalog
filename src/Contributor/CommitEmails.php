@@ -54,7 +54,10 @@ final class CommitEmails
             $person = $this->people[$email];
             $id = $this->db->fetchOne('SELECT id FROM person_email WHERE email = ?', [$email]);
             if (false === $id) {
-                $this->db->insert('person_email', ['person_id' => $person->getId(), 'email' => $email, 'domain' => (string) substr(strrchr($email, '@') ?: '@', 1), 'commits' => 0]);
+                // a noreply address of GitHub names its account: nothing to ask GitHub
+                $login = preg_match('/^(?:\d+\+)?([a-z0-9](?:[a-z0-9-]{0,38}))@users\.noreply\.github\.com$/', $email, $m) ? $m[1] : null;
+                $this->db->insert('person_email', ['person_id' => $person->getId(), 'email' => $email, 'domain' => (string) substr(strrchr($email, '@') ?: '@', 1), 'commits' => 0,
+                    'login' => $login, 'login_checked_at' => null !== $login ? date('Y-m-d') : null]);
                 $id = $this->db->lastInsertId();
             } else {
                 $this->db->executeStatement('UPDATE person_email SET person_id = ? WHERE id = ? AND person_id <> ?', [$person->getId(), $id, $person->getId()]);

@@ -37,7 +37,8 @@ final class CollectContributorsCommand extends Command
     {
         $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Nombre maximal de dépôts lus')
             ->addOption('skip-history', null, InputOption::VALUE_NONE, 'Ne créer que les auteurs du cœur (pas de lecture git)')
-            ->addOption('core-history', null, InputOption::VALUE_NONE, 'Lire aussi l\'historique git du cœur (auteurs et adresses des commits de Dolibarr)');
+            ->addOption('core-history', null, InputOption::VALUE_NONE, 'Lire aussi l\'historique git du cœur (auteurs et adresses des commits de Dolibarr)')
+            ->addOption('only-core', null, InputOption::VALUE_NONE, 'Ne lire que l\'historique git du cœur (pas les dépôts des modules)');
     }
 
     private const CORE_REPOSITORY = 'https://github.com/Dolibarr/dolibarr.git';
@@ -83,6 +84,10 @@ final class CollectContributorsCommand extends Command
             return Command::SUCCESS;
         }
 
+        if ($input->getOption('only-core')) {
+            $input->setOption('core-history', true);
+            $input->setOption('limit', '0');
+        }
         // 2. repositories → modules with the directory of each module
         /** @var array<string, array<string, Module[]>> $repos repo => path => modules */
         $repos = [];

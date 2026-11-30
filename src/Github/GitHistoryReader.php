@@ -55,7 +55,8 @@ class GitHistoryReader
                 $entry['first'] = min($entry['first'], $date);
                 $entry['last'] = max($entry['last'], $date);
                 // the addresses that signed its commits, month by month (RM4009): which editor each commit is for
-                if (filter_var($email, FILTER_VALIDATE_EMAIL) && null === $login) {
+                // (a noreply address too: it names the account, which says which editor the commit is for)
+                if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     $e = $entry['emails'][$email] ?? ['commits' => 0, 'first' => $date, 'last' => $date, 'months' => []];
                     ++$e['commits'];
                     $e['first'] = min($e['first'], $date);

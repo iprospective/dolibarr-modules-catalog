@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Corrigé
+- **RM3987** — Compatibilité : les présomptions (« minimum déclaré + 2 versions », « activité récente ») ne jouent plus que sans indice réel au-delà du minimum ; une branche « 20.0 » n'est plus dépassée par « minimum 19, + 2 » puis « activité récente » (mmibrevo, mmiproject affichaient 22). Un minimum ne compte que pour une version qui ne déclare pas de maximum, et la présomption ne dépasse plus la version actuelle de Dolibarr.
+
 ### Modifié
 - **RM3988** — Fiche d'un module : le bloc Qualité est à droite du cycle de vie et de la description (moitié de l'écran ; 4/12 - 8/12 sur écran moyen, avec les informations l'une sous l'autre ; empilés sur mobile, la qualité d'abord). Compatibilité : une version citée dans une phrase qui annonce un travail en cours (« en cours », « prévu », « planned », « WIP »…) ne compte plus comme prise en charge.
 

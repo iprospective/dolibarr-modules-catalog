@@ -36,8 +36,12 @@ final class ModuleCatalogUpdater
         private readonly EntityManagerInterface $em,
         private readonly ModuleRepository $modules,
         private readonly FeatureRepository $features,
+        private readonly ?LocalFeatureMerger $merger = null,
     ) {
     }
+
+    /** @var list<Module> modules that received the features of another (RM4005) */
+    private array $mergedInto = [];
 
     /**
      * A module of Dolibarr's core is only described by a core descriptor: a
@@ -293,6 +297,7 @@ final class ModuleCatalogUpdater
         foreach ($this->features->findBy(['sourceModule' => $from]) as $feature) {
             $feature->setSourceModule($into);
         }
+        $this->mergedInto[] = $into;
         $this->em->remove($from);
     }
 
@@ -327,6 +332,13 @@ final class ModuleCatalogUpdater
         $this->em->flush();
         $this->pendingModules = [];
         $this->pendingFeatures = [];
+        // the listings of one module read by the agent each gave the same features: one formulation each
+        foreach ($this->mergedInto as $module) {
+            if (null !== $module->getId()) {
+                $this->merger?->mergeDuplicates($module->getId());
+            }
+        }
+        $this->mergedInto = [];
     }
 
     private function replaceDependencies(Module $module, DescriptorData $data): void

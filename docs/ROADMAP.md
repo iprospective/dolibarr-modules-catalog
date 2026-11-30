@@ -9,12 +9,12 @@ Où en est l'outil et ce qui vient. Ce qui est livré est détaillé dans le [`C
 - **Qualité** : score sur 100 expliqué, cycle de vie, avis des membres, versions de Dolibarr prises en charge (minimum → maximum, avec la source de l'information).
 - **Éditeurs et contributeurs** : regroupement des graphies et des comptes d'une même personne, partenaires privilégiés, images gardées chez nous.
 - **Comptes** : inscription avec confirmation par e-mail et activation, captcha sans service tiers.
-- **Production** : mise à jour par lots de données, cache par version des tables.
+- **Production** : mise à jour par lots de données, cache par version des tables, limite de consultation sans compte.
+- **Fonctionnalités déduites du code** : hooks et triggers implémentés par chaque module, avec l'origine de chaque lien (déclaré, documentation, hook, trigger).
 
 ## En cours
 
 - **Personnes et comptes** : revendication d'un compte par un code publié, fusion d'un ancien compte resté sans réponse, propositions de rapprochement à l'administrateur.
-- **Fonctionnalités déduites des hooks et triggers** : relier un module aux fonctionnalités qu'il touche d'après les hooks et triggers qu'il implémente, en gardant l'origine du lien (hook, trigger, documentation, analyse du code).
 
 ## V2 — participation
 

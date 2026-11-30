@@ -157,7 +157,7 @@ final class ModuleController extends AbstractController
             ], 'feature') + ['columns' => [
                 new Column('feature', 'Fonctionnalité', true, Column::text('feature', 'fonctionnalité…')),
                 new Column('degree', 'Degré', false, Column::select('degree', array_combine(array_map(static fn ($d) => $d->value, \App\Enum\CoverageDegree::cases()), array_map(static fn ($d) => $d->label(), \App\Enum\CoverageDegree::cases())))),
-                new Column('origin', 'Source', false, Column::select('origin', ['auto' => 'déclarée', 'llm' => 'classement auto', 'human' => 'humain'])),
+                new Column('origin', 'Source', false, Column::select('origin', ['auto' => 'déclarée', 'llm' => 'documentation', 'human' => 'humain', 'hook' => 'hook', 'trigger' => 'trigger'])),
                 new Column('since', 'Depuis', true),
                 new Column('domain', 'Domaine', true, Column::text('domain', 'domaine…'), '', true),
                 new Column('confidence', 'Confiance', true, null, 'num', true),

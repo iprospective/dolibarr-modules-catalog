@@ -14,6 +14,9 @@ final class DocsFetcher
 {
     /** README.md, readme-fr.md, CHANGELOG, ChangeLog.txt, HISTORY.md, NEWS… */
     public const DOC_FILE = '/^(readme|changelog|change_log|changes|history|news)([._-][a-z]{2}([_-][a-z]{2})?)?(\.(md|markdown|txt|rst))?$/i';
+    /** class/actions_*.class.php (hooks) and core/triggers/interface_*.class.php (triggers) of a module folder */
+    public const CODE_FILE = '#(^|/)(class/actions_[^/]+\.class\.php|core/triggers/interface_[^/]+\.class\.php)$#i';
+    private const MAX_CODE_FILES = 20;
     private const MAX_BYTES = 300_000;
     private const MAX_FILES = 40;
 
@@ -63,8 +66,17 @@ final class DocsFetcher
             $commit = trim((string) $this->git(['rev-parse', 'HEAD'], $dir));
             $wanted = array_flip(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', [...$roots, '']));
             $files = [];
+            $code = 0;
             foreach (array_filter(explode("\n", (string) $this->git(['ls-tree', '-r', '--name-only', 'HEAD'], $dir))) as $path) {
                 $folder = str_contains($path, '/') ? substr($path, 0, strrpos($path, '/') + 1) : '';
+                // the hook and trigger classes of a module folder (RM3985)
+                if (preg_match(self::CODE_FILE, $path, $m) && isset($wanted[substr($path, 0, \strlen($path) - \strlen($m[2]))]) && $code < self::MAX_CODE_FILES) {
+                    if (null !== ($content = $this->git(['show', 'HEAD:'.$path], $dir))) {
+                        $files[$path] = substr($content, 0, self::MAX_BYTES);
+                        ++$code;
+                    }
+                    continue;
+                }
                 if (!isset($wanted[$folder]) || !preg_match(self::DOC_FILE, basename($path))) {
                     continue;
                 }
@@ -72,7 +84,7 @@ final class DocsFetcher
                 if (null !== $content) {
                     $files[$path] = substr($content, 0, self::MAX_BYTES);
                 }
-                if (\count($files) >= self::MAX_FILES) {
+                if (\count($files) - $code >= self::MAX_FILES) {
                     break;
                 }
             }

@@ -1,6 +1,6 @@
 {% block c_feature %}<a href="{{ path('feature_show', {ref: item.feature.ref}) }}">{{ item.feature.labelFr }}</a> <span class="muted">{{ item.feature.ref }}</span>{% endblock %}
 {% block c_degree %}{{ item.degree.label }}{% endblock %}
-{% block c_origin %}{{ item.origin.value }}{% if item.validated %} · validée{% endif %}{% endblock %}
+{% block c_origin %}{% if item.evidence and item.evidence starts with 'http' %}<a href="{{ item.evidence }}" rel="noopener nofollow" title="Voir le fichier">{{ item.origin.label }}</a>{% else %}{{ item.origin.label }}{% endif %}{% if item.validated %} · validée{% endif %}{% endblock %}
 {% block c_since %}{{ item.since ?? '—' }}{% endblock %}
 {% block c_domain %}{{ item.feature.domain ? domain_label(item.feature.domain) : '—' }}{% endblock %}
 {% block c_confidence %}{{ (item.confidence * 100)|round }} %{% endblock %}

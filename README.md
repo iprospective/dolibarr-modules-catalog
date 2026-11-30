@@ -12,7 +12,7 @@ Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup
 - **Modules** : tous les modules trouvés — Dolistore, GitHub (recherche, comptes d'éditeurs, forks à commits propres), autres forges (GitLab, Framagit, Codeberg, Gitea, Gogs, SourceForge, Packagist, forges d'éditeurs), boutiques WooCommerce, descripteurs locaux. Analyse statique des descripteurs : aucun code de module n'est jamais exécuté. Pour chaque module : ses sources (ce que chacune déclare), versions, compatibilité Dolibarr / PHP, prix, numéro (et conflits avec les plages réservées), dépendances, modules similaires, README et changelog du dépôt.
 - **Qualité** : score sur 100 expliqué critère par critère (entretien, compatibilité, popularité, avis des membres, éditeur, transparence ; valeur neutre quand c'est inconnu) ; cycle de vie (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; avis et notes des membres.
 - **Éditeurs et contributeurs** : regroupement des graphies d'un même éditeur, partenaires privilégiés Dolibarr, comptes et forges, note fondée sur leurs meilleurs modules, activité ; contributeurs = committers des dépôts de modules et auteurs du cœur (données publiques uniquement : aucun e-mail ni téléphone).
-- **Fonctionnalités** : référentiel curé, fonctionnalités déclarées (`docs/features.yml`), extraites des descriptions et des README, demandées dans les tickets et PR du cœur ; regroupées en **classes d'équivalence** (jugées, jamais déduites d'une chaîne de ressemblances) avec leurs relations ; rangées par domaine. Filtre « non implémentées ».
+- **Fonctionnalités** : référentiel curé, fonctionnalités déclarées (`docs/features.yml`), extraites des descriptions et des README, déduites du code (hooks et triggers implémentés, avec l'origine de chaque lien), demandées dans les tickets et PR du cœur ; regroupées en **classes d'équivalence** (jugées, jamais déduites d'une chaîne de ressemblances) avec leurs relations ; rangées par domaine. Filtre « non implémentées ».
 - **Cœur de Dolibarr** : PR (mergées ou non) et tickets, reliés aux fonctionnalités.
 - **« Qui a travaillé sur… ? »** : on choisit des fonctionnalités, l'outil liste modules, PR, tickets, éditeurs et contributeurs à contacter (export CSV).
 - **Communauté** : partenaires, plages de numéros de modules réservées (wiki), forges explorées, sources de l'outil.
@@ -52,7 +52,8 @@ bin/console app:collect:dolistore        # fiches Dolistore (cache disque, âge 
 bin/console app:collect:github           # recherche GitHub, comptes d'éditeurs, forks
 bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (config/catalog/forges.yaml)
 bin/console app:collect:woocommerce      # boutiques d'éditeurs
-bin/console app:collect:docs --workers=8 # README et changelog : seuls les dépôts dont le commit a changé
+bin/console app:collect:docs --workers=8 # README, changelog, classes de hooks et triggers : seuls les dépôts dont le commit a changé
+bin/console app:features:hooks           # fonctionnalités déduites des hooks et triggers implémentés
 bin/console app:collect:media            # logos, avatars, captures d'écran (--no-dolistore : sans la galerie Dolistore, lente)
 bin/console app:collect:community        # partenaires, plages de numéros (wiki)
 bin/console app:collect:core-prs         # PR (et --kind=issue : tickets) du cœur

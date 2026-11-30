@@ -34,7 +34,7 @@ final class FeatureController extends AbstractController
             new Column('label', 'Fonctionnalité', true, Column::text('label', 'libellé…')),
             new Column('domain', 'Domaine', true, Column::select('domain', $this->domainChoices())),
             new Column('importance', 'Importance', true, Column::select('importance', ['3' => '≥ 3', '4' => '≥ 4', '5' => '5'])),
-            new Column('origin', 'Origine', true, Column::select('origin', ['referential' => 'référentiel', 'extracted' => 'extraite d\'un module', 'manifest' => 'déclarée (features.yml)', 'grouped' => 'classe regroupée', 'requested' => 'demandée au cœur'])),
+            new Column('origin', 'Origine', true, Column::select('origin', ['referential' => 'référentiel', 'extracted' => 'extraite d\'un module', 'manifest' => 'déclarée (features.yml)', 'grouped' => 'classe regroupée', 'requested' => 'demandée au cœur', 'technical' => 'hook ou trigger implémenté'])),
             new Column('source', 'Module source', false, Column::text('module', 'module…')),
             new Column('class', 'Classe', false, Column::select('class', ['class' => 'représente une classe', 'member' => 'regroupée dans une classe', 'not_member' => 'pas regroupée', 'alone' => 'seule'])),
             new Column('modules', 'Implémentée par', true, Column::select('implemented', ['yes' => 'implémentée', 'no' => 'non implémentée']), 'num'),
@@ -176,7 +176,7 @@ final class FeatureController extends AbstractController
             ], 'label') + ['columns' => [
                 new Column('label', 'Formulation', true, Column::text('label', 'formulation…')),
                 new Column('module', 'Module', true, Column::text('module', 'module…')),
-                new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée'])),
+                new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée', 'technical' => 'hook ou trigger'])),
             ]],
             'similar' => ArrayList::build($request, 'similar', $this->features->similar($feature, 200), [
                 'label' => static fn ($s) => $s->getSimilar()->getLabelFr(),

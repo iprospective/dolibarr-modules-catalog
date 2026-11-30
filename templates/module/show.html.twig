@@ -61,6 +61,10 @@
     <dt>Description</dt><dd>{{ module.description ?? '—' }}</dd>
     <dt>Permissions</dt><dd>{{ module.rightsCount }}</dd>
     <dt>Triggers</dt><dd>{{ module.hasTriggers ? 'oui' : 'non' }}</dd>
+    {% if module.implemented %}{% set imp = module.implemented %}
+    <dt>Hooks implémentés</dt><dd>{% for h, file in imp.hooks %}<a class="tag" href="{{ path('feature_show', {ref: 'hook.' ~ h|lower}) }}" title="{{ file }}">{{ h }}</a> {% else %}—{% endfor %}</dd>
+    <dt>Triggers implémentés</dt><dd>{% for t, file in imp.triggers %}<a class="tag" href="{{ path('feature_show', {ref: 'trigger.' ~ t|lower}) }}" title="{{ file }}">{{ t }}</a> {% else %}—{% endfor %}</dd>
+    {% endif %}
     <dt>Contextes de hooks</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
     <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
 </dl>

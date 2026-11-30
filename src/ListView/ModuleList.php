@@ -111,7 +111,7 @@ final class ModuleList
      *                                             module implements each one (or one at least, $any),
      *                                             itself or by one of its equivalent formulations
      */
-    public function query(TableState $state, string $scope = 'external', ?string $search = null, ?string $editor = null, array $classes = [], bool $any = false): QueryBuilder
+    public function query(TableState $state, string $scope = 'external', ?string $search = null, ?string $editor = null, array $classes = [], bool $any = false, ?string $hook = null, ?string $trigger = null): QueryBuilder
     {
         $core = match ($scope) {
             'core' => true,
@@ -194,6 +194,13 @@ final class ModuleList
             foreach (array_values($classes) as $i => $class) {
                 $qb->andWhere($implements((string) $i, ":fclass$i"))->setParameter("fclass$i", $class);
             }
+        }
+        // modules implementing a hook / reacting to a trigger of Dolibarr (RM3985)
+        if (null !== $hook) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\\Entity\\ModuleHook qmh JOIN qmh.hook qh WHERE qmh.module = m AND qh.method = :fhook)')->setParameter('fhook', $hook);
+        }
+        if (null !== $trigger) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\\Entity\\ModuleTrigger qmt JOIN qmt.trigger qt WHERE qmt.module = m AND qt.code = :ftrigger)')->setParameter('ftrigger', $trigger);
         }
         match ($state->filter('features')) {
             'yes' => $qb->andWhere('SIZE(m.coverages) > 0'),

@@ -30,9 +30,9 @@ final class Activity
     /** @var array<string, array{0: string, 1: string, 2: string}> status => [label, css tone, explanation] */
     public const MODULE = [
         self::ACTIVE => ['Actif', 'ok', 'signe de vie depuis moins d\'un an'],
-        self::STABLE => ['Stable', 'ok', 'peu de changements depuis plus d\'un an, mais compatible avec une version récente de Dolibarr'],
-        self::DORMANT => ['En sommeil', 'warn', 'rien depuis plus d\'un an, compatibilité ancienne ou inconnue'],
-        self::ABANDONED => ['Abandonné', 'bad', 'rien depuis plus de 3 ans, dépôt archivé ou abandon annoncé, sans successeur connu'],
+        self::STABLE => ['Stable', 'ok', 'pas de changement récent, mais compatible avec l\'une des 3 dernières versions de Dolibarr'],
+        self::DORMANT => ['En sommeil', 'warn', 'pas de changement récent, compatible au mieux avec une version au-delà des 3 dernières (ou compatibilité inconnue, depuis moins de 3 ans)'],
+        self::ABANDONED => ['Abandonné', 'bad', 'pas de changement récent et compatible au mieux avec une version au-delà des 6 dernières (ou rien depuis plus de 3 ans, compatibilité inconnue), dépôt archivé ou abandon annoncé, sans successeur connu'],
         self::REPLACED => ['Remplacé', 'info', 'un autre module (du même éditeur ou d\'un concurrent) fait le travail, mieux'],
         self::CORE => ['Intégré au cœur', 'info', 'la fonctionnalité fait désormais partie de Dolibarr'],
         self::WITHDRAWN => ['Retiré', 'muted', 'retiré par son éditeur'],

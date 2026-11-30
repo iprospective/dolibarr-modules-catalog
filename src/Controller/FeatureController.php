@@ -34,7 +34,7 @@ final class FeatureController extends AbstractController
             new Column('label', 'Fonctionnalité', true, Column::text('label', 'libellé…')),
             new Column('domain', 'Domaine', true, Column::select('domain', $this->domainChoices())),
             new Column('importance', 'Importance', true, Column::select('importance', ['3' => '≥ 3', '4' => '≥ 4', '5' => '5'])),
-            new Column('origin', 'Origine', true, Column::select('origin', ['referential' => 'référentiel', 'extracted' => 'extraite d\'un module', 'manifest' => 'déclarée (features.yml)', 'grouped' => 'classe regroupée', 'requested' => 'demandée au cœur', 'technical' => 'hook ou trigger implémenté'])),
+            new Column('origin', 'Origine', true, Column::select('origin', ['referential' => 'référentiel', 'extracted' => 'extraite d\'un module', 'manifest' => 'déclarée (features.yml)', 'grouped' => 'classe regroupée', 'requested' => 'demandée au cœur'])),
             new Column('source', 'Module source', false, Column::text('module', 'module…')),
             new Column('class', 'Classe', false, Column::select('class', ['class' => 'représente une classe', 'member' => 'regroupée dans une classe', 'not_member' => 'pas regroupée', 'alone' => 'seule'])),
             new Column('modules', 'Implémentée par', true, Column::select('implemented', ['yes' => 'implémentée', 'no' => 'non implémentée']), 'num'),
@@ -178,14 +178,17 @@ final class FeatureController extends AbstractController
             new Column('confidence', 'Confiance', true, null, 'num', true),
         ]];
         $lists = [
-            'members' => ArrayList::build($request, 'members', $this->features->members($feature), [
-                'label' => static fn ($m) => $m->getLabelFr().' '.$m->getLabelEn(),
-                'module' => static fn ($m) => $m->getSourceModule()?->getName(),
-                'origin' => static fn ($m) => [$m->getOrigin()],
+            // one row per formulation: the modules that state it with the same words together (RM4005)
+            'members' => ArrayList::build($request, 'members', self::byWording($this->features->members($feature)), [
+                'label' => static fn ($r) => $r['first']->getLabelFr().' '.$r['first']->getLabelEn(),
+                'module' => static fn ($r) => implode(' ', array_map(static fn ($m) => $m->getSourceModule()?->getName() ?? '', $r['features'])),
+                'count' => static fn ($r) => \count($r['features']),
+                'origin' => static fn ($r) => array_values(array_unique(array_map(static fn ($m) => $m->getOrigin(), $r['features']))),
             ], 'label') + ['columns' => [
                 new Column('label', 'Formulation', true, Column::text('label', 'formulation…')),
-                new Column('module', 'Module', true, Column::text('module', 'module…')),
-                new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée', 'technical' => 'hook ou trigger'])),
+                new Column('module', 'Modules', true, Column::text('module', 'module…')),
+                new Column('count', 'Nb', true, null, 'num'),
+                new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée'])),
             ]],
             'similar' => ArrayList::build($request, 'similar', $this->features->similar($feature, 200), [
                 'label' => static fn ($s) => $s->getSimilar()->getLabelFr(),
@@ -244,7 +247,22 @@ final class FeatureController extends AbstractController
             ]],
         ];
 
+        // hooks and triggers of Dolibarr that go with its class (RM3985)
+        $db = $this->features->getEntityManager()->getConnection();
+        $rep = $feature->getRepresentative()->getId();
+        // what the modules of the class use (a fact), and which of it stands out (feature_hook / feature_trigger)
+        $used = static fn (string $sql) => $db->fetchAllAssociative($sql, [$rep, $rep]);
+        $hooksTriggers = [
+            'used_hooks' => $used("SELECT h.method AS name, h.label, COUNT(DISTINCT c.module_id) AS modules FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN module_hook mh ON mh.module_id = c.module_id JOIN dolibarr_hook h ON h.id = mh.hook_id
+                WHERE (f.id = ? OR f.canonical_id = ?) AND c.degree IN ('complete', 'partial') GROUP BY h.id ORDER BY 3 DESC, 1 LIMIT 30"),
+            'used_triggers' => $used("SELECT t.code AS name, CONCAT(t.object, ' : ', t.action) AS label, COUNT(DISTINCT c.module_id) AS modules FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN module_trigger mt ON mt.module_id = c.module_id JOIN dolibarr_trigger t ON t.id = mt.trigger_id
+                WHERE (f.id = ? OR f.canonical_id = ?) AND c.degree IN ('complete', 'partial') GROUP BY t.id ORDER BY 3 DESC, 1 LIMIT 30"),
+            'hooks' => $db->fetchAllAssociative('SELECT h.method AS name, h.label, x.note, x.origin FROM feature_hook x JOIN dolibarr_hook h ON h.id = x.hook_id WHERE x.feature_id = ? ORDER BY 1', [$rep]),
+            'triggers' => $db->fetchAllAssociative("SELECT t.code AS name, CONCAT(t.object, ' : ', t.action) AS label, x.note, x.origin FROM feature_trigger x JOIN dolibarr_trigger t ON t.id = x.trigger_id WHERE x.feature_id = ? ORDER BY 1", [$rep]),
+        ];
+
         return $this->render('feature/show.html.twig', [
+            'hooks_triggers' => $hooksTriggers,
             'feature' => $feature,
             'incoming' => $this->features->incomingLinks($feature),
             'members' => $lists['members']['pager']->total > 0 || [] !== $lists['members']['state']->filters,
@@ -254,5 +272,24 @@ final class FeatureController extends AbstractController
             'cited' => $proposals->byNumbers(array_merge(...array_map(static fn ($l) => $l->getItem()->getRefs(), $prLinks), ...[[]])),
             'leads' => [] !== $leads,
         ]);
+    }
+
+    /**
+     * Features grouped by their wording (same words, case and spaces aside).
+     *
+     * @param list<\App\Entity\Feature> $features
+     *
+     * @return list<array{first: \App\Entity\Feature, features: list<\App\Entity\Feature>}>
+     */
+    private static function byWording(array $features): array
+    {
+        $out = [];
+        foreach ($features as $f) {
+            $k = mb_strtolower(preg_replace('/\s+/', ' ', trim($f->getLabelFr())));
+            $out[$k] ??= ['first' => $f, 'features' => []];
+            $out[$k]['features'][] = $f;
+        }
+
+        return array_values($out);
     }
 }

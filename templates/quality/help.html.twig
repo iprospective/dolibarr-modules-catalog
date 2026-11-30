@@ -9,7 +9,7 @@
 <thead><tr><th>Critère</th><th class="num">Points</th><th>Ce qui compte</th></tr></thead>
 <tbody>
 <tr><td>{{ criteria.entretien[0] }}</td><td class="num">{{ criteria.entretien[1] }}</td><td>La dernière activité : une sortie, un envoi sur le dépôt, une mise à jour sur une boutique. Moins de 6 mois : tous les points ; plus de 4 ans : aucun. Dépôt archivé : 0.</td></tr>
-<tr><td>{{ criteria.compatibilite[0] }}</td><td class="num">{{ criteria.compatibilite[1] }}</td><td>La version la plus récente de Dolibarr que le module déclare supporter, comparée à la dernière version stable ({{ current }}) : tous les points pour la {{ current }}, {{ setting('compat_points_per_version')|number_format(0) }} de moins (sur 20) par version de retard. Sans maximum déclaré : la meilleure indication parmi le minimum + 2 versions, les branches du dépôt nommées d'après une version, les versions citées dans le README ou le changelog, et à défaut l'activité récente (version actuelle − 2).</td></tr>
+<tr id="compatibilite"><td>{{ criteria.compatibilite[0] }}</td><td class="num">{{ criteria.compatibilite[1] }}</td><td>La version la plus récente de Dolibarr que le module déclare supporter, comparée à la dernière version stable ({{ current }}) : tous les points pour la {{ current }}, {{ setting('compat_points_per_version')|number_format(0) }} de moins (sur 20) par version de retard. Sans maximum déclaré : la meilleure indication parmi le minimum + 2 versions, les branches du dépôt nommées d'après une version, les versions citées dans le README ou le changelog, et à défaut l'activité récente (version actuelle − 2).</td></tr>
 <tr><td>{{ criteria.popularite[0] }}</td><td class="num">{{ criteria.popularite[1] }}</td><td>Les étoiles de ses dépôts (GitHub, GitLab, Codeberg…), ses copies et forks, et les chiffres d'usage transmis par l'éditeur (téléchargements, installations), sur une échelle logarithmique. Le Dolistore ne publie ni téléchargements ni notes : un module vendu n'est pas pénalisé, son critère reste neutre.</td></tr>
 <tr><td>{{ criteria.avis[0] }}</td><td class="num">{{ criteria.avis[1] }}</td><td>La note des membres, en moyenne bayésienne (comme si chaque module avait déjà 3 avis à 3/5) : un seul avis à 5/5 ne suffit pas à faire un excellent module.</td></tr>
 <tr><td>{{ criteria.editeur[0] }}</td><td class="num">{{ criteria.editeur[1] }}</td><td>Les avis des membres sur l'éditeur (support, qualité, transparence), même calcul.</td></tr>
@@ -23,6 +23,18 @@
 <table><tbody>
 {% for k, s in lifecycle_all() %}<tr><th>{{ lifecycle_badge(k) }}</th><td>{{ s.why }}</td></tr>{% endfor %}
 </tbody></table>
+<p>La règle, dans l'ordre :</p>
+<ol>
+    <li>dépôt archivé ou abandon annoncé dans sa description : <strong>abandonné</strong> ;</li>
+    <li>un signe de vie depuis moins de {{ setting('module_active_months') }} mois : <strong>actif</strong> ;</li>
+    <li>sinon, la version de Dolibarr la plus récente qu'il prend en charge (déclarée, ou déduite : voir <a href="#compatibilite">compatibilité</a>) décide — la version actuelle est la {{ current }} :
+        <ul>
+            <li>l'une des {{ setting('module_dormant_versions') }} dernières ({{ current - setting('module_dormant_versions') + 1 }} à {{ current }}) : <strong>stable</strong> ;</li>
+            <li>au-delà ({{ current - setting('module_abandoned_versions') + 1 }} à {{ current - setting('module_dormant_versions') }}) : <strong>en sommeil</strong> ;</li>
+            <li>au-delà des {{ setting('module_abandoned_versions') }} dernières ({{ current - setting('module_abandoned_versions') }} ou avant) : <strong>abandonné</strong> ;</li>
+        </ul></li>
+    <li>compatibilité inconnue : <strong>en sommeil</strong>, puis <strong>abandonné</strong> après {{ setting('module_abandoned_months') }} mois sans signe de vie.</li>
+</ol>
 <p>« Remplacé » et « Intégré au cœur » ne sont jamais posés automatiquement : un administrateur les décide (la fiche lui signale une description qui parle d'intégration au cœur).</p>
 
 <h2 id="reputation">Note des éditeurs et des contributeurs</h2>
@@ -37,6 +49,7 @@
     <li>avec peu de modules, la note reste proche de 50 : le nombre de modules notés est affiché comme indice de confiance ;</li>
     <li>pour un éditeur, les avis des membres comptent pour 30 % de la qualité quand il y en a ;</li>
     <li>pour un éditeur, <strong>le nombre de modules</strong> donne jusqu'à {{ volume_max() }} points sur 100 (la qualité, jusqu'à {{ 100 - volume_max() }}) : à qualité égale, un éditeur de 10 modules passe devant un éditeur d'un seul module. Les premiers modules comptent le plus : 1 module donne {{ volume_points(1)|number_format(1, ',') }} points, 5 en donnent {{ volume_points(5)|number_format(1, ',') }}, 10 en donnent {{ volume_points(10)|number_format(1, ',') }}, 30 et plus le maximum.</li>
+    <li><strong>la vie de la communauté</strong> : chaque <a href="{{ path('community_devcamps') }}">DevCamp</a> où l'on était rapporte {{ setting('devcamp_points')|number_format(0) }} points ({{ setting('devcamp_max') }} au plus), aux éditeurs comme aux contributeurs ; un éditeur partenaire privilégié de l'association Dolibarr gagne {{ setting('partner_points') }} points.</li>
 </ul>
 <p>L'activité d'un éditeur ou d'un contributeur :</p>
 <table><tbody>

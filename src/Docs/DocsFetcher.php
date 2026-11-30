@@ -6,9 +6,10 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 /**
- * Reads the documentation files of a repository (README, changelog, history…) with git: the commit
- * of HEAD first (`ls-remote`, nothing downloaded), then, only when it changed, a partial clone (tree
- * only) and just the wanted files. Git protocol: no GitHub API quota. Nothing is ever executed.
+ * Reads the documentation files of a repository (README, changelog, history…) and the PHP code of its
+ * module folders (for the analysis pipeline, RM3986) with git: the commit of HEAD first (`ls-remote`,
+ * nothing downloaded), then, only when it changed, a partial clone (tree only) and just the wanted
+ * files, downloaded in one go. Git protocol: no GitHub API quota. Nothing is ever executed.
  */
 final class DocsFetcher
 {
@@ -16,7 +17,10 @@ final class DocsFetcher
     public const DOC_FILE = '/^(readme|changelog|change_log|changes|history|news)([._-][a-z]{2}([_-][a-z]{2})?)?(\.(md|markdown|txt|rst))?$/i';
     /** class/actions_*.class.php (hooks) and core/triggers/interface_*.class.php (triggers) of a module folder */
     public const CODE_FILE = '#(^|/)(class/actions_[^/]+\.class\.php|core/triggers/interface_[^/]+\.class\.php)$#i';
-    private const MAX_CODE_FILES = 20;
+    /** folders of a module that are not its own code: libraries it ships, tests, build tools */
+    public const FOREIGN_DIR = '#(^|/)(vendor|node_modules|includes|external|third_?party|libs?/[^/]+/|tests?|build|dev|docs?)/#i';
+    private const MAX_CODE_FILES = 200;
+    private const MAX_CODE_BYTES = 4_000_000;
     private const MAX_BYTES = 300_000;
     private const MAX_FILES = 40;
 
@@ -65,34 +69,81 @@ final class DocsFetcher
             }
             $commit = trim((string) $this->git(['rev-parse', 'HEAD'], $dir));
             $wanted = array_flip(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', [...$roots, '']));
-            $files = [];
-            $code = 0;
+            // the code of the module folders only (the repository root when it is the module)
+            $codeRoots = array_values(array_unique(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', $roots ?: [''])));
+            $docs = [];
+            $code = [];
             foreach (array_filter(explode("\n", (string) $this->git(['ls-tree', '-r', '--name-only', 'HEAD'], $dir))) as $path) {
                 $folder = str_contains($path, '/') ? substr($path, 0, strrpos($path, '/') + 1) : '';
-                // the hook and trigger classes of a module folder (RM3985)
-                if (preg_match(self::CODE_FILE, $path, $m) && isset($wanted[substr($path, 0, \strlen($path) - \strlen($m[2]))]) && $code < self::MAX_CODE_FILES) {
-                    if (null !== ($content = $this->git(['show', 'HEAD:'.$path], $dir))) {
-                        $files[$path] = substr($content, 0, self::MAX_BYTES);
-                        ++$code;
-                    }
+                if (isset($wanted[$folder]) && preg_match(self::DOC_FILE, basename($path)) && \count($docs) < self::MAX_FILES) {
+                    $docs[] = $path;
+                } elseif (null !== ($rank = self::codeRank($path, $codeRoots))) {
+                    $code[$path] = $rank;
+                }
+            }
+            asort($code); // the descriptor, hooks and triggers first, then pages, classes, libraries
+            $code = \array_slice(array_keys($code), 0, self::MAX_CODE_FILES);
+            // the blobs of all the wanted files in one download (a partial clone fetches them on demand)
+            $list = $dir.'/.dmc-wanted';
+            file_put_contents($list, implode("\0", [...$docs, ...$code]));
+            if ([] !== $docs || [] !== $code) {
+                $this->git(['checkout', 'HEAD', '--pathspec-from-file='.$list, '--pathspec-file-nul'], $dir, 300);
+            }
+            $files = [];
+            foreach ($docs as $path) {
+                if (is_file($dir.'/'.$path)) {
+                    $files[$path] = substr((string) file_get_contents($dir.'/'.$path), 0, self::MAX_BYTES);
+                }
+            }
+            $bytes = 0;
+            foreach ($code as $path) {
+                if (!is_file($dir.'/'.$path) || ($size = (int) filesize($dir.'/'.$path)) > self::MAX_BYTES || $bytes + $size > self::MAX_CODE_BYTES) {
                     continue;
                 }
-                if (!isset($wanted[$folder]) || !preg_match(self::DOC_FILE, basename($path))) {
-                    continue;
-                }
-                $content = $this->git(['show', 'HEAD:'.$path], $dir);
-                if (null !== $content) {
-                    $files[$path] = substr($content, 0, self::MAX_BYTES);
-                }
-                if (\count($files) - $code >= self::MAX_FILES) {
-                    break;
-                }
+                $files[$path] = (string) file_get_contents($dir.'/'.$path);
+                $bytes += $size;
             }
 
             return ['commit' => $commit, 'files' => $files];
         } finally {
             $fs->remove($dir);
         }
+    }
+
+    /**
+     * The order in which the PHP files of a module folder are kept (null: not kept): its descriptor,
+     * hooks and triggers, its pages, its admin pages, its classes, its libraries, the rest.
+     *
+     * @param list<string> $roots module folders ("" for the repository root, "htdocs/x/" otherwise)
+     */
+    public static function codeRank(string $path, array $roots): ?int
+    {
+        if (!str_ends_with(strtolower($path), '.php')) {
+            return null;
+        }
+        $root = null;
+        foreach ($roots as $r) {
+            if (str_starts_with($path, $r) && (null === $root || \strlen($r) > \strlen($root))) {
+                $root = $r;
+            }
+        }
+        if (null === $root) {
+            return null;
+        }
+        $rel = substr($path, \strlen($root));
+        if (preg_match(self::FOREIGN_DIR, '/'.$rel)) {
+            return null;
+        }
+
+        return match (true) {
+            (bool) preg_match('#^core/modules/mod[^/]+\.class\.php$#i', $rel) => 0,
+            (bool) preg_match(self::CODE_FILE, $rel) => 1,
+            !str_contains($rel, '/') => 2,
+            str_starts_with($rel, 'admin/') => 3,
+            str_starts_with($rel, 'class/') => 4,
+            str_starts_with($rel, 'lib/') => 5,
+            default => 6 + substr_count($rel, '/'),
+        };
     }
 
     private function git(array $args, ?string $cwd = null, int $timeout = 60): ?string

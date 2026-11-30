@@ -44,7 +44,9 @@ final class ModuleController extends AbstractController
         // features searched (RM3994): each one stands for its class of equivalent formulations
         $classes = $features->classesOf(array_slice(array_values(array_filter((array) ($request->query->all()['feat'] ?? []), 'is_string')), 0, 10));
         $any = 'any' === $request->query->getString('match');
-        $pager = $list->paginate(Pagination::fromRequest($request), $list->query($state, $scope, $query, '' !== $editor ? $editor : null, array_column($classes, 'feature'), $any));
+        $hook = $request->query->getString('hook') ?: null;
+        $trigger = $request->query->getString('trigger') ?: null;
+        $pager = $list->paginate(Pagination::fromRequest($request), $list->query($state, $scope, $query, '' !== $editor ? $editor : null, array_column($classes, 'feature'), $any, $hook, $trigger));
 
         return $this->render('module/index.html.twig', [
             'pager' => $pager,
@@ -55,6 +57,8 @@ final class ModuleController extends AbstractController
             'scope' => $scope,
             'classes' => $classes,
             'any' => $any,
+            'hook' => $hook,
+            'trigger' => $trigger,
         ]);
     }
 
@@ -174,7 +178,7 @@ final class ModuleController extends AbstractController
             ], 'feature') + ['columns' => [
                 new Column('feature', 'Fonctionnalité', true, Column::text('feature', 'fonctionnalité…')),
                 new Column('degree', 'Degré', false, Column::select('degree', array_combine(array_map(static fn ($d) => $d->value, \App\Enum\CoverageDegree::cases()), array_map(static fn ($d) => $d->label(), \App\Enum\CoverageDegree::cases())))),
-                new Column('origin', 'Source', false, Column::select('origin', ['auto' => 'déclarée', 'llm' => 'documentation', 'human' => 'humain', 'hook' => 'hook', 'trigger' => 'trigger'])),
+                new Column('origin', 'Source', false, Column::select('origin', ['auto' => 'déclarée', 'llm' => 'documentation', 'human' => 'humain'])),
                 new Column('since', 'Depuis', true),
                 new Column('domain', 'Domaine', true, Column::text('domain', 'domaine…'), '', true),
                 new Column('confidence', 'Confiance', true, null, 'num', true),
@@ -201,8 +205,16 @@ final class ModuleController extends AbstractController
             ]],
         ];
 
+        // what its code implements (RM3985) and the good practices checked in it (RM3986)
+        $hooks = array_map(static fn (array $r) => ['contexts' => json_decode((string) $r['contexts'], true) ?: []] + $r, $this->db->fetchAllAssociative(
+            "SELECT h.method, h.label, (SELECT json_agg(json_build_object('name', hc.name, 'label', hc.label, 'origin', x.origin) ORDER BY hc.name) FROM module_hook_context x JOIN dolibarr_hook_context hc ON hc.id = x.context_id WHERE x.module_hook_id = mh.id) AS contexts, mh.evidence FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id WHERE mh.module_id = ? ORDER BY h.method", [$module->getId()]));
+        $triggers = $this->db->fetchAllAssociative('SELECT t.code, t.object, t.action, mt.evidence FROM module_trigger mt JOIN dolibarr_trigger t ON t.id = mt.trigger_id WHERE mt.module_id = ? ORDER BY t.code', [$module->getId()]);
+
         return $this->render('module/show.html.twig', [
             'module' => $module,
+            'hooks' => $hooks,
+            'triggers' => $triggers,
+            'code_rules' => \App\Analysis\CodeRules::RULES,
             'lists' => $lists,
             'quality' => $this->scorer->score($module),
             'numbering' => $numbering->describe($module),

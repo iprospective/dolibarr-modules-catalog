@@ -66,18 +66,26 @@ final class LifecycleResolver
         if ($months < (int) \App\Account\AppSettings::value('module_active_months')) {
             return [Activity::ACTIVE, $since];
         }
+        // past the active time, the versions of Dolibarr it supports decide (RM4006): within the last
+        // 3 versions it is stable, past them asleep, past the last 6 abandoned
         $best = $this->scorer->bestSupported($module);
         $gap = null !== $best ? $this->scorer->currentMajor() - $best : null;
-        $abandon = (int) \App\Account\AppSettings::value('module_abandoned_months');
-        if ($months < $abandon) {
-            return null !== $gap && $gap <= 2
-                ? [Activity::STABLE, $since.', compatible avec Dolibarr '.$best]
-                : [Activity::DORMANT, $since.(null !== $best ? ', déclaré jusqu\'à Dolibarr '.$best : ', compatibilité non déclarée')];
-        }
+        if (null !== $gap) {
+            $dormant = (int) \App\Account\AppSettings::value('module_dormant_versions');
+            $abandoned = (int) \App\Account\AppSettings::value('module_abandoned_versions');
 
-        return null !== $gap && $gap <= 1
-            ? [Activity::STABLE, $since.', toujours compatible avec Dolibarr '.$best]
-            : [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois)'];
+            return match (true) {
+                $gap < $dormant => [Activity::STABLE, $since.', compatible avec Dolibarr '.$best],
+                $gap < $abandoned => [Activity::DORMANT, $since.', compatible au mieux avec Dolibarr '.$best.' (au-delà des '.$dormant.' dernières versions)'],
+                default => [Activity::ABANDONED, $since.', compatible au mieux avec Dolibarr '.$best.' (au-delà des '.$abandoned.' dernières versions)'],
+            };
+        }
+        // compatibility unknown: the time without activity decides
+        $abandon = (int) \App\Account\AppSettings::value('module_abandoned_months');
+
+        return $months < $abandon
+            ? [Activity::DORMANT, $since.', compatibilité non déclarée']
+            : [Activity::ABANDONED, $since.' (plus de '.$abandon.' mois, compatibilité non déclarée)'];
     }
 
     /**

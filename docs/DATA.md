@@ -61,8 +61,10 @@ bin/console app:collect:core-prs --merged                         # PR mergées
 bin/console app:collect:core-prs --kind=issue                     # tickets
 bin/console app:catalog:dedupe
 bin/console app:editors:build
+bin/console app:collect:devcamps                                  # DevCamps (wiki) : éditeurs et contributeurs présents
 bin/console app:editors:github-members                            # membres publics des organisations GitHub des éditeurs
 bin/console app:collect:contributors                              # historique git des dépôts + auteurs du cœur
+bin/console app:analyse:modules                                   # hooks, triggers, bonnes pratiques du code (après app:collect:docs)
 
 # étapes à agents : export → consigne docs/agents/NN-*.md → import
 bin/console app:classify:export <dir>        ; bin/console app:classify:import <dir>/result-*.json --source …

@@ -5,6 +5,25 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- DevCamps de Dolibarr (Communauté › DevCamps, `app:collect:devcamps`) : lus sur le wiki et sur les pages d'inscription de dolibarr.org (sociétés des participants validés), avec leur date, les éditions annulées à part, et les éditeurs et contributeurs du catalogue reconnus parmi les inscrits (même nom, ou la société avec laquelle ils sont venus ; un éditeur est présent quand l'un de ses membres l'est). Seule la présence est gardée : jamais un nom isolé, ni rien d'autre de l'inscription.
+- Notes des éditeurs et contributeurs : 2 points par DevCamp où ils étaient (6 au plus), 5 points pour un éditeur partenaire privilégié de l'association Dolibarr (réglables).
+
+### Corrigé
+- Cycle de vie : sans activité récente, la compatibilité décide. Compatible avec l'une des 3 dernières versions de Dolibarr : « stable » ; au-delà : « en sommeil » ; au-delà des 6 dernières : « abandonné ». Sans compatibilité connue, « abandonné » après 3 ans sans activité. Seuils réglables, règle détaillée sur la page « Comment le score est calculé ».
+
+### Modifié
+- Hooks et triggers : ce ne sont plus des fonctionnalités. Ils ont leurs propres tables, reliées aux modules (un module implémente un hook, ou réagit à un trigger, avec le lien vers le fichier). Pour chaque hook d'un module, les contextes où il est implémenté (fiche facture, liste des produits…) : ceux que teste la méthode, sinon ceux que déclare le descripteur ; les contextes ont leur table et leur page. et aux classes de fonctionnalités qu'ils servent (liens à établir par leur rôle) ; la fiche d'une classe montre les hooks et triggers qu'utilisent ses modules. Pages « Hooks », « Contextes » et « Triggers » sous Fonctionnalités, filtre de la liste des modules par hook ou trigger.
+
+### Ajouté
+- Analyse du code des modules par un pipeline à étapes branchables (`app:analyse:modules`) : chaque étape lit le module et son code, chaque puits range ce qu'elles trouvent. Le magasin brut garde maintenant le code PHP des dossiers de modules (sans les bibliothèques embarquées), téléchargé en une fois.
+- Bonnes pratiques Dolibarr vérifiées dans le code (fiche module, « Ce que fait son code ») : paramètres lus par GETPOST, valeurs échappées dans le SQL, jeton anti-CSRF des formulaires, droits vérifiés dans les pages, hooks et triggers qui renvoient une valeur, traductions chargées, pas de code de mise au point ni d'exécution de commandes. Chaque défaut avec sa ligne ; une note sur 100 pondérée.
+
+### Corrigé
+- Fonctionnalités en double : quand les fiches d'un même module (une par version de Dolibarr sur le Dolistore) sont fusionnées, les fonctionnalités que chacune décrivait avec les mêmes mots n'en font plus qu'une (avec tous leurs liens). `app:features:merge-duplicates` nettoie l'existant. Sur la fiche d'une classe, les formulations identiques de plusieurs modules tiennent sur une ligne, avec la liste de ces modules.
+
+## 2026-11-30 — version 5961cca54fed (recherche par fonctionnalités, membres des éditeurs, hooks et triggers, Aide, limite de consultation)
+
+### Ajouté
 - Membres d'un éditeur : un membre est un contributeur qui fait partie de l'éditeur (salarié, associé…), à distinguer d'un prestataire qui y contribue ponctuellement. La fiche d'un éditeur sépare ses comptes GitHub (son organisation, les comptes à son nom) de ses membres. Le catalogue en trouve deux sortes : les comptes personnels qui publient surtout ses modules (au moins 3, et au moins 80 % de ce qu'ils publient), et les membres publics de ses organisations GitHub (`app:editors:github-members`). Un administrateur déclare ceux que GitHub ne montre pas (appartenance gardée privée) et retire ceux trouvés à tort. Ses décisions restent en production : aucun lot ne les touche. La liste des contributeurs indique qui est membre.
 
 ### Ajouté

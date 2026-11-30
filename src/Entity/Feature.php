@@ -54,8 +54,6 @@ class Feature
     public const ORIGIN_GROUPED = 'grouped';
     /** asked for or proposed in a core issue / PR, not necessarily implemented anywhere */
     public const ORIGIN_REQUESTED = 'requested';
-    /** a hook or a trigger a module implements (RM3985, app:features:hooks) */
-    public const ORIGIN_TECHNICAL = 'technical';
 
     /**
      * Representative of the equivalence class this feature belongs to (null =
@@ -70,7 +68,7 @@ class Feature
     #[ORM\Column(options: ['default' => false])]
     private bool $canonicalConfirmed = false;
 
-    /** referential (curated) | manifest (a module's features.yml) | extracted (read from a module description by an agent) | grouped | requested | technical (hook or trigger) */
+    /** referential (curated) | manifest (a module's features.yml) | extracted (read from a module description by an agent) | grouped | requested */
     #[ORM\Column(length: 16, options: ['default' => 'referential'])]
     private string $origin = self::ORIGIN_REFERENTIAL;
 

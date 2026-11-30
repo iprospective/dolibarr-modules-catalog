@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{# A context of hooks (RM3985): the modules that hook into it, and with which hooks. #}
+{% block title %}{{ item.name }} — {{ parent() }}{% endblock %}
+{% block page_tools %}{% include 'hook/_tools.html.twig' %}{% endblock %}
+{% block breadcrumb_middle %}<span class="sep"> › </span><a href="{{ path('feature_context_index') }}">Contextes</a>{% endblock %}
+
+{% block body %}
+<h1><code>{{ item.name }}</code>{% if item.label %} — {{ item.label }}{% endif %}</h1>
+<dl class="facts">
+    <dt>Nature</dt><dd>contexte de hooks : la page ou le traitement où le cœur appelle les hooks des modules</dd>
+    <dt>Domaine</dt><dd>{{ item.domain ? domain_label(item.domain) : '—' }}</dd>
+    <dt>Hooks implémentés ici</dt><dd>{% for h, n in hooks %}<a class="tag" href="{{ path('feature_hook_show', {method: h}) }}" title="{{ n }} module(s)">{{ h }} · {{ n }}</a>{% endfor %}</dd>
+</dl>
+<h2>Modules qui s'y accrochent</h2>
+{% include '_list.html.twig' with list|merge({id: 'context-modules', cells: 'hook/cells/context_modules.html.twig', label: 'module(s)', empty: 'Aucun module'}) %}
+{% endblock %}

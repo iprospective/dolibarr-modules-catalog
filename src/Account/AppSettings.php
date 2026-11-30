@@ -42,6 +42,9 @@ final class AppSettings
         'obsolete_weight' => ['Poids d\'un module obsolète', 'float', 0.5, 'Abandonné, remplacé, intégré au cœur ou retiré : jugé sans entretien ni compatibilité, avec ce poids relatif.', [0, 1]],
         'volume_max' => ['Points pour le nombre de modules (max.)', 'int', 15, 'Sur 100 : à qualité égale, l\'éditeur de 10 modules passe devant celui d\'un seul. 0 : le nombre ne compte pas.', [0, 50]],
         'volume_full' => ['Modules pour avoir tous ces points', 'int', 30, 'Progression logarithmique jusqu\'à ce nombre.', [2, 1000]],
+        'partner_points' => ['Points d\'un éditeur partenaire privilégié', 'int', 5, 'Partenaire privilégié de l\'association Dolibarr : ajoutés à sa note.', [0, 30]],
+        'devcamp_points' => ['Points par DevCamp où l\'on était', 'float', 2.0, 'Éditeurs et contributeurs présents à un DevCamp (lu sur le wiki) : ajoutés à leur note.', [0, 20]],
+        'devcamp_max' => ['Points de DevCamp (max.)', 'int', 6, '', [0, 30]],
         'editor_reviews_share' => ['Part des avis sur l\'éditeur (%)', 'int', 30, 'Quand l\'éditeur a reçu des avis, leur part dans sa note.', [0, 100]],
         'prior_weight' => ['Prudence (a priori)', 'float', 2.0, 'Poids d\'un a priori neutre (50) : un acteur avec peu de modules reste près de 50.', [0, 50]],
         'core_share_min' => ['Part du cœur dans la note d\'un contributeur : min. (%)', 'int', 33, 'Contributions au cœur de Dolibarr (PR, tickets) : leur part dans la note pour un petit contributeur. Elles ne font jamais baisser la note d\'un auteur de modules.', [0, 100]],
@@ -54,7 +57,9 @@ final class AppSettings
         'core_full_merged' => ['PR fusionnées pour la part max.', 'int', 100, 'Nombre de PR acceptées dans le cœur pour atteindre la part max. et tous les points de volume.', [2, 10000]],
         // Cycle de vie et activité
         'module_active_months' => ['Module actif : activité de moins de (mois)', 'int', 12, 'Au-delà, « stable » s\'il reste compatible, sinon « en sommeil ».', [1, 120]],
-        'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois)', 'int', 36, 'Sauf s\'il reste compatible avec la version actuelle de Dolibarr (stable).', [2, 240]],
+        'module_dormant_versions' => ['Module en sommeil : compatible au mieux avec une version au-delà des N dernières', 'int', 3, 'Sans activité récente : compatible avec l\'une des N dernières versions de Dolibarr, il est « stable » ; au-delà, « en sommeil » (3 versions : un an et demi).', [1, 20]],
+        'module_abandoned_versions' => ['Module abandonné : compatible au mieux avec une version au-delà des N dernières', 'int', 6, 'Sans activité récente et compatible au mieux avec une version plus ancienne : « abandonné ».', [2, 30]],
+        'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois), compatibilité inconnue', 'int', 36, 'Seulement quand le module ne déclare aucune version de Dolibarr : avant, « en sommeil ».', [2, 240]],
         'actor_active_months' => ['Éditeur ou contributeur actif : moins de (mois)', 'int', 12, 'Au-delà : « ralentit ».', [1, 120]],
         'actor_stopped_months' => ['Éditeur ou contributeur arrêté : sans activité depuis (mois)', 'int', 36, '', [2, 240]],
         // Affichage
@@ -79,10 +84,10 @@ final class AppSettings
         ], null],
         'qualite' => ['Qualité', [
             'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'compat_points_per_version'],
-            'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
+            'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'partner_points', 'devcamp_points', 'devcamp_max', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [
-            'Modules' => ['module_active_months', 'module_abandoned_months'],
+            'Modules' => ['module_active_months', 'module_dormant_versions', 'module_abandoned_versions', 'module_abandoned_months'],
             'Éditeurs et contributeurs' => ['actor_active_months', 'actor_stopped_months'],
         ], 'Appliqué au prochain calcul (app:quality:compute). Les statuts décidés par un administrateur ne changent pas.'],
         'affichage' => ['Affichage', [

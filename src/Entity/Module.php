@@ -99,14 +99,14 @@ class Module
     private ?string $dolibarrMaxSource = null;
 
     /**
-     * What the code of the module implements (RM3985), read from its repository: hook methods of
-     * class/actions_*.class.php and trigger codes of core/triggers/interface_*.class.php, each with
-     * the file it was found in. null: never read.
+     * The good practices checked in its code (RM3986, app:analyse:modules): commits read, files, score
+     * 0-100, and per rule of App\Analysis\CodeRules the places fine / at fault (with up to 5 links).
+     * null: no code read.
      *
-     * @var array{hooks: array<string, string>, triggers: array<string, string>}|null
+     * @var array{commits: list<string>, files: int, score: ?int, checks: array<string, array{ok: int, ko: int, samples: list<string>}>}|null
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    private ?array $implemented = null;
+    private ?array $codeAnalysis = null;
 
     /** Quality score 0-100 (App\Quality\QualityScorer, app:quality:compute); null = not computed. */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
@@ -273,16 +273,16 @@ class Module
     public function getDolibarrMin(): ?int { return $this->dolibarrMin; }
     public function getDolibarrMax(): ?int { return $this->dolibarrMax; }
     public function getDolibarrMaxSource(): ?string { return $this->dolibarrMaxSource; }
-    /** @return array{hooks: array<string, string>, triggers: array<string, string>}|null */
-    public function getImplemented(): ?array { return $this->implemented; }
-    public function setImplemented(?array $implemented): static { $this->implemented = $implemented; return $this; }
     public function setCompatibility(?int $min, ?int $max, ?string $source): static
     {
         [$this->dolibarrMin, $this->dolibarrMax, $this->dolibarrMaxSource] = [$min, $max, null !== $source ? mb_substr($source, 0, 160) : null];
 
         return $this;
     }
-    public function getQualityScore(): ?int { return $this->qualityScore; }
+    /** @return array{commits: list<string>, files: int, score: ?int, checks: array<string, array{ok: int, ko: int, samples: list<string>}>}|null */
+    public function getCodeAnalysis(): ?array { return $this->codeAnalysis; }
+
+        public function getQualityScore(): ?int { return $this->qualityScore; }
     public function setQualityScore(?int $s): static { $this->qualityScore = $s; return $this; }
     public function getLifecycle(): ?string { return $this->lifecycle; }
     public function getLifecycleReason(): ?string { return $this->lifecycleReason; }

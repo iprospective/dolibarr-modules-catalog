@@ -1,3 +1,4 @@
-{% block c_label %}<a href="{{ path('feature_show', {ref: item.ref}) }}">{{ item.labelFr }}</a>{% if item.labelEn %} <span class="muted">· {{ item.labelEn }}</span>{% endif %}{% endblock %}
-{% block c_module %}{% if item.sourceModule %}<a href="{{ path('module_show', {key: item.sourceModule.moduleKey}) }}">{{ item.sourceModule.name }}</a>{% else %}—{% endif %}{% endblock %}
-{% block c_origin %}{{ item.extracted ? 'extraite' : (item.origin == 'manifest' ? 'déclarée' : item.origin) }}{% if item.canonicalConfirmed %} · confirmée{% endif %}{% endblock %}
+{% block c_label %}<a href="{{ path('feature_show', {ref: item.first.ref}) }}">{{ item.first.labelFr }}</a>{% if item.first.labelEn %} <span class="muted">· {{ item.first.labelEn }}</span>{% endif %}{% endblock %}
+{% block c_module %}{% for f in item.features %}{% if f.sourceModule %}<a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}—{% endif %}{{ not loop.last ? ', ' }}{% endfor %}{% endblock %}
+{% block c_count %}{{ item.features|length }}{% endblock %}
+{% block c_origin %}{% for o in item.features|map(f => f.extracted ? 'extraite' : (f.origin == 'manifest' ? 'déclarée' : f.origin))|reduce((acc, v) => v in acc ? acc : acc|merge([v]), []) %}{{ o }}{{ not loop.last ? ', ' }}{% endfor %}{% if item.features|filter(f => f.canonicalConfirmed)|length %} · confirmée{% endif %}{% endblock %}

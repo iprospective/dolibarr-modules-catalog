@@ -1,7 +1,7 @@
 {% block c_label %}{% set f = item[0] %}<a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% if f.labelEn and f.labelEn != f.labelFr %} <span class="muted">· {{ f.labelEn }}</span>{% endif %}{% endblock %}
 {% block c_domain %}{{ item[0].domain ? domain_label(item[0].domain) : '—' }}{% endblock %}
 {% block c_importance %}{{ item[0].importance ? item[0].importance ~ '/5' : '—' }}{% endblock %}
-{% block c_origin %}{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée', technical: 'hook ou trigger'}[item[0].origin] ?? item[0].origin }}{% endblock %}
+{% block c_origin %}{{ {referential: 'référentiel', extracted: 'extraite', manifest: 'déclarée', grouped: 'classe', requested: 'demandée'}[item[0].origin] ?? item[0].origin }}{% endblock %}
 {% block c_source %}{% set f = item[0] %}{% if f.sourceModule %}<a href="{{ path('module_show', {key: f.sourceModule.moduleKey}) }}">{{ f.sourceModule.name }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_class %}{% set f = item[0] %}{% if f.canonical %}<a href="{{ path('feature_show', {ref: f.canonical.ref}) }}">{{ f.canonical.labelFr|u.truncate(40, '…') }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_modules %}{% if item.nmods == 0 %}<span class="tag warn" title="aucun module connu">0</span>{% else %}{{ item.nmods }}{% endif %}{% endblock %}

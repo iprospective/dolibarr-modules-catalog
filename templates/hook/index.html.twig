@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+{# The hooks or the triggers of Dolibarr the modules use (RM3985). #}
+{% set title = {hook: 'Hooks', trigger: 'Triggers', context: 'Contextes de hooks'}[kind] %}
+{% block title %}{{ title }} — {{ parent() }}{% endblock %}
+{% block page_tools %}{% include 'hook/_tools.html.twig' %}{% endblock %}
+
+{% block body %}
+<h1>{{ title }} {{ kind == 'context' ? 'où les modules s\'accrochent' : 'utilisés par les modules' }}</h1>
+{% if kind == 'hook' %}
+<p class="muted">Un hook est une méthode qu'un module écrit dans <code>class/actions_*.class.php</code> : le cœur l'appelle dans les contextes que le module déclare (fiche facture, liste des produits…), pour ajouter des actions, des champs ou des boutons. Lus dans le code des modules, sans l'exécuter. Les méthodes laissées vierges du modèle du module builder ne comptent pas.</p>
+{% elseif kind == 'context' %}
+<p class="muted">Un contexte est la page ou le traitement où le cœur appelle les hooks des modules (fiche facture, liste des produits, génération des PDF…). Pour chaque module, on relève les contextes où il implémente chacun de ses hooks : ceux que teste la méthode, sinon ceux que déclare son descripteur.</p>
+{% else %}
+<p class="muted">Un trigger est un événement du cœur (une facture est validée, une commande créée…) auquel un module réagit dans <code>core/triggers/</code>. Lus dans le code des modules, sans l'exécuter. Les branches qui ne font qu'écrire dans le journal ne comptent pas.</p>
+{% endif %}
+{% include '_list.html.twig' with list|merge({id: kind ~ 's', cells: 'hook/cells/index.html.twig', label: {hook: 'hook(s)', trigger: 'trigger(s)', context: 'contexte(s)'}[kind], empty: 'Rien : lancer app:analyse:modules'}) %}
+{% endblock %}

@@ -24,6 +24,22 @@ final class CommunityController extends AbstractController
     {
     }
 
+    /** The DevCamps of Dolibarr and the editors and contributors who were there (RM4007). */
+    #[Route('/devcamps', name: 'community_devcamps')]
+    public function devcamps(): Response
+    {
+        $camps = $this->db->fetchAllAssociative('SELECT id, slug, name, year, starts_on, wiki_title FROM devcamp ORDER BY year DESC, starts_on DESC NULLS LAST, name');
+        $editors = $people = [];
+        foreach ($this->db->fetchAllAssociative('SELECT x.devcamp_id, e.slug, e.name FROM devcamp_editor x JOIN editor e ON e.id = x.editor_id ORDER BY e.name') as $r) {
+            $editors[$r['devcamp_id']][] = $r;
+        }
+        foreach ($this->db->fetchAllAssociative('SELECT x.devcamp_id, p.id, p.name FROM devcamp_person x JOIN person p ON p.id = x.person_id ORDER BY p.name') as $r) {
+            $people[$r['devcamp_id']][] = $r;
+        }
+
+        return $this->render('community/devcamps.html.twig', ['camps' => $camps, 'editors' => $editors, 'people' => $people]);
+    }
+
     #[Route('/partenaires', name: 'community_partners')]
     public function partners(\App\Forge\ForgeConfig $forgeConfig, Request $request): Response
     {

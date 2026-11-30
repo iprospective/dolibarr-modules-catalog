@@ -8,8 +8,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * The site is public but never indexed (RM3925): every response says "noindex, nofollow" to the
- * search engines (the pages also carry the meta tag; there is no robots.txt ban, so that the
- * engines can read the noindex).
+ * search engines (the pages also carry the meta tag), and public/robots.txt asks the robots not
+ * to crawl at all (RM3993; a sitemap will come later).
  */
 final class NoIndexSubscriber implements EventSubscriberInterface
 {

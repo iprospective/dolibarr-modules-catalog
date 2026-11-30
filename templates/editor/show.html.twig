@@ -54,9 +54,9 @@
     <dt>Catégories</dt><dd>{% for c in stats.categories %}<a class="tag" href="{{ path('module_index', {editor: editor.slug, category: c.label, scope: 'all'}) }}">{{ c.label }} ({{ c.n }})</a> {% else %}—{% endfor %}</dd>
 </dl>
 
-<h2>Intervenants ({{ lists.contributors.pager.total }})</h2>
+<h2>Contributeurs ({{ lists.contributors.pager.total }})</h2>
 <p class="muted">Personnes ayant commité sur les modules de cet éditeur (historique git des dépôts). Parfois l'éditeur lui-même.</p>
-{% include '_list.html.twig' with lists.contributors|merge({id: 'editor-contributors', cells: 'editor/cells/contributors.html.twig', label: 'intervenant(s)', empty: 'Aucun historique git connu pour ses modules'}) %}
+{% include '_list.html.twig' with lists.contributors|merge({id: 'editor-contributors', cells: 'editor/cells/contributors.html.twig', label: 'contributeur(s)', empty: 'Aucun historique git connu pour ses modules'}) %}
 
 {% if lists.forks.pager.total or lists.forks.state.filters %}
 <h2>Forks maintenus ({{ lists.forks.pager.total }})</h2>

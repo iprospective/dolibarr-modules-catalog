@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Intervenants — {{ parent() }}{% endblock %}
+{% block title %}Contributeurs — {{ parent() }}{% endblock %}
 
 {% block body %}
-<h1>Intervenants</h1>
+<h1>Contributeurs</h1>
 <p class="muted">Committers des dépôts de modules (historique git) et auteurs de PR / tickets du cœur de Dolibarr. Données publiques uniquement : nom affiché et profil GitHub, aucune adresse e-mail.</p>
-{% include '_list.html.twig' with {id: 'people', columns: columns, cells: 'person/_cells.html.twig', state: state, pager: pager, label: 'intervenant(s)', empty: 'Aucun intervenant'} %}
+{% include '_list.html.twig' with {id: 'people', columns: columns, cells: 'person/_cells.html.twig', state: state, pager: pager, label: 'contributeur(s)', empty: 'Aucun contributeur'} %}
 {% endblock %}

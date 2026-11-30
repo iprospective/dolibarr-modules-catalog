@@ -1,6 +1,6 @@
 {% block c_source %}{% set p = item.payload %}<span class="tag src src-{{ item.type.value }}">{{ item.label }}</span>{% if best and p.version is defined and p.version == best and not item.fork %} <span class="tag" title="La version la plus récente : c'est elle qui décrit le module">fait foi</span>{% endif %}{% endblock %}
 {% block c_version %}{{ item.payload.version ?? '—' }}{% endblock %}
-{% block c_dolibarr %}{{ item.payload.dolibarrMin ?? '—' }}{% endblock %}
+{% block c_dolibarr %}{{ item.payload.dolibarrMin ?? '—' }}{% if item.payload.dolibarrMax ?? null %} → {{ item.payload.dolibarrMax }}{% endif %}{% endblock %}
 {% block c_editor %}{{ item.payload.editorName is defined and item.payload.editorName ? item.payload.editorName|striptags : '—' }}{% endblock %}
 {% block c_stars %}{{ item.payload.stars is defined and item.payload.stars ? item.payload.stars : '—' }}{% endblock %}
 {% block c_activity %}{{ item.payload.pushed_at is defined and item.payload.pushed_at ? item.payload.pushed_at|date('Y-m-d') : '—' }}{% endblock %}

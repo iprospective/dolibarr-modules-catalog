@@ -20,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * administrators applied again), its quality score and rating, then the score and the activity of
  * the editors and of the contributors (RM3941).
  */
-#[AsCommand(name: 'app:quality:compute', description: 'Recalcule cycle de vie et score des modules, note et activité des éditeurs et intervenants.')]
+#[AsCommand(name: 'app:quality:compute', description: 'Recalcule cycle de vie et score des modules, note et activité des éditeurs et contributeurs.')]
 final class QualityComputeCommand extends Command
 {
     public function __construct(
@@ -69,8 +69,8 @@ final class QualityComputeCommand extends Command
         foreach (Activity::ACTOR as $k => [$label]) {
             $rows[] = [$label, $actors['editors'][$k] ?? 0, $actors['people'][$k] ?? 0];
         }
-        $io->table(['Activité', 'Éditeurs', 'Intervenants'], $rows);
-        $io->success(sprintf('%d module(s) notés (Dolibarr actuel : %d), éditeurs et intervenants notés.', \count($ids), $this->scorer->currentMajor()));
+        $io->table(['Activité', 'Éditeurs', 'Contributeurs'], $rows);
+        $io->success(sprintf('%d module(s) notés (Dolibarr actuel : %d), éditeurs et contributeurs notés.', \count($ids), $this->scorer->currentMajor()));
 
         return Command::SUCCESS;
     }

@@ -36,7 +36,7 @@
 {% endif %}
 </section>
 
-{% include 'quality/_actor.html.twig' with {actor: person, action: path('admin_person_activity', {id: person.id}), what: 'intervenant'} %}
+{% include 'quality/_actor.html.twig' with {actor: person, action: path('admin_person_activity', {id: person.id}), what: 'contributeur'} %}
 
 <h2>Modules sur lesquels il ou elle a commité ({{ lists.contributions.pager.total }})</h2>
 {% include '_list.html.twig' with lists.contributions|merge({id: 'person-contributions', cells: 'person/cells/contributions.html.twig', label: 'module(s)', empty: 'Aucun commit connu sur un dépôt de module'}) %}

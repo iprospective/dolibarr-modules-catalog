@@ -1,0 +1,6 @@
+{# RM3982 : versions de Dolibarr prises en charge (minimum déclaré → plus récente, déclarée ou déduite). #}
+{%- if m.dolibarrMax -%}
+<span title="{{ m.dolibarrMin ? 'minimum déclaré : ' ~ m.dolibarrMin ~ ' ; ' : '' }}plus récente : {{ m.dolibarrMax }} ({{ m.dolibarrMaxSource ?? 'déclarée' }})">{{ m.dolibarrMin and m.dolibarrMin < m.dolibarrMax ? m.dolibarrMin ~ ' → ' : '' }}{{ m.dolibarrMax }}</span>{% if long|default(false) and m.dolibarrMaxSource and m.dolibarrMaxSource != 'déclaré' %} <span class="muted small">({{ m.dolibarrMaxSource }})</span>{% endif %}
+{%- elseif m.dolibarrMin -%}
+<span title="minimum déclaré, aucune version plus récente connue">≥ {{ m.dolibarrMin }}</span>
+{%- else -%}—{%- endif -%}

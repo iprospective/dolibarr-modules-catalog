@@ -39,7 +39,7 @@ final class RowCodec
      * administrators): never in a batch — app:quality:compute recomputes them in prod after an apply.
      */
     public const PROD_COMPUTED = [
-        'module' => ['rating_avg', 'rating_count', 'quality_score', 'lifecycle', 'lifecycle_reason', 'lifecycle_decided', 'replaced_by_id'],
+        'module' => ['rating_avg', 'rating_count', 'quality_score', 'lifecycle', 'lifecycle_reason', 'lifecycle_decided', 'replaced_by_id', 'dolibarr_min', 'dolibarr_max', 'dolibarr_max_source'],
         'editor' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided'],
         'person' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided', 'core_score', 'core_detail', 'owner_id'],
     ];

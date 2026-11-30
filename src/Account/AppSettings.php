@@ -34,14 +34,14 @@ final class AppSettings
         'weight_editeur' => ['Éditeur', 'int', 10, 'Avis sur l\'éditeur, partenaire privilégié.', [0, 100]],
         'weight_transparence' => ['Transparence', 'int', 5, 'Licence libre, code public.', [0, 100]],
         'compat_points_per_version' => ['Compatibilité : points perdus par version de retard', 'float', 4.0, 'Sur 20 : un module maintenu pour la dernière version stable a tout ; pour 2 versions de moins, 20 − 2 × 4 = 12.', [0, 20]],
-        // Qualité : note des éditeurs et intervenants
+        // Qualité : note des éditeurs et contributeurs
         'rank_decay' => ['Décroissance par rang', 'float', 0.25, 'Le n-ième meilleur module pèse 1 / (1 + décroissance × n) : plus elle est forte, plus les meilleurs modules font la note.', [0, 5]],
         'obsolete_weight' => ['Poids d\'un module obsolète', 'float', 0.5, 'Abandonné, remplacé, intégré au cœur ou retiré : jugé sans entretien ni compatibilité, avec ce poids relatif.', [0, 1]],
         'volume_max' => ['Points pour le nombre de modules (max.)', 'int', 15, 'Sur 100 : à qualité égale, l\'éditeur de 10 modules passe devant celui d\'un seul. 0 : le nombre ne compte pas.', [0, 50]],
         'volume_full' => ['Modules pour avoir tous ces points', 'int', 30, 'Progression logarithmique jusqu\'à ce nombre.', [2, 1000]],
         'editor_reviews_share' => ['Part des avis sur l\'éditeur (%)', 'int', 30, 'Quand l\'éditeur a reçu des avis, leur part dans sa note.', [0, 100]],
         'prior_weight' => ['Prudence (a priori)', 'float', 2.0, 'Poids d\'un a priori neutre (50) : un acteur avec peu de modules reste près de 50.', [0, 50]],
-        'core_share_min' => ['Part du cœur dans la note d\'un intervenant : min. (%)', 'int', 33, 'Contributions au cœur de Dolibarr (PR, tickets) : leur part dans la note pour un petit contributeur. Elles ne font jamais baisser la note d\'un auteur de modules.', [0, 100]],
+        'core_share_min' => ['Part du cœur dans la note d\'un contributeur : min. (%)', 'int', 33, 'Contributions au cœur de Dolibarr (PR, tickets) : leur part dans la note pour un petit contributeur. Elles ne font jamais baisser la note d\'un auteur de modules.', [0, 100]],
         'core_share_max' => ['Part du cœur : max. (%)', 'int', 50, 'Leur part pour un grand contributeur du cœur (progression logarithmique jusqu\'au seuil ci-dessous).', [0, 100]],
         'core_never_lowers' => ['Le cœur ne fait jamais baisser la note', 'bool', true, 'Pour un auteur de modules : la part du cœur ne s\'applique que si elle fait monter sa note (contribuer au cœur n\'est jamais pénalisant).'],
         'core_weight_merged' => ['Cœur : poids des PR fusionnées', 'int', 55, 'Dans l\'élément « contributions au cœur » (sur 100 avec les trois suivants, ramenés à 100).', [0, 100]],
@@ -52,8 +52,8 @@ final class AppSettings
         // Cycle de vie et activité
         'module_active_months' => ['Module actif : activité de moins de (mois)', 'int', 12, 'Au-delà, « stable » s\'il reste compatible, sinon « en sommeil ».', [1, 120]],
         'module_abandoned_months' => ['Module abandonné : sans activité depuis (mois)', 'int', 36, 'Sauf s\'il reste compatible avec la version actuelle de Dolibarr (stable).', [2, 240]],
-        'actor_active_months' => ['Éditeur ou intervenant actif : moins de (mois)', 'int', 12, 'Au-delà : « ralentit ».', [1, 120]],
-        'actor_stopped_months' => ['Éditeur ou intervenant arrêté : sans activité depuis (mois)', 'int', 36, '', [2, 240]],
+        'actor_active_months' => ['Éditeur ou contributeur actif : moins de (mois)', 'int', 12, 'Au-delà : « ralentit ».', [1, 120]],
+        'actor_stopped_months' => ['Éditeur ou contributeur arrêté : sans activité depuis (mois)', 'int', 36, '', [2, 240]],
         // Affichage
         'per_page_default' => ['Lignes par page (par défaut)', 'choice', 50, 'Chaque visiteur peut en choisir un autre sous chaque liste.', [10, 25, 50, 100, 200, 500, 1000]],
         'sources_visible' => ['Sources affichées avant défilement', 'int', 6, 'Au-delà, la liste des sources d\'un module défile.', [1, 100]],
@@ -75,11 +75,11 @@ final class AppSettings
         ], null],
         'qualite' => ['Qualité', [
             'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'compat_points_per_version'],
-            'Note des éditeurs et intervenants' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
+            'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [
             'Modules' => ['module_active_months', 'module_abandoned_months'],
-            'Éditeurs et intervenants' => ['actor_active_months', 'actor_stopped_months'],
+            'Éditeurs et contributeurs' => ['actor_active_months', 'actor_stopped_months'],
         ], 'Appliqué au prochain calcul (app:quality:compute). Les statuts décidés par un administrateur ne changent pas.'],
         'affichage' => ['Affichage', [
             'Listes' => ['per_page_default', 'sources_visible'],

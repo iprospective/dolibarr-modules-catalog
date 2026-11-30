@@ -5,6 +5,8 @@
 {% macro flink(f) %}<a href="{{ path('feature_show', {ref: f.ref}) }}">{{ f.labelFr }}</a>{% endmacro %}
 
 
+{% block page_tools %}<a href="{{ path('module_index', {'feat': [feature.representative.ref]}) }}">Chercher les modules avec cette fonctionnalité et d'autres</a>{% endblock %}
+
 {% block breadcrumb_middle %}{% if feature.domain %}
     {%- set root = feature.domain|split('/')|first -%}
     <span class="sep"> › </span><a href="{{ path('feature_index', {f: {domain: root}}) }}">{{ domain_label(root, false) }}</a>

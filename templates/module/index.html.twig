@@ -16,6 +16,21 @@
         <option value="all" {{ scope == 'all' ? 'selected' }}>Tous</option>
     </select>
     <button type="submit">Chercher</button>
+    {# features searched (RM3994): each one stands for its class (the equivalent formulations count too) #}
+    <div class="feature-picker" data-feature-picker data-suggest="{{ path('feature_suggest') }}">
+        {% set query = app.request.query.all %}
+        {% for c in classes %}
+            {% set others = classes|filter(o => o.feature.ref != c.feature.ref)|map(o => o.feature.ref) %}
+            <span class="tag feature-chip"><a href="{{ path('feature_show', {ref: c.feature.ref}) }}">{{ c.feature.labelFr }}</a>{% if c.members %} <small title="Les modules qui décrivent cette fonctionnalité autrement sont comptés aussi">+ {{ c.members }} formulation{{ c.members > 1 ? 's' }} équivalente{{ c.members > 1 ? 's' }}</small>{% endif %}<input type="hidden" name="feat[]" value="{{ c.feature.ref }}"> <a href="{{ path('module_index', query|filter((v, k) => k not in ['feat', 'page'])|merge(others is empty ? {} : {feat: others})) }}" aria-label="retirer {{ c.feature.labelFr }}">×</a></span>
+        {% endfor %}
+        {% if classes|length > 1 %}
+            <select name="match" aria-label="Combinaison des fonctionnalités" onchange="this.form.submit()">
+                <option value="all" {{ not any ? 'selected' }}>toutes ces fonctionnalités</option>
+                <option value="any" {{ any ? 'selected' }}>au moins une</option>
+            </select>
+        {% endif %}
+        <input type="search" name="feat_q" placeholder="{{ classes ? 'Et une autre fonctionnalité…' : 'Fonctionnalité : facturation, signature, API…' }}" aria-label="Ajouter une fonctionnalité" autocomplete="off">
+    </div>
 </form>
 {% include '_list.html.twig' with {id: 'modules', columns: columns, cells: 'module/_cells.html.twig', state: state, pager: pager, label: 'module(s)', empty: 'Aucun module'} %}
 {% endblock %}

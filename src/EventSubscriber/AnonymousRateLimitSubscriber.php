@@ -22,7 +22,7 @@ use Twig\Environment;
  */
 final class AnonymousRateLimitSubscriber implements EventSubscriberInterface
 {
-    private const FREE = ['media', 'home_bear_words', 'app_login', 'app_logout', 'register', 'register_sent', 'register_confirm', 'password_forgotten', 'password_new'];
+    private const FREE = ['media', 'home_bear_words', 'feature_suggest', 'app_login', 'app_logout', 'register', 'register_sent', 'register_confirm', 'password_forgotten', 'password_new'];
 
     public function __construct(
         #[Autowire(service: 'limiter.anonymous_pages')] private readonly RateLimiterFactoryInterface $limiter,

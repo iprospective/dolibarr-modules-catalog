@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Comptes GitHub d'un éditeur : en plus des comptes à son nom, un compte personnel lui est rattaché quand il publie au moins 3 de ses modules et que ceux-ci font au moins 80 % des modules qu'il publie (forks à part). Un éditeur peut ainsi afficher plusieurs comptes GitHub ; un compte qui publie pour plusieurs éditeurs n'est rattaché à aucun.
+
 ### Ajouté
 - Recherche de modules par fonctionnalités : on en choisit plusieurs dans la liste des modules (suggestions au fil de la frappe, sans tenir compte des accents) et on garde les modules qui les implémentent toutes, ou au moins une. Chaque fonctionnalité vaut pour sa classe d'équivalence : les modules qui la décrivent avec d'autres mots sont trouvés aussi. Depuis la fiche d'une fonctionnalité, un lien lance cette recherche.
 

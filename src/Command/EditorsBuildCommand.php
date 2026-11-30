@@ -81,9 +81,24 @@ final class EditorsBuildCommand extends Command
             $groups[$root] = [...($groups[$root] ?? []), ...$list];
         }
 
+        // the modules each GitHub account publishes (not its forks), by group: an account that publishes
+        // mostly the modules of one editor is that editor's, whatever its name (a personal account)
+        $published = [];
+        // every module an account publishes counts in its total, those without an editor too
+        $totals = $this->em->getConnection()->fetchAllKeyValue("SELECT LOWER(payload->>'owner'), COUNT(DISTINCT module_id) FROM module_source WHERE type = 'github' AND payload->>'owner' IS NOT NULL AND COALESCE(payload->>'fork', '') NOT IN ('1', 'true') GROUP BY 1");
+        foreach ($groups as $root => $members) {
+            foreach ($members as $module) {
+                foreach ($module->getSources() as $source) {
+                    if (SourceType::Github === $source->getType() && !$source->isFork() && is_string($owner = $source->getPayload()['owner'] ?? null)) {
+                        $published[strtolower($owner)][$root][$module->getModuleKey()] = true;
+                    }
+                }
+            }
+        }
+
         $created = 0;
         $usedSlugs = [];
-        foreach ($groups as $members) {
+        foreach ($groups as $root => $members) {
             $names = array_count_values(array_filter(array_map(static fn (Module $m) => null !== EditorNames::key($m->getEditorName()) ? EditorNames::clean($m->getEditorName()) : null, $members)));
             arsort($names);
             $hosts = array_count_values(array_filter(array_map(static fn (Module $m) => EditorNames::host($m->getEditorUrl()), $members)));
@@ -120,7 +135,10 @@ final class EditorsBuildCommand extends Command
             }
             // only accounts that ARE the editor (same name or same web host), not third parties hosting a copy
             $editorKeys = array_filter([EditorNames::key($name), ...array_map(EditorNames::key(...), array_keys($names)), null !== $mainHost ? EditorNames::key(strtok($mainHost, '.')) : null]);
-            $own = array_filter(array_unique($owners), static function (string $owner) use ($editorKeys) {
+            $own = array_filter(array_unique($owners), static function (string $owner) use ($editorKeys, $published, $totals, $root) {
+                if (self::publishesMostly(\count($published[strtolower($owner)][$root] ?? []), (int) ($totals[strtolower($owner)] ?? 0))) {
+                    return true;
+                }
                 $key = EditorNames::key($owner);
                 foreach ($editorKeys as $k) {
                     if (null !== $key && strlen($key) >= 3 && (str_contains($k, $key) || str_contains($key, $k))) {
@@ -163,5 +181,15 @@ final class EditorsBuildCommand extends Command
         }
 
         return null;
+    }
+
+    /**
+     * An account publishes this editor's modules (RM3995) when it publishes at least 3 of them and they
+     * are at least 80 % of all the modules it publishes (forks aside): a personal account under another
+     * name, not a third party hosting a copy, nor an account publishing the modules of several editors.
+     */
+    public static function publishesMostly(int $mine, int $all): bool
+    {
+        return $mine >= 3 && $mine >= 0.8 * max($all, $mine);
     }
 }

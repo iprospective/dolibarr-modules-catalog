@@ -19,6 +19,12 @@
 .dolibear-roam.tap .arm-r { animation:bear-tap .3s ease-in-out infinite alternate; }
 .dolibear-roam.magic .arm-r { transform:rotate(-115deg); }
 .dolibear-roam.magic .star { animation:bear-twinkle .25s linear infinite alternate; }
+.dolibear-roam.wand svg { transform-origin:50% 100%; transform:scale(1.25); }
+.dolibear-roam.wand.left svg { transform:scale(-1.25, 1.25); }
+.dolibear-roam.wand .arm-r { transform:rotate(var(--wand, -115deg)); transition:none; }   /* la baguette guide le mot */
+.dolibear-roam.wand .arm-l { transform:rotate(var(--other, 30deg)); transition:transform .3s; }
+.dolibear-roam.wand .torso { transform-origin:60px 135px; transform:rotate(var(--lean, 0deg)); transition:transform .3s; }
+.dolibear-roam.wand .star { animation:bear-twinkle .3s linear infinite alternate; filter:drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 6px #fff3b0); }
 .dolibear-roam .star { transform-box:fill-box; transform-origin:center; }
 @keyframes bear-bob { to { transform:translateY(-3px); } }
 @keyframes bear-step { from { transform:translateY(0); } to { transform:translateY(-5px); } }
@@ -27,7 +33,7 @@
 @keyframes bear-swing { from { transform:rotate(-7deg); } to { transform:rotate(7deg); } }
 @keyframes bear-tap { from { transform:rotate(0); } to { transform:rotate(-55deg); } }
 @keyframes bear-twinkle { from { transform:scale(1) rotate(0); } to { transform:scale(1.5) rotate(40deg); } }
-a.bear-word { position:fixed; left:0; top:0; z-index:39; white-space:nowrap; font-weight:700; font-size:1.05rem; color:#25588f; background:#fffbe8; border:2px solid #f2c94c; border-radius:999px; padding:.15rem .7rem; text-decoration:none; box-shadow:0 4px 14px rgba(37,88,143,.25); }
+a.bear-word { position:fixed; left:0; top:0; z-index:39; will-change:transform, opacity; transform-origin:center; white-space:nowrap; font-weight:700; font-size:1.05rem; color:#25588f; background:#fffbe8; border:2px solid #f2c94c; border-radius:999px; padding:.15rem .7rem; text-decoration:none; box-shadow:0 4px 14px rgba(37,88,143,.25); }
 a.bear-word:hover { background:#25588f; color:#fff; }
 a.bear-word small { font-weight:400; color:#8a6d1a; margin-right:.35rem; }
 a.bear-word:hover small { color:#ffe9a8; }

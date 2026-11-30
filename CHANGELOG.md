@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Dolibear : il lève sa baguette en tournoyant, le nom sort de l'étoile et flotte lentement en suivant ses gestes (un fil d'étincelles le relie à la baguette), puis il arme, fouette et l'envoie — en ligne droite, en tourbillon autour de lui avant de le lâcher, ou contre le bord de l'écran, où il glisse en crachant des étincelles. Il penche vers sa baguette et grandit un peu pendant le sort.
+
 ### Ajouté
 - **RM3990** — Menu **Aide** (grisé, en fin de menu) : comment l'outil est fait — vue d'ensemble (fonctionnalités, circuit des données, pile), base de données lue telle qu'elle est (tables, colonnes, liens, ce qui passe en production par lots et ce qui y vit), carte du code (dossiers, pages, commandes, modules JavaScript et styles), et les documents du dépôt : README, changelog, roadmap (nouvelle : `docs/ROADMAP.md`), données, comptes. Le Dashboard reste en gras dans le menu.
 

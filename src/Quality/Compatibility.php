@@ -47,14 +47,21 @@ final class Compatibility
      *
      * @return array{major: int, source: string}|null
      */
+    /** What announces a work in progress, not a compatibility. */
+    private const NOT_YET = '/\b(?:en\s+cours|à\s+venir|a\s+venir|prévue?s?|planned|upcoming|in\s+progress|work\s+in\s+progress|wip|todo|à\s+faire|bientôt|soon|not\s+yet|pas\s+encore|roadmap)\b/iu';
+
     public static function fromText(?string $text, string $what, int $current): ?array
     {
         if (null === $text || '' === $text) {
             return null;
         }
         $best = null;
-        if (preg_match_all('/\b(?:dolibarr|doli|branche|branch)\b([^\n]{0,50})/iu', $text, $all)) {
-            foreach ($all[1] as $after) {
+        if (preg_match_all('/([^\n]{0,80})\b(?:dolibarr|doli|branche|branch)\b([^\n]{0,50})/iu', $text, $all)) {
+            foreach ($all[2] as $i => $after) {
+                // a work not finished is not a compatibility (« mise en compatibilité v19 → v22 en cours »)
+                if (preg_match(self::NOT_YET, $all[1][$i].' '.$after)) {
+                    continue;
+                }
                 $after = preg_split('/\b(?:php|mysql|mariadb|postgres\w*|module|version\s+du\s+module)\b/i', $after)[0];
                 if (!preg_match_all('/(?<![\d.])(?:v)?(\d{1,2})(?:\.(?:\d+|x)){0,2}(?![\d%])/i', $after, $nums)) {
                     continue;

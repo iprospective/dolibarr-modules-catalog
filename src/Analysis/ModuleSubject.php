@@ -46,6 +46,28 @@ final class ModuleSubject
      */
     public function phpFiles(?string $relPattern = null): iterable
     {
+        foreach ($this->codeFiles($relPattern) as $f) {
+            if (str_ends_with(strtolower($f['path']), '.php')) {
+                yield $f;
+            }
+        }
+    }
+
+    /**
+     * The SQL files of the module folders (sql/*.sql, RM4008).
+     *
+     * @return iterable<array{url: string, path: string, rel: string}>
+     */
+    public function sqlFiles(): iterable
+    {
+        foreach ($this->codeFiles('#^sql/[^/]+\.sql$#i') as $f) {
+            yield $f;
+        }
+    }
+
+    /** @return iterable<array{url: string, path: string, rel: string}> */
+    private function codeFiles(?string $relPattern): iterable
+    {
         foreach ($this->repositories as $url => $repo) {
             $roots = array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', $repo['roots'] ?: ['']);
             foreach ($repo['files'] as $path) {

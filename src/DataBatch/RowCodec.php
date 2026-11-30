@@ -37,6 +37,7 @@ final class RowCodec
         'module_trigger' => ['module_id', 'trigger_id'],
         'dolibarr_hook_context' => ['name'],
         'module_hook_context' => ['module_hook_id', 'context_id'],
+        'module_impact' => ['module_id', 'kind', 'name'],
         'feature_hook' => ['feature_id', 'hook_id'],
         'feature_trigger' => ['feature_id', 'trigger_id'],
         'devcamp' => ['slug'],

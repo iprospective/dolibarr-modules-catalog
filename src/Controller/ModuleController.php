@@ -99,7 +99,7 @@ final class ModuleController extends AbstractController
     }
 
     #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
-    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering, Request $request): Response
+    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering, Request $request, \App\Analysis\ModuleImpacts $impacts): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();
         $known = $this->modules->indexByKeys(array_map(static fn ($d) => $d->getTargetKey(), $module->getDependencies()->toArray()));
@@ -214,6 +214,8 @@ final class ModuleController extends AbstractController
             'module' => $module,
             'hooks' => $hooks,
             'triggers' => $triggers,
+            'impact' => $impacts->of($module, $hooks, $triggers),
+            'impact_kinds' => \App\Entity\ModuleImpact::KINDS,
             'code_rules' => \App\Analysis\CodeRules::RULES,
             'lists' => $lists,
             'quality' => $this->scorer->score($module),

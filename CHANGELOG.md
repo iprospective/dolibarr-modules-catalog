@@ -4,6 +4,12 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.
+
+### Corrigé
+- Un auteur de commits dont le nom git est une adresse e-mail ne garde que ce qui précède l'@.
+
 ## 2026-11-30 — version dc6bf3539e99 (surface d'impact des modules, DevCamps, notes de la communauté, cycle de vie selon la compatibilité)
 
 ### Ajouté

@@ -129,7 +129,7 @@ final class SearchAndPeopleTest extends DatabaseTestCase
         self::assertSelectorTextContains('body', 'Ann Dev'); // contributors of the editor
     }
 
-    public function testGitHistoryReaderKeepsPublicIdentitiesOnly(): void
+    public function testGitHistoryReaderIdentitiesAndAddresses(): void
     {
         $dir = sys_get_temp_dir().'/hist-'.bin2hex(random_bytes(4));
         $fs = new Filesystem();
@@ -154,7 +154,9 @@ final class SearchAndPeopleTest extends DatabaseTestCase
             self::assertSame(['Bob', 'Jane'], $names, 'bots ignored, Carol did not touch modA');
             self::assertSame(['janedev', 2, '2024-01-02', '2024-03-04'], [$byName['Jane']['login'], $byName['Jane']['commits'], $byName['Jane']['first'], $byName['Jane']['last']]);
             self::assertNull($byName['Bob']['login']);
-            self::assertStringNotContainsString('private.example', json_encode($authors), 'no e-mail address is returned');
+            // the addresses that signed (RM4009), month by month; a noreply address only gives the login
+            self::assertSame(['bob@private.example' => ['commits' => 1, 'first' => '2024-02-01', 'last' => '2024-02-01', 'months' => ['2024-02' => 1]]], $byName['Bob']['emails']);
+            self::assertSame([], $byName['Jane']['emails']);
             self::assertCount(3, $authors['']);
         } finally {
             $fs->remove($dir);

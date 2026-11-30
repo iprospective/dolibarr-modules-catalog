@@ -14,12 +14,16 @@ Où en est l'outil et ce qui vient. Ce qui est livré est détaillé dans le [`C
 
 ## En cours
 
+- **Surface d'impact des modules** : ce que chaque module touche dans Dolibarr (objets, menus, onglets, constantes, extrafields, droits, tables, templates…), élément par élément ; règles de qualité qui en découlent.
+- **Contribution des éditeurs en commits** : sur leurs modules, les modules des autres et le cœur, chaque commit rattaché à la société pour laquelle il a été fait (domaine de l'adresse qui le signe, sinon période d'appartenance) ; prise en compte dans les notes.
 - **Personnes et comptes** : revendication d'un compte par un code publié, fusion d'un ancien compte resté sans réponse, propositions de rapprochement à l'administrateur.
 
 ## V2 — participation
 
 - Vue « écarts » : les fonctionnalités importantes non ou mal couvertes.
 - Besoins (votes) et propositions déposés par les contributeurs inscrits ; fiche d'une proposition avec l'existant concurrent et l'écart couvert.
+- **Comptes** : création d'un compte par GitHub, GitLab, Google, OpenID Connect ou un SSO d'entreprise, en plus de l'inscription par e-mail.
+- **Abonnements et notifications** pour les membres inscrits : nouveau module sur un thème, module qui implémente une fonctionnalité, nouveaux modules d'un éditeur, nouvelle PR ou nouveau ticket du cœur sur une fonctionnalité, évolution d'une PR ou d'un ticket suivi ; « j'aime » sur un éditeur ou un module. Notifications dans l'outil et par e-mail, au choix.
 - Partenaire Dolibarr superviseur de chaque module (ou « orphelin »), qui instruit les propositions de mise à jour.
 - **Analyse du code** : la note des bonnes pratiques prise en compte dans le score ; d'autres étapes (fiches des boutiques, descripteurs, tests).
 

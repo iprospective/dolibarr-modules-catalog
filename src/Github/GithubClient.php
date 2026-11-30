@@ -120,6 +120,23 @@ class GithubClient
         return $logins;
     }
 
+    /**
+     * The GitHub account an address is tied to (RM4009): GitHub shows the commits it signed under that
+     * account. Read on one commit signed by the address, anywhere on GitHub; null: tied to no account.
+     */
+    public function emailAccount(string $email): ?string
+    {
+        $data = $this->get('/search/commits', ['q' => sprintf('author-email:%s', $email), 'per_page' => 5]);
+        foreach ($data['items'] ?? [] as $item) {
+            $login = $item['author']['login'] ?? null;
+            if (null !== $login && 0 === strcasecmp(trim((string) ($item['commit']['author']['email'] ?? '')), $email) && !preg_match('/\[bot\]/', $login)) {
+                return mb_strtolower($login);
+            }
+        }
+
+        return null;
+    }
+
     public function hasToken(): bool
     {
         return null !== $this->token && '' !== $this->token;

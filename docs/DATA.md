@@ -63,7 +63,8 @@ bin/console app:catalog:dedupe
 bin/console app:editors:build
 bin/console app:collect:devcamps                                  # DevCamps (wiki) : éditeurs et contributeurs présents
 bin/console app:editors:github-members                            # membres publics des organisations GitHub des éditeurs
-bin/console app:collect:contributors                              # historique git des dépôts + auteurs du cœur
+bin/console app:collect:contributors --core-history               # historique git des dépôts et du cœur, adresses des commits par mois
+bin/console app:contributors:email-accounts                       # compte GitHub de chaque adresse (recherche de commits GitHub)
 bin/console app:analyse:modules                                   # hooks, triggers, surface d'impact, bonnes pratiques du code (après app:collect:docs)
 
 # étapes à agents : export → consigne docs/agents/NN-*.md → import

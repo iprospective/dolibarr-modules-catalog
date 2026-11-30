@@ -8,9 +8,11 @@ use Symfony\Component\Process\Process;
 /**
  * Reads WHO committed in a repository (optionally under one path), from the
  * git history only — no file content is downloaded (partial bare clone).
- * Returns public identities: the author name, and the GitHub login when the
- * commit e-mail is GitHub's "noreply" address. E-mail addresses are used
- * for that recognition and never returned.
+ * Returns public identities: the author name, the GitHub login when the
+ * commit e-mail is GitHub's "noreply" address, and the other addresses that
+ * signed the commits with their activity month by month (RM4009: public in
+ * the history, kept to tie each commit to the editor it was made for; shown
+ * masked only).
  */
 class GitHistoryReader
 {
@@ -23,7 +25,7 @@ class GitHistoryReader
     /**
      * @param list<string> $paths sub-directories to restrict to (one entry per module); [''] = whole repository
      *
-     * @return array<string, list<array{login: ?string, name: string, commits: int, first: string, last: string}>> path => authors
+     * @return array<string, list<array{login: ?string, name: string, commits: int, first: string, last: string, emails: array<string, array{commits: int, first: string, last: string, months: array<string, int>}>}>> path => authors
      */
     public function authors(string $repository, array $paths = ['']): array
     {
@@ -44,18 +46,41 @@ class GitHistoryReader
                     continue;
                 }
                 [$name, $email, $date] = $parts;
-                $login = preg_match(self::NOREPLY, trim($email), $m) ? mb_strtolower($m[1]) : null;
-                $key = $login ?? 'n:'.mb_strtolower(trim($name));
-                $entry = $byKey[$key] ?? ['login' => $login, 'name' => trim($name), 'commits' => 0, 'first' => $date, 'last' => $date];
+                $email = mb_strtolower(trim($email));
+                $login = preg_match(self::NOREPLY, $email, $m) ? mb_strtolower($m[1]) : null;
+                $name = self::cleanName($name);
+                $key = $login ?? 'n:'.mb_strtolower($name);
+                $entry = $byKey[$key] ?? ['login' => $login, 'name' => $name, 'commits' => 0, 'first' => $date, 'last' => $date, 'emails' => []];
                 ++$entry['commits'];
                 $entry['first'] = min($entry['first'], $date);
                 $entry['last'] = max($entry['last'], $date);
+                // the addresses that signed its commits, month by month (RM4009): which editor each commit is for
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) && null === $login) {
+                    $e = $entry['emails'][$email] ?? ['commits' => 0, 'first' => $date, 'last' => $date, 'months' => []];
+                    ++$e['commits'];
+                    $e['first'] = min($e['first'], $date);
+                    $e['last'] = max($e['last'], $date);
+                    $month = substr($date, 0, 7);
+                    $e['months'][$month] = ($e['months'][$month] ?? 0) + 1;
+                    $entry['emails'][$email] = $e;
+                }
                 $byKey[$key] = $entry;
             }
             $out[$path] = array_values($byKey);
         }
 
         return $out;
+    }
+
+    /** An author name that is an e-mail address (« jdupont@example.org »): what comes before the @. */
+    public static function cleanName(string $name): string
+    {
+        $name = trim($name);
+        if (preg_match('/^\s*([^@\s<>]+)@[^@\s<>]+\.[a-z]{2,}\s*$/i', $name, $m)) {
+            return $m[1];
+        }
+
+        return trim((string) preg_replace('/\s*<?[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}>?/i', '', $name)) ?: $name;
     }
 
     public function cleanup(): void

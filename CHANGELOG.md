@@ -5,7 +5,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Modifié
-- Documentation (README, changelog, `docs/`) : plus de références internes (numéros de tickets) ni de modules cités nommément.
+- Documentation (README, changelog, `docs/`) : plus de références internes (numéros de tickets, chemins de la machine de développement) ni de modules cités nommément ; le dossier des données est noté `<DATA_DIR>`.
 
 ### Modifié
 - Dolibear : il lève sa baguette en tournoyant, le nom sort de l'étoile et flotte lentement en suivant ses gestes (un fil d'étincelles le relie à la baguette), puis il arme, fouette et l'envoie — en ligne droite, en tourbillon autour de lui avant de le lâcher, ou contre le bord de l'écran, où il glisse en crachant des étincelles. Il penche vers sa baguette et grandit un peu pendant le sort.

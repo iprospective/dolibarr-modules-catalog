@@ -13,13 +13,12 @@
     {% if contexts %}<dt>Contextes testés</dt><dd>{% for c, n in contexts|slice(0, 30, true) %}<span class="tag" title="{{ n }} module(s)">{{ c }} · {{ n }}</span>{% endfor %}</dd>{% endif %}
 </dl>
 
-<h2>Classes de fonctionnalités liées</h2>
+<h2>Fonctionnalités qu'il sert</h2>
 {% if classes %}
-<p class="muted">Les modules qui ont ces fonctionnalités l'utilisent bien plus que les autres (au moins 3 modules, 30 % d'entre eux, 3 fois plus que l'ensemble). C'est un indice, pas la preuve qu'un module a la fonctionnalité.</p>
-<table><thead><tr><th>Classe</th><th class="num">Modules qui ont les deux</th><th class="num">Fois plus que l'ensemble</th></tr></thead><tbody>
-{% for c in classes %}<tr><td><a href="{{ path('feature_show', {ref: c.ref}) }}">{{ c.label }}</a>{% if c.origin == 'human' %} <span class="tag">validé</span>{% endif %}</td><td class="num">{{ c.modules }}</td><td class="num">{{ c.lift ? c.lift|number_format(1, ',', ' ') : '—' }}</td></tr>{% endfor %}
+<table><thead><tr><th>Classe de fonctionnalités</th><th>Pourquoi</th></tr></thead><tbody>
+{% for c in classes %}<tr><td><a href="{{ path('feature_show', {ref: c.ref}) }}">{{ c.label }}</a>{% if c.origin == 'human' %} <span class="tag">validé</span>{% endif %}</td><td>{{ c.note ?? '—' }}</td></tr>{% endfor %}
 </tbody></table>
-{% else %}<p class="muted">Aucune classe ne s'en distingue nettement.</p>{% endif %}
+{% else %}<p class="muted">Pas encore relié : les liens viendront de l'analyse du rôle de chaque {{ kind }} et de chaque fonctionnalité.</p>{% endif %}
 
 <h2>Modules qui {{ kind == 'hook' ? "l'implémentent" : 'y réagissent' }}</h2>
 {% include '_list.html.twig' with list|merge({id: kind ~ '-modules', cells: 'hook/cells/modules.html.twig', label: 'module(s)', empty: 'Aucun module'}) %}

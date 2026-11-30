@@ -89,10 +89,10 @@ final class HookTriggerController extends AbstractController
         return $this->render('hook/show.html.twig', ['kind' => $kind, 'item' => $item, 'list' => $list, 'classes' => $classes, 'contexts' => $contexts]);
     }
 
-    /** @return list<array{ref: string, label: string, modules: int, lift: ?float, origin: string}> */
+    /** @return list<array{ref: string, label: string, note: ?string, origin: string}> */
     private function classes(string $table, string $column, int $id): array
     {
-        return $this->db->fetchAllAssociative("SELECT f.ref, f.label_fr AS label, x.modules, x.lift, x.origin FROM $table x JOIN feature f ON f.id = x.feature_id WHERE x.$column = ? ORDER BY x.lift DESC NULLS LAST, x.modules DESC", [$id]);
+        return $this->db->fetchAllAssociative("SELECT f.ref, f.label_fr AS label, x.note, x.origin FROM $table x JOIN feature f ON f.id = x.feature_id WHERE x.$column = ? ORDER BY f.label_fr", [$id]);
     }
 
     private function list(Request $request, array $rows, string $key, string $keyLabel, \App\Catalog\DomainTaxonomy $taxonomy): array

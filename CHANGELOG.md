@@ -4,6 +4,13 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Hooks et triggers : ce ne sont plus des fonctionnalités. Ils ont leurs propres tables, reliées aux modules (un module implémente un hook, dans les contextes que son code teste, ou réagit à un trigger, avec le lien vers le fichier) et aux classes de fonctionnalités (les hooks et triggers que les modules d'une classe utilisent bien plus que les autres : un indice, pas une preuve). Pages « Hooks » et « Triggers » sous Fonctionnalités, filtre de la liste des modules par hook ou trigger.
+
+### Ajouté
+- Analyse du code des modules par un pipeline à étapes branchables (`app:analyse:modules`) : chaque étape lit le module et son code, chaque puits range ce qu'elles trouvent. Le magasin brut garde maintenant le code PHP des dossiers de modules (sans les bibliothèques embarquées), téléchargé en une fois.
+- Bonnes pratiques Dolibarr vérifiées dans le code (fiche module, « Ce que fait son code ») : paramètres lus par GETPOST, valeurs échappées dans le SQL, jeton anti-CSRF des formulaires, droits vérifiés dans les pages, hooks et triggers qui renvoient une valeur, traductions chargées, pas de code de mise au point ni d'exécution de commandes. Chaque défaut avec sa ligne ; une note sur 100 pondérée.
+
 ### Corrigé
 - Fonctionnalités en double : quand les fiches d'un même module (une par version de Dolibarr sur le Dolistore) sont fusionnées, les fonctionnalités que chacune décrivait avec les mêmes mots n'en font plus qu'une (avec tous leurs liens). `app:features:merge-duplicates` nettoie l'existant. Sur la fiche d'une classe, les formulations identiques de plusieurs modules tiennent sur une ligne, avec la liste de ces modules.
 

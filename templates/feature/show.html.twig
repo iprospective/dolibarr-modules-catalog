@@ -57,6 +57,18 @@
 <p class="muted">Un degré de ressemblance des textes, pas une équivalence : il propose des rapprochements, il n'en décide aucun.</p>
 {% include '_list.html.twig' with lists.similar|merge({id: 'feature-similar', cells: 'feature/cells/similar.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité proche'}) %}
 
+{% set ht = hooks_triggers %}
+{% if ht.used_hooks or ht.used_triggers %}
+<h2>Hooks et triggers utilisés par ses modules</h2>
+<p class="muted">Lus dans le code des modules qui ont cette fonctionnalité : la façon dont ils s'accrochent à Dolibarr. {% if ht.hooks or ht.triggers %}<span class="tag">nettement plus fréquent</span> : ses modules l'utilisent au moins 3 fois plus que l'ensemble des modules (un indice, pas une preuve).{% endif %}</p>
+<table><thead><tr><th>Point d'accroche</th><th class="num">Modules</th></tr></thead><tbody>
+{% set notable = (ht.hooks|map(r => r.name))|merge(ht.triggers|map(r => r.name)) %}
+{% for kind, rows in {hook: ht.used_hooks, trigger: ht.used_triggers} %}{% for r in rows %}
+<tr><td><span class="tag">{{ kind }}</span> <a href="{{ path(kind == 'hook' ? 'feature_hook_show' : 'feature_trigger_show', kind == 'hook' ? {method: r.name} : {code: r.name}) }}"><code>{{ r.name }}</code></a>{% if r.label and r.label|trim(' :') %} <span class="muted">{{ r.label|trim(' :') }}</span>{% endif %}{% if r.name in notable %} <span class="tag">nettement plus fréquent</span>{% endif %}</td><td class="num">{{ r.modules }}</td></tr>
+{% endfor %}{% endfor %}
+</tbody></table>
+{% endif %}
+
 <h2>Modules qui l'implémentent</h2>
 {% include '_list.html.twig' with lists.modules|merge({id: 'feature-modules', cells: 'feature/cells/coverages.html.twig', label: 'module(s)', empty: 'Aucun module connu ne l\'implémente'}) %}
 

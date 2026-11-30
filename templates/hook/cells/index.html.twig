@@ -1,0 +1,4 @@
+{% block c_method %}<a href="{{ path(kind == 'hook' ? 'feature_hook_show' : 'feature_trigger_show', kind == 'hook' ? {method: item.method} : {code: item.method}) }}"><code>{{ item.method }}</code></a>{% if item.label %}<br><span class="muted">{{ item.label }}</span>{% endif %}{% endblock %}
+{% block c_domain %}{{ item.domain ? domain_label(item.domain) : '—' }}{% endblock %}
+{% block c_modules %}<a href="{{ path('module_index', kind == 'hook' ? {hook: item.method} : {trigger: item.method}) }}">{{ item.modules }}</a>{% endblock %}
+{% block c_classes %}{{ item.classes ?: '—' }}{% endblock %}

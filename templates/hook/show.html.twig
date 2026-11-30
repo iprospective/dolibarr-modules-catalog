@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{# A hook or a trigger of Dolibarr (RM3985): the modules that use it, the classes of features that go with it. #}
+{% block title %}{{ item.name }} — {{ parent() }}{% endblock %}
+{% block page_tools %}{% include 'hook/_tools.html.twig' %}{% endblock %}
+{% block breadcrumb_middle %}<span class="sep"> › </span><a href="{{ path(kind == 'hook' ? 'feature_hook_index' : 'feature_trigger_index') }}">{{ kind == 'hook' ? 'Hooks' : 'Triggers' }}</a>{% endblock %}
+
+{% block body %}
+<h1><code>{{ item.name }}</code>{% if item.label %} — {{ item.label }}{% endif %}</h1>
+<dl class="facts">
+    <dt>Nature</dt><dd>{{ kind == 'hook' ? 'hook : méthode de class/actions_*.class.php, appelée par le cœur' : 'trigger : événement du cœur, traité dans core/triggers/' }}</dd>
+    <dt>Domaine</dt><dd>{{ item.domain ? domain_label(item.domain) : '—' }}</dd>
+    <dt>Modules</dt><dd><a href="{{ path('module_index', kind == 'hook' ? {hook: item.name} : {trigger: item.name}) }}">{{ list.pager.total }} dans la liste des modules</a></dd>
+    {% if contexts %}<dt>Contextes testés</dt><dd>{% for c, n in contexts|slice(0, 30, true) %}<span class="tag" title="{{ n }} module(s)">{{ c }} · {{ n }}</span>{% endfor %}</dd>{% endif %}
+</dl>
+
+<h2>Classes de fonctionnalités liées</h2>
+{% if classes %}
+<p class="muted">Les modules qui ont ces fonctionnalités l'utilisent bien plus que les autres (au moins 3 modules, 30 % d'entre eux, 3 fois plus que l'ensemble). C'est un indice, pas la preuve qu'un module a la fonctionnalité.</p>
+<table><thead><tr><th>Classe</th><th class="num">Modules qui ont les deux</th><th class="num">Fois plus que l'ensemble</th></tr></thead><tbody>
+{% for c in classes %}<tr><td><a href="{{ path('feature_show', {ref: c.ref}) }}">{{ c.label }}</a>{% if c.origin == 'human' %} <span class="tag">validé</span>{% endif %}</td><td class="num">{{ c.modules }}</td><td class="num">{{ c.lift ? c.lift|number_format(1, ',', ' ') : '—' }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="muted">Aucune classe ne s'en distingue nettement.</p>{% endif %}
+
+<h2>Modules qui {{ kind == 'hook' ? "l'implémentent" : 'y réagissent' }}</h2>
+{% include '_list.html.twig' with list|merge({id: kind ~ '-modules', cells: 'hook/cells/modules.html.twig', label: 'module(s)', empty: 'Aucun module'}) %}
+{% endblock %}

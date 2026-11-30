@@ -2,7 +2,7 @@
 
 namespace App\Tests\Dolibarr;
 
-use App\Dolibarr\HookFeatureMap;
+use App\Dolibarr\HookCatalog;
 use App\Dolibarr\HookTriggerParser;
 use PHPUnit\Framework\TestCase;
 
@@ -48,7 +48,7 @@ PHP;
 
     public function testTriggers(): void
     {
-        $map = new HookFeatureMap(__DIR__.'/../../config/catalog/hooks.yaml');
+        $map = new HookCatalog(__DIR__.'/../../config/catalog/hooks.yaml');
         $php = <<<'PHP'
 <?php
 class InterfaceAcmeTriggers extends DolibarrTriggers
@@ -75,22 +75,50 @@ PHP;
         self::assertSame(['BILL_PAYED', 'COMPANY_MODIFY', 'CONTACT_DELETE', 'ORDER_VALIDATE', 'PRODUCT_CREATE', 'SHIPPING_CLOSED', 'SHIPPING_VALIDATE'], HookTriggerParser::triggers($php, $map->isTrigger(...)));
     }
 
-    public function testFeatureNames(): void
+    public function testCatalog(): void
     {
-        $map = new HookFeatureMap(__DIR__.'/../../config/catalog/hooks.yaml');
-        self::assertSame('Commande client : validation (trigger)', $map->trigger('ORDER_VALIDATE')['label']);
-        self::assertSame('ventes/commandes', $map->trigger('ORDER_VALIDATE')['domain']);
-        self::assertSame('Commande fournisseur : validation (trigger)', $map->trigger('ORDER_SUPPLIER_VALIDATE')['label'], 'the longest object first');
-        self::assertSame('Mouvement de stock (trigger)', $map->trigger('STOCK_MOVEMENT')['label']);
-        self::assertSame('trigger.bill_payed', $map->trigger('BILL_PAYED')['ref']);
+        $map = new HookCatalog(__DIR__.'/../../config/catalog/hooks.yaml');
+        self::assertSame(['object' => 'commande client', 'action' => 'validation', 'domain' => 'ventes/commandes'], $map->trigger('ORDER_VALIDATE'));
+        self::assertSame('commande fournisseur', $map->trigger('ORDER_SUPPLIER_VALIDATE')['object'], 'the longest object first');
+        self::assertNull($map->trigger('STOCK_MOVEMENT')['action']);
         self::assertNull($map->trigger('ACME_SOMETHING_DONE'));
-        self::assertSame('Hook doActions : actions ajoutées sur les fiches', $map->hook('doActions')['label']);
-        self::assertSame('Hook someHook', $map->hook('someHook')['label']);
+        self::assertSame('actions ajoutées sur les fiches', $map->hook('doActions')['label']);
+        self::assertNull($map->hook('someHook')['label']);
+    }
+
+    public function testHookContexts(): void
+    {
+        $php = <<<'PHP'
+<?php
+class ActionsAcme
+{
+    public function doActions($parameters, &$object, &$action, $hookmanager)
+    {
+        if (in_array($parameters['currentcontext'], array('invoicecard', 'ordercard'))) {
+            $object->fetch_thirdparty();
+        }
+        return 0;
+    }
+
+    public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
+    {
+        $contexts = explode(':', $parameters['context']);
+        if (in_array('productcard', $contexts)) {
+            print '<tr><td>Acme</td></tr>';
+        }
+        return 0;
+    }
+}
+PHP;
+        $hooks = HookTriggerParser::hookMethods($php);
+        self::assertSame(['invoicecard', 'ordercard'], $hooks['doActions']['contexts']);
+        self::assertSame(['productcard'], $hooks['formObjectOptions']['contexts']);
+        self::assertSame(4, $hooks['doActions']['line']);
     }
 
     public function testTemplateBranchesThatOnlyLogDoNotCount(): void
     {
-        $map = new HookFeatureMap(__DIR__.'/../../config/catalog/hooks.yaml');
+        $map = new HookCatalog(__DIR__.'/../../config/catalog/hooks.yaml');
         $php = <<<'PHP'
 <?php
 class InterfaceOldTriggers

@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Controller;
+
+use App\ListView\ArrayList;
+use App\ListView\Column;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * The hooks and triggers of Dolibarr the modules use (RM3985): what each one is, the modules that use
+ * it (with the contexts of a hook and the file that shows it), and the classes of features that go
+ * with it.
+ */
+final class HookTriggerController extends AbstractController
+{
+    public function __construct(private readonly Connection $db)
+    {
+    }
+
+    #[Route('/features/hooks', name: 'feature_hook_index', priority: 10)]
+    public function hooks(Request $request, \App\Catalog\DomainTaxonomy $taxonomy): Response
+    {
+        $rows = $this->db->fetchAllAssociative('SELECT h.method, h.label, h.domain, COUNT(mh.id) AS modules, (SELECT COUNT(*) FROM feature_hook fh WHERE fh.hook_id = h.id) AS classes
+            FROM dolibarr_hook h LEFT JOIN module_hook mh ON mh.hook_id = h.id GROUP BY h.id');
+
+        return $this->render('hook/index.html.twig', ['kind' => 'hook', 'list' => $this->list($request, $rows, 'method', 'Méthode', $taxonomy)]);
+    }
+
+    #[Route('/features/triggers', name: 'feature_trigger_index', priority: 10)]
+    public function triggers(Request $request, \App\Catalog\DomainTaxonomy $taxonomy): Response
+    {
+        $rows = $this->db->fetchAllAssociative('SELECT t.code AS method, t.object, t.action, t.domain, COUNT(mt.id) AS modules, (SELECT COUNT(*) FROM feature_trigger ft WHERE ft.trigger_id = t.id) AS classes
+            FROM dolibarr_trigger t LEFT JOIN module_trigger mt ON mt.trigger_id = t.id GROUP BY t.id');
+        foreach ($rows as &$r) {
+            $r['label'] = null !== $r['object'] ? mb_strtoupper(mb_substr($r['object'], 0, 1)).mb_substr($r['object'], 1).(null !== $r['action'] ? ' : '.$r['action'] : '') : null;
+        }
+
+        return $this->render('hook/index.html.twig', ['kind' => 'trigger', 'list' => $this->list($request, $rows, 'code', 'Code', $taxonomy)]);
+    }
+
+    #[Route('/features/hooks/{method}', name: 'feature_hook_show', priority: 10, requirements: ['method' => '[A-Za-z0-9_]+'])]
+    public function hook(string $method, Request $request): Response
+    {
+        $item = $this->db->fetchAssociative('SELECT id, method AS name, label, domain FROM dolibarr_hook WHERE method = ?', [$method]) ?: throw $this->createNotFoundException();
+        $modules = $this->db->fetchAllAssociative('SELECT m.module_key, m.name, COALESCE(e.name, m.editor_name) AS editor, m.quality_score AS score, mh.contexts, mh.evidence
+            FROM module_hook mh JOIN module m ON m.id = mh.module_id LEFT JOIN editor e ON e.id = m.editor_id WHERE mh.hook_id = ?', [$item['id']]);
+        $contexts = [];
+        foreach ($modules as &$m) {
+            $m['contexts'] = json_decode((string) $m['contexts'], true) ?: [];
+            foreach ($m['contexts'] as $c) {
+                $contexts[$c] = ($contexts[$c] ?? 0) + 1;
+            }
+        }
+        arsort($contexts);
+
+        return $this->show('hook', $item, $modules, $this->classes('feature_hook', 'hook_id', $item['id']), $request, $contexts);
+    }
+
+    #[Route('/features/triggers/{code}', name: 'feature_trigger_show', priority: 10, requirements: ['code' => '[A-Z0-9_]+'])]
+    public function trigger(string $code, Request $request): Response
+    {
+        $item = $this->db->fetchAssociative('SELECT id, code AS name, object, action, domain FROM dolibarr_trigger WHERE code = ?', [$code]) ?: throw $this->createNotFoundException();
+        $item['label'] = null !== $item['object'] ? mb_strtoupper(mb_substr($item['object'], 0, 1)).mb_substr($item['object'], 1).(null !== $item['action'] ? ' : '.$item['action'] : '') : null;
+        $modules = $this->db->fetchAllAssociative('SELECT m.module_key, m.name, COALESCE(e.name, m.editor_name) AS editor, m.quality_score AS score, mt.evidence
+            FROM module_trigger mt JOIN module m ON m.id = mt.module_id LEFT JOIN editor e ON e.id = m.editor_id WHERE mt.trigger_id = ?', [$item['id']]);
+
+        return $this->show('trigger', $item, $modules, $this->classes('feature_trigger', 'trigger_id', $item['id']), $request, []);
+    }
+
+    private function show(string $kind, array $item, array $modules, array $classes, Request $request, array $contexts): Response
+    {
+        $list = ArrayList::build($request, 'modules', $modules, [
+            'module' => static fn ($m) => $m['name'].' '.$m['module_key'],
+            'editor' => static fn ($m) => $m['editor'],
+            'contexts' => static fn ($m) => implode(' ', $m['contexts'] ?? []),
+            'score' => static fn ($m) => $m['score'],
+        ], 'module') + ['columns' => array_values(array_filter([
+            new Column('module', 'Module', true, Column::text('module', 'module…')),
+            new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
+            'hook' === $kind ? new Column('contexts', 'Contextes testés', true, Column::text('contexts', 'contexte…')) : null,
+            new Column('score', 'Score', true, null, 'num'),
+            new Column('evidence', 'Dans le code'),
+        ]))];
+
+        return $this->render('hook/show.html.twig', ['kind' => $kind, 'item' => $item, 'list' => $list, 'classes' => $classes, 'contexts' => $contexts]);
+    }
+
+    /** @return list<array{ref: string, label: string, modules: int, lift: ?float, origin: string}> */
+    private function classes(string $table, string $column, int $id): array
+    {
+        return $this->db->fetchAllAssociative("SELECT f.ref, f.label_fr AS label, x.modules, x.lift, x.origin FROM $table x JOIN feature f ON f.id = x.feature_id WHERE x.$column = ? ORDER BY x.lift DESC NULLS LAST, x.modules DESC", [$id]);
+    }
+
+    private function list(Request $request, array $rows, string $key, string $keyLabel, \App\Catalog\DomainTaxonomy $taxonomy): array
+    {
+        $domains = [];
+        foreach ($rows as $r) {
+            if (null !== $r['domain']) {
+                $domains[$r['domain']] = $taxonomy->label($r['domain'], false);
+            }
+        }
+        asort($domains);
+
+        return ArrayList::build($request, null, $rows, [
+            'method' => static fn ($r) => $r['method'].' '.$r['label'],
+            'domain' => static fn ($r) => [$r['domain'] ?? ''],
+            'modules' => static fn ($r) => (int) $r['modules'],
+            'classes' => static fn ($r) => (int) $r['classes'],
+        ], 'modules', 'desc', 50) + ['columns' => [
+            new Column('method', $keyLabel, true, Column::text('method', 'nom ou libellé…')),
+            new Column('domain', 'Domaine', false, Column::select('domain', $domains)),
+            new Column('modules', 'Modules', true, null, 'num'),
+            new Column('classes', 'Classes liées', true, null, 'num'),
+        ]];
+    }
+}

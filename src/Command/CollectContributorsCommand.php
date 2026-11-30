@@ -21,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * module directory when a repository holds several modules. Also creates the
  * people known as authors of core PRs / issues (GitHub login).
  */
-#[AsCommand(name: 'app:collect:contributors', description: 'Intervenants : committers des dépôts de modules (historique git) + auteurs des PR/tickets du cœur.')]
+#[AsCommand(name: 'app:collect:contributors', description: 'Contributeurs : committers des dépôts de modules (historique git) + auteurs des PR/tickets du cœur.')]
 final class CollectContributorsCommand extends Command
 {
     public function __construct(
@@ -127,7 +127,7 @@ final class CollectContributorsCommand extends Command
             ['Contributions (personne × module)' => $stats['contributions']],
             ['Personnes connues' => $this->people->count([])],
         );
-        $io->success('Collecte des intervenants terminée.');
+        $io->success('Collecte des contributeurs terminée.');
 
         return Command::SUCCESS;
     }

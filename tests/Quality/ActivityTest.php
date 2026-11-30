@@ -92,7 +92,7 @@ final class ActivityTest extends DatabaseTestCase
     public function testComputedLifecyclesAndActivities(): void
     {
         $display = $this->compute();
-        self::assertStringContainsString('Intervenants', $display);
+        self::assertStringContainsString('Contributeurs', $display);
         self::assertSame('active', $this->module('acmenew')->getLifecycle());
         self::assertSame('abandoned', $this->module('acmeold')->getLifecycle());
         self::assertSame('stable', $this->module('acmestable')->getLifecycle());

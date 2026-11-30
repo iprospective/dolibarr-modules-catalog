@@ -25,20 +25,20 @@
 </tbody></table>
 <p>« Remplacé » et « Intégré au cœur » ne sont jamais posés automatiquement : un administrateur les décide (la fiche lui signale une description qui parle d'intégration au cœur).</p>
 
-<h2 id="reputation">Note des éditeurs et des intervenants</h2>
+<h2 id="reputation">Note des éditeurs et des contributeurs</h2>
 <p>La note (sur 100) suit la qualité des modules qu'ils ont faits, en privilégiant ce qui les représente le mieux :</p>
 <ul>
     <li><strong>leurs meilleurs modules d'abord</strong> : les modules sont rangés du meilleur au moins bon, et le poids décroît avec le rang ; une longue traîne de vieux essais ne masque pas les bons modules ;</li>
     <li><strong>les modules récents</strong> pèsent plus que les anciens (activité de moins de 2 ans : poids plein ; 2 à 4 ans : ¾ ; au-delà : ½) ;</li>
     <li><strong>les modules notés par les membres</strong>, même mal, pèsent plus (jusqu'au double) : on les connaît mieux ;</li>
     <li><strong>un module obsolète n'est pas compté sur son obsolescence</strong> : abandonné, remplacé, intégré au cœur ou retiré, il est jugé sans son entretien ni sa compatibilité, et pèse moitié moins qu'un module vivant. Un module intégré au cœur donne même un petit bonus ;</li>
-    <li><strong>pour un intervenant, ses contributions au cœur de Dolibarr</strong> (PR et tickets sur Dolibarr/dolibarr) forment un élément à part, sur 100 : les PR fusionnées ({{ setting('core_weight_merged') }}, progression logarithmique jusqu'à {{ setting('core_full_merged') }} PR), leur taux d'acceptation ({{ setting('core_weight_acceptance') }}), les tickets ouverts ({{ setting('core_weight_issues') }}) et la récence ({{ setting('core_weight_recency') }}). Il compte pour {{ setting('core_share_min') }} % de la note d'un petit contributeur à {{ setting('core_share_max') }} % pour un grand{{ setting('core_never_lowers') ? ', et ne fait jamais baisser la note d\'un auteur de modules' }} ; sans module, c'est toute sa note. Il faut au moins une PR fusionnée ou trois tickets pour qu'il compte ;</li>
-    <li>les modules populaires pèsent plus qu'un dépôt d'essai ; pour un intervenant, chaque module compte selon sa part des commits ;</li>
+    <li><strong>pour un contributeur, ses contributions au cœur de Dolibarr</strong> (PR et tickets sur Dolibarr/dolibarr) forment un élément à part, sur 100 : les PR fusionnées ({{ setting('core_weight_merged') }}, progression logarithmique jusqu'à {{ setting('core_full_merged') }} PR), leur taux d'acceptation ({{ setting('core_weight_acceptance') }}), les tickets ouverts ({{ setting('core_weight_issues') }}) et la récence ({{ setting('core_weight_recency') }}). Il compte pour {{ setting('core_share_min') }} % de la note d'un petit contributeur à {{ setting('core_share_max') }} % pour un grand{{ setting('core_never_lowers') ? ', et ne fait jamais baisser la note d\'un auteur de modules' }} ; sans module, c'est toute sa note. Il faut au moins une PR fusionnée ou trois tickets pour qu'il compte ;</li>
+    <li>les modules populaires pèsent plus qu'un dépôt d'essai ; pour un contributeur, chaque module compte selon sa part des commits ;</li>
     <li>avec peu de modules, la note reste proche de 50 : le nombre de modules notés est affiché comme indice de confiance ;</li>
     <li>pour un éditeur, les avis des membres comptent pour 30 % de la qualité quand il y en a ;</li>
     <li>pour un éditeur, <strong>le nombre de modules</strong> donne jusqu'à {{ volume_max() }} points sur 100 (la qualité, jusqu'à {{ 100 - volume_max() }}) : à qualité égale, un éditeur de 10 modules passe devant un éditeur d'un seul module. Les premiers modules comptent le plus : 1 module donne {{ volume_points(1)|number_format(1, ',') }} points, 5 en donnent {{ volume_points(5)|number_format(1, ',') }}, 10 en donnent {{ volume_points(10)|number_format(1, ',') }}, 30 et plus le maximum.</li>
 </ul>
-<p>L'activité d'un éditeur ou d'un intervenant :</p>
+<p>L'activité d'un éditeur ou d'un contributeur :</p>
 <table><tbody>
 {% for k, s in activity_all() %}<tr><th>{{ activity_badge(k) }}</th><td>{{ s.why }}</td></tr>{% endfor %}
 </tbody></table>

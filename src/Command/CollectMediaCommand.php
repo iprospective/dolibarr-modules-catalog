@@ -25,7 +25,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * the pages already in cache, the images themselves at the pace of the Dolistore: 2 s apart).
  * What is already there is kept unless --force.
  */
-#[AsCommand(name: 'app:collect:media', description: 'Logos des éditeurs, avatars des intervenants, captures d\'écran des modules (magasin d\'images).')]
+#[AsCommand(name: 'app:collect:media', description: 'Logos des éditeurs, avatars des contributeurs, captures d\'écran des modules (magasin d\'images).')]
 final class CollectMediaCommand extends Command
 {
     private float $lastDolistore = 0;
@@ -58,7 +58,7 @@ final class CollectMediaCommand extends Command
             $rows[] = ['Logos d\'éditeurs', ...$this->editors($io, $force, $limit)];
         }
         if (null === $only || 'people' === $only) {
-            $rows[] = ['Avatars d\'intervenants', ...$this->people($io, $force, $limit)];
+            $rows[] = ['Avatars de contributeurs', ...$this->people($io, $force, $limit)];
         }
         if (null === $only || 'screenshots' === $only) {
             $rows[] = ['Modules avec captures', ...$this->screenshots($io, $force, $limit, !$input->getOption('no-dolistore'))];
@@ -137,7 +137,7 @@ final class CollectMediaCommand extends Command
         if (null !== $limit) {
             $ids = \array_slice($ids, 0, $limit);
         }
-        $io->section(sprintf('Avatars : %d intervenants', \count($ids)));
+        $io->section(sprintf('Avatars : %d contributeurs', \count($ids)));
         $io->progressStart(\count($ids));
         foreach (array_chunk($ids, 100) as $chunk) {
             foreach ($this->em->getRepository(Person::class)->findBy(['id' => $chunk]) as $person) {

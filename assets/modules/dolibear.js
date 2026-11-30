@@ -5,7 +5,7 @@ export function initDolibear() {
     // the names come apart from the page (/dolibear.json); until they are there, he only taps
     let words = {};
     fetch(bear.dataset.words).then(r => r.ok ? r.json() : {}).then(w => { words = w; }).catch(() => {});
-    const labels = {modules: 'module', editors: 'éditeur', people: 'intervenant', features: 'fonctionnalité', proposals: 'cœur'};
+    const labels = {modules: 'module', editors: 'éditeur', people: 'contributeur', features: 'fonctionnalité', proposals: 'cœur'};
     const W = 72, H = 84;                      // size of the bear on screen
     const rand = (a, b) => a + Math.random() * (b - a);
     const pick = list => list[Math.floor(Math.random() * list.length)];

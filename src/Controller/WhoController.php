@@ -250,7 +250,7 @@ final class WhoController extends AbstractController
                 implode(' | ', array_map(static fn ($i) => $selected[$i]->getLabelFr(), array_keys($r['covered']))), count($r['modules']), ''], ';', '"', '');
         }
         foreach ($people as $r) {
-            fputcsv($out, ['intervenant', $r['person']->getName(), '', $r['person']->getGithubUrl(),
+            fputcsv($out, ['contributeur', $r['person']->getName(), '', $r['person']->getGithubUrl(),
                 implode(' | ', array_map(static fn ($i) => $selected[$i]->getLabelFr(), array_keys($r['covered']))), count($r['modules']), count($r['items'])], ';', '"', '');
         }
         rewind($out);

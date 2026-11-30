@@ -22,7 +22,7 @@ final class BreadcrumbExtension extends AbstractExtension
         'module_' => ['Modules', 'module_index'],
         'quality_' => ['Modules', 'module_index'],
         'editor_' => ['Éditeurs', 'editor_index'],
-        'person_' => ['Intervenants', 'person_index'],
+        'person_' => ['Contributeurs', 'person_index'],
         'feature_' => ['Fonctionnalités', 'feature_classes'],
         'who_' => ['Qui a travaillé sur… ?', 'who_worked_on'],
         'core_proposal_' => ['Cœur : PR et tickets', 'core_proposal_index'],

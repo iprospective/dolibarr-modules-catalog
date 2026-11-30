@@ -33,7 +33,7 @@
 <p>{{ module.lifecycleReason ?? 'pas encore calculé' }}{% if module.lifecycleDecided %} <span class="muted">(décision d'un administrateur)</span>{% endif %}.
 {% if module.lastActivityAt %} Dernier signe de vie : {{ module.lastActivityAt|date('Y-m-d') }}.{% endif %}</p>
 {% if replaces %}<p>Remplace : {% for r in replaces %}<a href="{{ path('module_show', {key: r.moduleKey}) }}">{{ r.name }}</a>{{ not loop.last ? ', ' }}{% endfor %}.</p>{% endif %}
-<p class="muted small">Un module arrêté n'est pas forcément un échec : intégré au cœur ou remplacé par un meilleur module, il ne pénalise ni son éditeur ni ses intervenants. <a href="{{ path('quality_help') }}#cycle-de-vie">Les statuts</a>.</p>
+<p class="muted small">Un module arrêté n'est pas forcément un échec : intégré au cœur ou remplacé par un meilleur module, il ne pénalise ni son éditeur ni ses contributeurs. <a href="{{ path('quality_help') }}#cycle-de-vie">Les statuts</a>.</p>
 {% if is_granted('ROLE_ADMIN') %}
 {% for h in lifecycle_hints %}<p class="notice">{{ h }}</p>{% endfor %}
 <form method="post" action="{{ path('admin_module_lifecycle', {key: module.moduleKey}) }}" class="admin lifecycle-form">

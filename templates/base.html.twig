@@ -16,7 +16,7 @@
     <a class="brand" href="{{ path('home') }}"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="28" height="28" title="Dolibarr® est une marque de l'association Dolibarr"><span>Catalogue <span class="long">des modules </span><span class="tiny">Dolibarr</span></span></a>
     <nav id="main-nav">
         {% set route = app.request.attributes.get('_route') %}
-        <a href="{{ path('home') }}" class="{{ route == 'home' ? 'active' }}">Dashboard</a>
+        <a href="{{ path('home') }}" class="nav-main{{ route == 'home' ? ' active' }}">Dashboard</a>
         <a href="{{ path('module_index') }}" class="{{ route starts with 'module_' ? 'active' }}">Modules</a>
         <a href="{{ path('editor_index') }}" class="{{ route starts with 'editor_' ? 'active' }}">Éditeurs</a>
         <a href="{{ path('person_index') }}" class="{{ route starts with 'person_' ? 'active' }}">Contributeurs</a>
@@ -24,6 +24,7 @@
         <a href="{{ path('who_worked_on') }}" class="{{ route == 'who_worked_on' ? 'active' }}">Qui a travaillé sur… ?</a>
         <a href="{{ path('core_proposal_index') }}" class="{{ route starts with 'core_proposal' ? 'active' }}">Cœur : PR et tickets</a>
         <a href="{{ path('community_partners') }}" class="{{ route starts with 'community_' ? 'active' }}">Communauté</a>
+        <a href="{{ path('help_index') }}" class="nav-minor{{ route starts with 'help_' ? ' active' }}">Aide</a>
     </nav>
     {% if app.user %}
     <span class="user">{% if is_granted('ROLE_ADMIN') %}<details class="menu"><summary class="{{ route starts with 'admin_' ? 'active' }}">Administration ▾</summary><div class="items">{% apply mark_current %}<a href="{{ path('admin_users') }}">Comptes</a><a href="{{ path('admin_settings') }}">Configuration</a><a href="{{ path('admin_duplicates') }}">Doublons de modules</a>{% endapply %}</div></details>{% endif %}<details class="menu account-menu"><summary class="account{{ route == 'account_settings' ? ' active' }}" title="Mon compte"><img class="avatar" src="{{ avatar_url(app.user, 24) }}" width="24" height="24" alt=""> <span class="name">{{ app.user.displayName }}</span> <span aria-hidden="true">▾</span></summary><div class="items"><span class="who">{{ app.user.email }}{% if app.user.shared %} · compte commun{% endif %}</span><a href="{{ path('account_settings') }}">⚙ Mon compte</a><a href="{{ path('app_logout') }}" class="logout"><svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> Déconnexion</a></div></details>

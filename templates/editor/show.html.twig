@@ -16,7 +16,9 @@
     <dt>Pays</dt><dd>{{ editor.country ?? '—' }}{% if editor.country %}{{ _self.origin(editor, 'country') }}{% endif %}</dd>
     <dt>Spécialités</dt><dd>{% for s in editor.specialties %}<span class="tag">{{ s }}</span>{% else %}—{% endfor %}{% if editor.specialties %}{{ _self.origin(editor, 'specialties') }}{% endif %}</dd>
     <dt>Langues</dt><dd>{{ editor.languages ? editor.languages|join(', ') : '—' }}</dd>
-    <dt>GitHub</dt><dd>{% for o in editor.githubOwners %}<a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% else %}—{% endfor %}</dd>
+    <dt>Comptes GitHub de l'éditeur</dt><dd>{% for o in editor.githubOwners %}<a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% else %}—{% endfor %}</dd>
+    {% set shown_members = members|filter(m => m.member) %}
+    <dt id="membres">Membres</dt><dd>{% for m in shown_members %}{% if m.person %}<a class="tag src src-github" href="{{ path('person_show', {id: m.person.id}) }}" title="{{ m.why }}">@{{ m.login }}</a>{% else %}<a class="tag src src-github" href="https://github.com/{{ m.login }}" rel="noopener nofollow" title="{{ m.why }}">@{{ m.login }}</a>{% endif %}{% else %}<span class="muted">aucun connu</span>{% endfor %}{% if shown_members %} <span class="muted small">contributeurs qui font partie de l'éditeur</span>{% endif %}</dd>
     {% if forges %}<dt>Forges</dt><dd>{% for f in forges %}<a class="tag src src-forge" href="{{ f.url }}" rel="noopener">{{ f.name }}</a>{% endfor %} <span class="muted small">explorées par le catalogue</span></dd>{% endif %}
     {% if partner %}<dt>Partenaire privilégié</dt><dd><a href="{{ partner.pageUrl ?? path('community_partners') }}" rel="noopener">{{ partner.name }}</a>{% if partner.country %} ({{ partner.country }}){% endif %} {% for s in partner.services %}<span class="tag">{{ s }}</span>{% endfor %}</dd>{% endif %}
     <dt>Numéros réservés</dt><dd>{% for r in id_ranges %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ r.start }} – {{ r.end }}</a>{{ not loop.last ? ' · ' }}{% else %}<span class="muted">aucune plage rattachée sur <a href="{{ path('community_numbers') }}">le wiki</a></span>{% endfor %}</dd>
@@ -26,6 +28,23 @@
 {% include 'quality/_actor.html.twig' with {actor: editor, action: path('admin_editor_activity', {slug: editor.slug}), what: 'éditeur'} %}
 
 {% if is_granted('ROLE_ADMIN') %}
+<details class="admin-box">
+<summary>Administration — membres de l'éditeur ({{ shown_members|length }})</summary>
+<p class="muted">Un membre est un contributeur qui fait partie de l'éditeur (salarié, associé…), pas un prestataire. Le catalogue en trouve certains : comptes qui publient surtout ses modules, membres publics de ses organisations GitHub. Déclarez ceux qu'il ne peut pas voir (appartenance à l'organisation gardée privée), ou retirez ceux trouvés à tort.</p>
+<table><thead><tr><th>Compte</th><th>Pourquoi</th><th>Décision</th><th></th></tr></thead><tbody>
+{% for m in members %}<tr class="{{ m.member ? '' : 'muted' }}"><td>@{{ m.login }}</td><td>{{ m.why }}</td><td>{% if m.decision %}{{ m.decision.member ? 'membre' : 'pas membre' }} — {{ m.decision.decidedAt|date('Y-m-d') }}{% else %}trouvé par le catalogue{% endif %}</td>
+<td><form method="post" action="{{ path('admin_editor_member', {slug: editor.slug}) }}" class="inline"><input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="login" value="{{ m.login }}">
+{% if m.member %}<button class="secondary" name="member" value="0">Pas membre</button>{% else %}<button class="secondary" name="member" value="1">Membre</button>{% endif %}
+{% if m.decision %}<button class="secondary" name="member" value="auto" title="Retirer la décision : le catalogue décide">Annuler la décision</button>{% endif %}</form></td></tr>
+{% else %}<tr><td colspan="4" class="muted">Aucun membre connu.</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="{{ path('admin_editor_member', {slug: editor.slug}) }}" class="inline">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="member" value="1">
+    <input type="text" name="login" placeholder="compte GitHub (identifiant ou adresse du profil)" maxlength="120" required>
+    <button>Déclarer membre</button>
+</form>
+</details>
+
 <details class="admin-box" {{ new_token ? 'open' }}>
 <summary>Administration — jetons d'API de l'éditeur ({{ tokens|filter(t => t.active)|length }} actif(s))</summary>
 {% if new_token %}<p class="flash flash-warning">Jeton créé, à transmettre à l'éditeur par un canal sûr — <strong>il ne sera plus affiché</strong> :<br><code class="token">{{ new_token }}</code></p>{% endif %}
@@ -55,7 +74,7 @@
 </dl>
 
 <h2>Contributeurs ({{ lists.contributors.pager.total }})</h2>
-<p class="muted">Personnes ayant commité sur les modules de cet éditeur (historique git des dépôts). Parfois l'éditeur lui-même.</p>
+<p class="muted">Personnes ayant commité dans les dépôts de ses modules (historique git) : salariés, prestataires, contributeurs extérieurs — parfois l'éditeur lui-même. Ce ne sont pas des comptes de l'éditeur.</p>
 {% include '_list.html.twig' with lists.contributors|merge({id: 'editor-contributors', cells: 'editor/cells/contributors.html.twig', label: 'contributeur(s)', empty: 'Aucun historique git connu pour ses modules'}) %}
 
 {% if lists.forks.pager.total or lists.forks.state.filters %}

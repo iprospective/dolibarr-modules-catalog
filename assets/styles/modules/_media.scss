@@ -40,6 +40,35 @@ img.avatar-lg { width:56px; height:56px; }
 .shots a { flex:none; border:1px solid var(--line); border-radius:6px; background:#fff; padding:3px; transition:border-color .15s, box-shadow .15s; }
 .shots a:hover { border-color:var(--accent); box-shadow:0 4px 12px rgba(29,36,48,.12); }
 .shots img { display:block; height:150px; width:auto; max-width:260px; object-fit:contain; border-radius:4px; }
+.shots a { cursor:zoom-in; }
+
+// RM3989 : carrousel en fenêtre modale (assets/modules/gallery.js)
+dialog.lightbox { position:fixed; inset:0; width:auto; height:auto; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; background:#10141c; color:#fff; display:flex; flex-direction:column; }
+dialog.lightbox:not([open]) { display:none; }
+dialog.lightbox::backdrop { background:#10141c; }
+html:has(dialog.lightbox[open]) { overflow:hidden; }
+.lightbox-head { display:flex; align-items:center; padding:.5rem 1rem; min-height:2.6rem; }
+.lightbox-count { font-size:.9rem; color:#c9d3df; }
+.lightbox button { font:inherit; color:#fff; background:rgba(255,255,255,.08); border:0; border-radius:6px; cursor:pointer; }
+.lightbox button:hover, .lightbox button:focus-visible { background:rgba(255,255,255,.2); }
+.lightbox button:focus-visible { outline:2px solid #8fb7e3; outline-offset:2px; }
+.lightbox-close { margin-left:auto; font-size:1.8rem; line-height:1; width:2.6rem; height:2.6rem; }
+.lightbox-stage { flex:1; min-height:0; display:flex; align-items:center; gap:.6rem; padding:0 .6rem; }
+.lightbox figure { flex:1; min-width:0; height:100%; margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6rem; }
+.lightbox figure img { max-width:100%; max-height:calc(100% - 2.4rem); object-fit:contain; background:#fff; border-radius:4px; box-shadow:0 8px 30px rgba(0,0,0,.4); }
+.lightbox figcaption { font-size:.9rem; color:#c9d3df; text-align:center; }
+.lightbox-nav { flex:none; font-size:2.4rem; line-height:1; width:3rem; height:4.5rem; }
+.lightbox.single .lightbox-nav, .lightbox.single .lightbox-strip { display:none; }
+.lightbox-strip { display:flex; gap:.4rem; justify-content:center; overflow-x:auto; padding:.6rem 1rem .9rem; }
+.lightbox-strip button { flex:none; padding:2px; opacity:.55; background:transparent; border:2px solid transparent; }
+.lightbox-strip button[aria-current="true"] { opacity:1; border-color:#8fb7e3; }
+.lightbox-strip img { display:block; height:56px; width:auto; max-width:100px; object-fit:contain; border-radius:3px; background:#fff; }
+@media (max-width: 700px) {
+    .lightbox-nav { position:absolute; top:50%; transform:translateY(-50%); width:2.4rem; height:3.6rem; background:rgba(16,20,28,.75); }
+    .lightbox-nav.prev { left:.3rem; }
+    .lightbox-nav.next { right:.3rem; }
+    .lightbox-stage { padding:0; position:relative; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .logo-track { animation:none; }

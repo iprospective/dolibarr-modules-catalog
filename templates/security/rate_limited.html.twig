@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Trop de pages d'un coup — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Trop de pages d'un coup</h1>
+<p>Sans être connecté, on peut consulter jusqu'à {{ limit }} pages du même type par minute. Cette limite protège le catalogue des aspirateurs de sites.</p>
+<p>Réessayez dans {{ wait }} seconde{{ wait > 1 ? 's' }}, ou <a href="{{ path('app_login') }}">connectez-vous</a> : les membres connectés ne sont pas limités.</p>
+{% endblock %}

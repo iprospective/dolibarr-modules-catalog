@@ -26,6 +26,9 @@ final class AppSettings
         'verification_hours' => ['Validité du lien (heures)', 'int', 48, 'Au-delà, il faut se réinscrire.', [1, 720]],
         'admin_approval' => ['Activation par un administrateur', 'bool', true, 'Le compte reste en attente jusqu\'à son activation dans Administration › Comptes.'],
         'notify_admins' => ['Prévenir les administrateurs', 'bool', true, 'Un e-mail à chaque administrateur quand un compte attend son activation.'],
+        // Consultation sans compte (limite par adresse IP, config/packages/rate_limiter.yaml : 30 pages / minute par type)
+        'rate_limit' => ['Limiter la consultation sans compte', 'bool', true, 'Au-delà de 30 pages du même type par minute (fiches de modules, d\'éditeurs…), un visiteur non connecté reçoit une erreur 403 jusqu\'à la minute suivante. Les membres connectés ne sont jamais limités.'],
+        'rate_limit_whitelist' => ['Adresses IP jamais limitées', 'text', '', 'Séparées par des virgules ou des espaces ; une plage s\'écrit en CIDR (ex. : 203.0.113.7, 198.51.100.0/24, 2001:db8::/32).'],
         // Qualité : poids des critères (points sur 100)
         'weight_entretien' => ['Entretien', 'int', 25, 'Dernier signe de vie : sortie, activité du dépôt, mise à jour en boutique.', [0, 100]],
         'weight_compatibilite' => ['Compatibilité Dolibarr', 'int', 20, 'Écart entre la dernière version de Dolibarr déclarée compatible et la version actuelle.', [0, 100]],
@@ -72,6 +75,7 @@ final class AppSettings
         'comptes' => ['Comptes', [
             'Inscription' => ['registration_open', 'allowed_domains', 'default_group'],
             'Vérification et activation' => ['email_verification', 'verification_hours', 'admin_approval', 'notify_admins'],
+            'Consultation sans compte' => ['rate_limit', 'rate_limit_whitelist'],
         ], null],
         'qualite' => ['Qualité', [
             'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'compat_points_per_version'],

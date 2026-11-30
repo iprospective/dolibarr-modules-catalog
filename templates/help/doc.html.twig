@@ -1,0 +1,8 @@
+{% extends 'help/_layout.html.twig' %}
+
+{% block title %}{{ title }} — {{ parent() }}{% endblock %}
+
+{% block help_body %}
+<p class="muted small">Fichier <a href="{{ repository }}/blob/main/{{ file }}" rel="noopener"><code>{{ file }}</code></a> du dépôt, version déployée.</p>
+<div class="help-doc">{{ html|raw }}</div>
+{% endblock %}

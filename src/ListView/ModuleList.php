@@ -106,9 +106,12 @@ final class ModuleList
      * The query of the list.
      *
      * @param string  $scope  external | core | tests | all
-     * @param ?string $editor editor slug (or raw name)
+     * @param ?string                    $editor  editor slug (or raw name)
+     * @param list<\App\Entity\Feature> $classes representatives of classes of features (RM3994): the
+     *                                             module implements each one (or one at least, $any),
+     *                                             itself or by one of its equivalent formulations
      */
-    public function query(TableState $state, string $scope = 'external', ?string $search = null, ?string $editor = null): QueryBuilder
+    public function query(TableState $state, string $scope = 'external', ?string $search = null, ?string $editor = null, array $classes = [], bool $any = false): QueryBuilder
     {
         $core = match ($scope) {
             'core' => true,
@@ -182,6 +185,15 @@ final class ModuleList
         if (null !== $v = $state->filter('dolibarr')) {
             // modules supporting this major version (RM3982): from the declared minimum to the most recent one
             $qb->andWhere('m.dolibarrMax >= :fmajor AND (m.dolibarrMin IS NULL OR m.dolibarrMin <= :fmajor)')->setParameter('fmajor', (int) $v);
+        }
+        // implemented (complete or partial) by the feature itself or a formulation grouped under it
+        $implements = static fn (string $s, string $param) => "EXISTS (SELECT 1 FROM App\\Entity\\Coverage c$s JOIN c$s.feature f$s WHERE c$s.module = m AND c$s.degree IN ('complete', 'partial') AND (f$s IN ($param) OR f$s.canonical IN ($param)))";
+        if ($classes && $any) {
+            $qb->andWhere($implements('any', ':fclasses'))->setParameter('fclasses', $classes);
+        } else {
+            foreach (array_values($classes) as $i => $class) {
+                $qb->andWhere($implements((string) $i, ":fclass$i"))->setParameter("fclass$i", $class);
+            }
         }
         match ($state->filter('features')) {
             'yes' => $qb->andWhere('SIZE(m.coverages) > 0'),

@@ -1,0 +1,36 @@
+{% extends 'help/_layout.html.twig' %}
+
+
+{% block help_body %}
+<h1>Aide : comment l'outil est fait</h1>
+<p class="muted">Ce que fait le catalogue, comment ses données circulent et comment il est codé. Le code est libre (GPL-3.0-or-later) : <a href="https://github.com/iprospective/dolibarr-modules-catalog" rel="noopener">github.com/iprospective/dolibarr-modules-catalog</a>. Ces pages sont lues dans le code et la base déployés : elles sont toujours à jour.</p>
+
+<div class="help-cards">
+    <a href="{{ path('help_schema') }}"><strong>Base de données</strong><span>Tables, colonnes, liens entre tables ; ce qui passe en production par lots et ce qui y vit.</span></a>
+    <a href="{{ path('help_code') }}"><strong>Code</strong><span>Dossiers, pages, commandes de la console, modules JavaScript et styles.</span></a>
+    <a href="{{ path('help_doc', {doc: 'readme'}) }}"><strong>README</strong><span>Présentation, installation, collectes, tests, comment contribuer.</span></a>
+    <a href="{{ path('help_doc', {doc: 'changelog'}) }}"><strong>Changelog</strong><span>Ce qui a changé, mise en production par mise en production.</span></a>
+    <a href="{{ path('help_doc', {doc: 'roadmap'}) }}"><strong>Roadmap</strong><span>Ce qui est livré, en cours, et prévu (V2, V3).</span></a>
+    <a href="{{ path('help_doc', {doc: 'donnees'}) }}"><strong>Données</strong><span>Où sont les données, instantanés, étapes confiées aux agents.</span></a>
+    <a href="{{ path('help_doc', {doc: 'comptes'}) }}"><strong>Comptes</strong><span>Groupes, inscription, mot de passe, configuration.</span></a>
+</div>
+
+{% if features %}
+<h2 id="fonctionnalites">Fonctionnalités</h2>
+<div class="help-doc">{{ features|raw }}</div>
+{% endif %}
+
+<h2 id="circuit">Le circuit des données</h2>
+<ol class="help-flow">
+    <li><strong>Collectes</strong><span>Dolistore (pages et API), GitHub, autres forges, boutiques, wiki, PR et tickets du cœur. Analyse statique : aucun code de module n'est exécuté.</span><code>app:collect:*</code></li>
+    <li><strong>Agents</strong><span>Classement des modules, extraction et regroupement des fonctionnalités, domaines.</span><code>docs/agents/</code></li>
+    <li><strong>Calculs</strong><span>Cycle de vie, compatibilité, score qualité des modules, notes des éditeurs et contributeurs.</span><code>app:quality:compute</code></li>
+    <li><strong>Lots de données</strong><span>Ce qui a changé en dev part en production par lot, une transaction chacun ; les notes y sont recalculées avec les avis et décisions de la production.</span><code>app:data:export · app:data:apply</code></li>
+    <li><strong>Pages</strong><span>Listes et fiches, gardées en cache tant que leurs tables ne changent pas.</span><code>src/Controller · templates/</code></li>
+</ol>
+
+{% if stack %}
+<h2 id="pile">Pile technique</h2>
+<div class="help-doc">{{ stack|raw }}</div>
+{% endif %}
+{% endblock %}

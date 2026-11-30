@@ -1,114 +1,141 @@
 # Changelog
 
-Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les numéros RM renvoient aux tickets du projet. Une entrée par livraison en production (date et version déployée) ; ce qui est seulement sur `dev` reste sous « Non publié ».
+Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Une entrée par livraison en production (date et version déployée) ; ce qui est seulement sur `dev` reste sous « Non publié ».
 
 ## [Non publié]
+
+### Ajouté
+- Membres d'un éditeur : un membre est un contributeur qui fait partie de l'éditeur (salarié, associé…), à distinguer d'un prestataire qui y contribue ponctuellement. La fiche d'un éditeur sépare ses comptes GitHub (son organisation, les comptes à son nom) de ses membres. Le catalogue en trouve deux sortes : les comptes personnels qui publient surtout ses modules (au moins 3, et au moins 80 % de ce qu'ils publient), et les membres publics de ses organisations GitHub (`app:editors:github-members`). Un administrateur déclare ceux que GitHub ne montre pas (appartenance gardée privée) et retire ceux trouvés à tort. Ses décisions restent en production : aucun lot ne les touche. La liste des contributeurs indique qui est membre.
+
+### Ajouté
+- Recherche de modules par fonctionnalités : on en choisit plusieurs dans la liste des modules (suggestions au fil de la frappe, sans tenir compte des accents) et on garde les modules qui les implémentent toutes, ou au moins une. Chaque fonctionnalité vaut pour sa classe d'équivalence : les modules qui la décrivent avec d'autres mots sont trouvés aussi. Depuis la fiche d'une fonctionnalité, un lien lance cette recherche.
+
+### Ajouté
+- Fonctionnalités déduites du code des modules : les méthodes de hook de `class/actions_*.class.php` et les triggers traités dans `core/triggers/` (lus sans exécuter le code ; ne comptent pas le code commenté, les méthodes laissées vierges du module builder, les branches qui ne font qu'écrire dans le journal, ni les triggers du cœur trouvés dans une copie complète de Dolibarr) deviennent des fonctionnalités techniques (« Commande client : validation (trigger) », « Hook doActions : actions ajoutées sur les fiches »), rangées dans les domaines. Le lien module ↔ fonctionnalité garde son origine (déclarée, documentation, hook, trigger, humain) et pointe vers le fichier qui le prouve. La fiche d'un module liste ses hooks et triggers implémentés. `app:features:hooks`, après `app:collect:docs`.
+
+### Ajouté
+- Limite de consultation sans compte : au-delà de 30 pages du même type par minute (fiches de modules, d'éditeurs…) depuis une même adresse IP, erreur 403 avec le délai d'attente (`Retry-After`) ; les membres connectés ne sont jamais limités. Réglages dans Administration › Configuration › Comptes : limite active ou non, adresses IP jamais limitées (adresses ou plages CIDR). `robots.txt` demande aux robots de ne rien parcourir.
+
+### Modifié
+- Documentation (README, changelog, `docs/`) : plus de références internes (numéros de tickets, chemins de la machine de développement) ni de modules cités nommément ; le dossier des données est noté `<DATA_DIR>`.
+
+### Modifié
+- Dolibear : il lève sa baguette en tournoyant, le nom sort de l'étoile et flotte lentement en suivant ses gestes (un fil d'étincelles le relie à la baguette), puis il arme, fouette et l'envoie — en ligne droite, en tourbillon autour de lui avant de le lâcher, ou contre le bord de l'écran, où il glisse en crachant des étincelles. Il penche vers sa baguette et grandit un peu pendant le sort.
+
+### Ajouté
+- Menu **Aide** (grisé, en fin de menu) : comment l'outil est fait — vue d'ensemble (fonctionnalités, circuit des données, pile), base de données lue telle qu'elle est (tables, colonnes, liens, ce qui passe en production par lots et ce qui y vit), carte du code (dossiers, pages, commandes, modules JavaScript et styles), et les documents du dépôt : README, changelog, roadmap (nouvelle : `docs/ROADMAP.md`), données, comptes. Le Dashboard reste en gras dans le menu.
+
+### Ajouté
+- Images : un clic sur une capture d'écran d'un module ouvre un carrousel en fenêtre modale (image en grand, précédente / suivante, flèches du clavier, balayage au doigt, vignettes, Échap pour fermer). Sans JavaScript, le lien ouvre l'image comme avant.
+
+### Modifié
+- Fiche d'un module : retour à la mise en page d'avant (bloc Qualité en tête, puis cycle de vie et description), la mise en deux colonnes ne convenait pas.
 
 ## 2026-11-30 — version 74a64c3e7d06 (compatibilité, API du Dolistore, fiche module, « contributeur »)
 
 ### Corrigé
-- **RM3987** — Compatibilité : les présomptions (« minimum déclaré + 2 versions », « activité récente ») ne jouent plus que sans indice réel au-delà du minimum ; une branche « 20.0 » n'est plus dépassée par « minimum 19, + 2 » puis « activité récente » (mmibrevo, mmiproject affichaient 22). Un minimum ne compte que pour une version qui ne déclare pas de maximum, et la présomption ne dépasse plus la version actuelle de Dolibarr.
+- Compatibilité : les présomptions (« minimum déclaré + 2 versions », « activité récente ») ne jouent plus que sans indice réel au-delà du minimum ; une branche « 20.0 » n'est plus dépassée par « minimum 19, + 2 » puis « activité récente » (certains modules affichaient 22). Un minimum ne compte que pour une version qui ne déclare pas de maximum, et la présomption ne dépasse plus la version actuelle de Dolibarr.
 
 ### Modifié
-- **RM3988** — Fiche d'un module : le bloc Qualité est à droite du cycle de vie et de la description (moitié de l'écran ; 4/12 - 8/12 sur écran moyen, avec les informations l'une sous l'autre ; empilés sur mobile, la qualité d'abord). Compatibilité : une version citée dans une phrase qui annonce un travail en cours (« en cours », « prévu », « planned », « WIP »…) ne compte plus comme prise en charge.
+- Fiche d'un module : le bloc Qualité est à droite du cycle de vie et de la description (moitié de l'écran ; 4/12 - 8/12 sur écran moyen, avec les informations l'une sous l'autre ; empilés sur mobile, la qualité d'abord). Compatibilité : une version citée dans une phrase qui annonce un travail en cours (« en cours », « prévu », « planned », « WIP »…) ne compte plus comme prise en charge.
 
 ### Ajouté
-- **RM3983** — Collecte du Dolistore par son API (`app:collect:dolistore --api`, clé publique de Dolibarr dans `DOLISTORE_API_KEY`) : tous les produits en quelques minutes au lieu d'heures (version, compatibilité min/max déclarée sur la boutique, prix HT, éditeur, dates). Ce que l'API ne donne pas (catégories, version de PHP, description longue) est gardé des pages. L'API ne publie pas de nombre de téléchargements.
-- **RM3982** — Versions de Dolibarr prises en charge visibles sur la fiche d'un module et dans les listes : minimum déclaré → version la plus récente, déclarée ou déduite (branches du dépôt, README, changelog, activité récente), avec sa source. Colonne « Dolibarr » triable, filtre « prend en charge la version N ». Les tables des versions et des sources indiquent « Dolibarr déclaré ».
+- Collecte du Dolistore par son API (`app:collect:dolistore --api`, clé publique de Dolibarr dans `DOLISTORE_API_KEY`) : tous les produits en quelques minutes au lieu d'heures (version, compatibilité min/max déclarée sur la boutique, prix HT, éditeur, dates). Ce que l'API ne donne pas (catégories, version de PHP, description longue) est gardé des pages. L'API ne publie pas de nombre de téléchargements.
+- Versions de Dolibarr prises en charge visibles sur la fiche d'un module et dans les listes : minimum déclaré → version la plus récente, déclarée ou déduite (branches du dépôt, README, changelog, activité récente), avec sa source. Colonne « Dolibarr » triable, filtre « prend en charge la version N ». Les tables des versions et des sources indiquent « Dolibarr déclaré ».
 
 ## 2026-11-29 — version aab8212ea82e (personnes et comptes, éléments de score)
 
 ### Ajouté
-- **RM3976** — Personnes et comptes : une personne regroupe ses comptes (compte GitHub, simple nom de commit) ; ses commits, ses contributions au cœur et sa note comptent tous ses comptes, la fiche d'un compte rattaché renvoie vers la personne, les listes et le tableau de bord comptent des personnes. Un nom de commit est rattaché quand GitHub relie lui-même ses commits à un compte (`app:people:link-github`, jamais sur une ressemblance de noms) ; un administrateur rattache ou détache librement depuis la fiche (décisions gardées dans `person_link`, prioritaires, jamais écrasées par un lot).
-- **RM3975** — Éléments de score enregistrés séparément (`score_item` : critère, points, explication, signal connu ou non) ; la note d'un module est leur somme aux poids de la configuration. Un changement de poids dans Administration › Configuration › Qualité refait aussitôt la somme (sans rien relire), puis les notes des éditeurs et intervenants ; boutons « Refaire la somme » et « Recalcul complet », commande `app:quality:resum`. Historique hebdomadaire des notes (`score_history`). Calculés dans chaque base à partir de ses propres données : jamais dans un lot.
+- Personnes et comptes : une personne regroupe ses comptes (compte GitHub, simple nom de commit) ; ses commits, ses contributions au cœur et sa note comptent tous ses comptes, la fiche d'un compte rattaché renvoie vers la personne, les listes et le tableau de bord comptent des personnes. Un nom de commit est rattaché quand GitHub relie lui-même ses commits à un compte (`app:people:link-github`, jamais sur une ressemblance de noms) ; un administrateur rattache ou détache librement depuis la fiche (décisions gardées dans `person_link`, prioritaires, jamais écrasées par un lot).
+- Éléments de score enregistrés séparément (`score_item` : critère, points, explication, signal connu ou non) ; la note d'un module est leur somme aux poids de la configuration. Un changement de poids dans Administration › Configuration › Qualité refait aussitôt la somme (sans rien relire), puis les notes des éditeurs et intervenants ; boutons « Refaire la somme » et « Recalcul complet », commande `app:quality:resum`. Historique hebdomadaire des notes (`score_history`). Calculés dans chaque base à partir de ses propres données : jamais dans un lot.
 
 ### Modifié
-- **RM3974** — Critère de compatibilité : 4 points de moins (sur 20) par version de retard sur la dernière version stable, réglable (Administration › Configuration › Qualité) — un module pour la 22 a 12/20, pour la 20 4/20 (avant : 5 points par version, 0 dès 4 versions).
+- Critère de compatibilité : 4 points de moins (sur 20) par version de retard sur la dernière version stable, réglable (Administration › Configuration › Qualité) — un module pour la 22 a 12/20, pour la 20 4/20 (avant : 5 points par version, 0 dès 4 versions).
 
 ## 2026-11-29 — version f40c58d18ecc (lots de données, compatibilité, note des intervenants)
 
 ### Corrigé
-- **RM3974** — Compatibilité Dolibarr sous-estimée : seul le minimum déclaré (`need_dolibarr_version`) était lu, d'où « jusqu'à 13 » pour des modules maintenus pour la 20. La version la plus récente est maintenant déduite aussi des branches du dépôt nommées d'après une version (« 20.0 », « v21 » : lues par `ls-remote`), des versions citées dans le README et le changelog, et à défaut d'autre indice de l'activité récente (présumé : version actuelle − 2). La source est affichée dans l'explication du critère.
+- Compatibilité Dolibarr sous-estimée : seul le minimum déclaré (`need_dolibarr_version`) était lu, d'où « jusqu'à 13 » pour des modules maintenus pour la 20. La version la plus récente est maintenant déduite aussi des branches du dépôt nommées d'après une version (« 20.0 », « v21 » : lues par `ls-remote`), des versions citées dans le README et le changelog, et à défaut d'autre indice de l'activité récente (présumé : version actuelle − 2). La source est affichée dans l'explication du critère.
 
 ### Ajouté
-- **RM3973** — Note des intervenants : nouvel élément « contributions au cœur de Dolibarr » (PR fusionnées, taux d'acceptation, tickets, récence ; sur 100, poids réglables), qui compte pour un tiers à la moitié de la note selon le volume, sans jamais faire baisser celle d'un auteur de modules ; c'est toute la note d'un intervenant sans module. Il remplace le petit bonus des PR fusionnées. Détail affiché sur la fiche, réglages dans Administration › Configuration › Qualité.
-- **RM3968** — Migration de données par lots : `app:data:export` écrit le lot de ce qui a changé dans le catalogue depuis le précédent (lignes repérées par leur clé naturelle — clé de module, slug, référence… — relations comprises : portables entre dev et prod), `app:data:apply` l'applique en une transaction, dans l'ordre, sans rien réécrire d'identique (rejouer ne change rien), registre `data_batch`. Les comptes, la configuration, les avis, les décisions, les chiffres privés et les jetons de la prod ne sont jamais dans un lot. Lot complet (`--full`) : un instantané qui aligne une base. Les colonnes calculées à partir de ce qui ne vit qu'en prod (notes des modules, éditeurs et intervenants, moyenne des avis, cycle de vie, activité) ne sont jamais dans un lot : `app:quality:compute` les recalcule en prod après l'application ; un drapeau « test / réel » posé par un administrateur en prod est gardé.
+- Note des intervenants : nouvel élément « contributions au cœur de Dolibarr » (PR fusionnées, taux d'acceptation, tickets, récence ; sur 100, poids réglables), qui compte pour un tiers à la moitié de la note selon le volume, sans jamais faire baisser celle d'un auteur de modules ; c'est toute la note d'un intervenant sans module. Il remplace le petit bonus des PR fusionnées. Détail affiché sur la fiche, réglages dans Administration › Configuration › Qualité.
+- Migration de données par lots : `app:data:export` écrit le lot de ce qui a changé dans le catalogue depuis le précédent (lignes repérées par leur clé naturelle — clé de module, slug, référence… — relations comprises : portables entre dev et prod), `app:data:apply` l'applique en une transaction, dans l'ordre, sans rien réécrire d'identique (rejouer ne change rien), registre `data_batch`. Les comptes, la configuration, les avis, les décisions, les chiffres privés et les jetons de la prod ne sont jamais dans un lot. Lot complet (`--full`) : un instantané qui aligne une base. Les colonnes calculées à partir de ce qui ne vit qu'en prod (notes des modules, éditeurs et intervenants, moyenne des avis, cycle de vie, activité) ne sont jamais dans un lot : `app:quality:compute` les recalcule en prod après l'application ; un drapeau « test / réel » posé par un administrateur en prod est gardé.
 
 ### Modifié
-- **RM3968** — Les collectes et les calculs n'écrivent plus que ce qui change : notes et activités des éditeurs et intervenants mises à jour seulement si elles bougent, dates de dernière activité inchangées gardées telles quelles, dates « vu le » / « lu le » des modules, versions et sources avancées une fois par semaine au plus, README réappliqués seulement s'ils ont changé. Un calcul des notes sans nouveauté passe de ~8 500 lignes réécrites à 0.
-- **RM3968** — Cache des pages : chaque requête SQL qui écrit au moins une ligne (ORM ou SQL direct) note sa table (middleware DBAL) ; seules ces tables invalident les pages, au lieu de toutes à la fin de chaque commande.
+- Les collectes et les calculs n'écrivent plus que ce qui change : notes et activités des éditeurs et intervenants mises à jour seulement si elles bougent, dates de dernière activité inchangées gardées telles quelles, dates « vu le » / « lu le » des modules, versions et sources avancées une fois par semaine au plus, README réappliqués seulement s'ils ont changé. Un calcul des notes sans nouveauté passe de ~8 500 lignes réécrites à 0.
+- Cache des pages : chaque requête SQL qui écrit au moins une ligne (ORM ou SQL direct) note sa table (middleware DBAL) ; seules ces tables invalident les pages, au lieu de toutes à la fin de chaque commande.
 
 ## 2026-11-29 — colonnes des logos
 
 ### Modifié
-- **RM3958** — Logos et avatars dans une colonne dédiée des listes (Logo, Logo éd., Avatar ; masquables par le menu Colonnes), et après le nom dans le titre des fiches.
+- Logos et avatars dans une colonne dédiée des listes (Logo, Logo éd., Avatar ; masquables par le menu Colonnes), et après le nom dans le titre des fiches.
 
 ## 2026-11-29 — logos, avatars et captures d'écran
 
 ### Ajouté
-- **RM3958** — Logos des éditeurs (logo de leur site, sinon leur compte GitHub, sinon l'icône du site ; logos blancs sur fond transparent écartés), avatars GitHub des intervenants, captures d'écran des modules (images de leur README et galerie de leur fiche Dolistore) : `app:collect:media`, images gardées chez nous (réencodées en WebP, SVG sans script ni référence externe), servies par `/media/…` avec un cache d'un an. Carrousel des logos des principaux éditeurs et trois lignes d'avatars des principaux contributeurs sur le dashboard ; logos et avatars dans les listes et sur les fiches (initiales à défaut) ; captures sur la fiche module.
+- Logos des éditeurs (logo de leur site, sinon leur compte GitHub, sinon l'icône du site ; logos blancs sur fond transparent écartés), avatars GitHub des intervenants, captures d'écran des modules (images de leur README et galerie de leur fiche Dolistore) : `app:collect:media`, images gardées chez nous (réencodées en WebP, SVG sans script ni référence externe), servies par `/media/…` avec un cache d'un an. Carrousel des logos des principaux éditeurs et trois lignes d'avatars des principaux contributeurs sur le dashboard ; logos et avatars dans les listes et sur les fiches (initiales à défaut) ; captures sur la fiche module.
 
 ## 2026-11-29 — HTML minifié
 
 ### Modifié
-- **RM3955** — HTML minifié à l'envoi (blancs et commentaires ; `pre`, `textarea`, `script` et `style` intacts ; réglage « HTML minifié » dans Affichage) ; les noms du Dolibear ne sont plus dans la page mais chargés à part (`/dolibear.json`) : dashboard de 32,8 à 22 Ko.
+- HTML minifié à l'envoi (blancs et commentaires ; `pre`, `textarea`, `script` et `style` intacts ; réglage « HTML minifié » dans Affichage) ; les noms du Dolibear ne sont plus dans la page mais chargés à part (`/dolibear.json`) : dashboard de 32,8 à 22 Ko.
 
 ## 2026-11-29 — assets en modules
 
 ### Modifié
-- **RM3955** — Assets en modules : styles en SCSS (un module par sujet) compilés compressés, JavaScript découpé en modules ES (menu, colonnes, listes, modales ; Dolibear chargé sur le dashboard seulement), minifiés et versionnés par AssetMapper ; plus aucun style ni script dans les gabarits.
+- Assets en modules : styles en SCSS (un module par sujet) compilés compressés, JavaScript découpé en modules ES (menu, colonnes, listes, modales ; Dolibear chargé sur le dashboard seulement), minifiés et versionnés par AssetMapper ; plus aucun style ni script dans les gabarits.
 
 ## 2026-11-29 — troisième mise en production du jour
 
 ### Corrigé
-- **RM3951** — Déploiement bloqué au `cache:warmup` : les réglages ne sont plus chargés que pour les commandes du catalogue (`app:*`).
+- Déploiement bloqué au `cache:warmup` : les réglages ne sont plus chargés que pour les commandes du catalogue (`app:*`).
 
 ### Ajouté
-- **RM3951** — Paramètres d'administration en onglets et sections (Comptes, Qualité, Cycle de vie, Affichage, Collectes) : poids des critères du score (ramenés à 100), règles de la note des éditeurs et intervenants (décroissance par rang, poids des modules obsolètes, points pour le nombre de modules, part des avis, prudence), seuils du cycle de vie et de l'activité, lignes par page, sources avant défilement, Dolibear, cache des pages, valeurs par défaut des collectes ; les valeurs par défaut reprennent le comportement précédent.
+- Paramètres d'administration en onglets et sections (Comptes, Qualité, Cycle de vie, Affichage, Collectes) : poids des critères du score (ramenés à 100), règles de la note des éditeurs et intervenants (décroissance par rang, poids des modules obsolètes, points pour le nombre de modules, part des avis, prudence), seuils du cycle de vie et de l'activité, lignes par page, sources avant défilement, Dolibear, cache des pages, valeurs par défaut des collectes ; les valeurs par défaut reprennent le comportement précédent.
 
 ### Modifié
-- **RM3951** — Lignes des listes alternées sur fond gris léger.
+- Lignes des listes alternées sur fond gris léger.
 
 ## 2026-11-29 — seconde mise en production du jour
 
 ### Ajouté
-- **RM3947** — README et changelog des modules : magasin brut des fichiers lus dans les dépôts (`RAW_DIR`, avec le commit de chaque dépôt) ; `app:collect:docs` ne relit que les dépôts dont le commit a changé (workers en parallèle, `--offline` pour retraiter le magasin sans réseau) ; section « Documentation du dépôt » sur la fiche module (Markdown sans HTML ni images, liens relatifs vers le dépôt) ; README et changelog ajoutés au texte d'extraction des fonctionnalités. Données : 1 352 modules documentés, 2 734 fonctionnalités extraites des README (modules sans fonctionnalité : 1 165 → 332).
-- **RM3950** — Cache des pages du menu principal : table `cache_stamp` (version et date de dernière écriture de chaque table, mises à jour à chaque écriture de l'ORM et à la fin des commandes `app:*`) ; une page n'est recalculée que si une table qu'elle affiche a changé (≈ 10 ms servie du cache) ; `app:cache:touch` après un rechargement de données ; dashboard indexé sur ces versions.
+- README et changelog des modules : magasin brut des fichiers lus dans les dépôts (`RAW_DIR`, avec le commit de chaque dépôt) ; `app:collect:docs` ne relit que les dépôts dont le commit a changé (workers en parallèle, `--offline` pour retraiter le magasin sans réseau) ; section « Documentation du dépôt » sur la fiche module (Markdown sans HTML ni images, liens relatifs vers le dépôt) ; README et changelog ajoutés au texte d'extraction des fonctionnalités. Données : 1 352 modules documentés, 2 734 fonctionnalités extraites des README (modules sans fonctionnalité : 1 165 → 332).
+- Cache des pages du menu principal : table `cache_stamp` (version et date de dernière écriture de chaque table, mises à jour à chaque écriture de l'ORM et à la fin des commandes `app:*`) ; une page n'est recalculée que si une table qu'elle affiche a changé (≈ 10 ms servie du cache) ; `app:cache:touch` après un rechargement de données ; dashboard indexé sur ces versions.
 
 ### Modifié
-- **RM3949** — Mise en page aérée : marges de 5,5 % en grand écran, cellules et titres plus espacés, survol des lignes de tableau, prix sur une ligne.
+- Mise en page aérée : marges de 5,5 % en grand écran, cellules et titres plus espacés, survol des lignes de tableau, prix sur une ligne.
 
 ## 2026-11-29 — version f769f195445d
 
 ### Ajouté
-- **RM3949** — Pleine largeur sur toutes les pages ; dashboard en 3 colonnes ; chiffres groupés et colorés (catalogue, fonctionnalités avec leurs catégories, PR et tickets du cœur) ; liens « Tous les… » en boutons légers ; notes des éditeurs dans le panneau des éditeurs ; nombre d'intervenants publiant des modules ; sources longues dans une zone défilante (originaux d'abord, forks ensuite).
+- Pleine largeur sur toutes les pages ; dashboard en 3 colonnes ; chiffres groupés et colorés (catalogue, fonctionnalités avec leurs catégories, PR et tickets du cœur) ; liens « Tous les… » en boutons légers ; notes des éditeurs dans le panneau des éditeurs ; nombre d'intervenants publiant des modules ; sources longues dans une zone défilante (originaux d'abord, forks ensuite).
 
 ### Modifié
-- **RM3948** — Vitesse des pages : comptages groupés dans les listes de modules (104 → 6 requêtes), relations des classes préchargées (74 → 3), filtre « implémentée » par `EXISTS` (1 s → 0,14 s), index trigrammes et GIN sur les PR et tickets du cœur (extension `pg_trgm`), dashboard en cache.
+- Vitesse des pages : comptages groupés dans les listes de modules (104 → 6 requêtes), relations des classes préchargées (74 → 3), filtre « implémentée » par `EXISTS` (1 s → 0,14 s), index trigrammes et GIN sur les PR et tickets du cœur (extension `pg_trgm`), dashboard en cache.
 
 ## 2026-11-28 — versions du jour, jusqu'à f986698722e3
 
 ### Ajouté
-- **RM3946** — Menu principal responsive (bouton ☰ sous 900 px) ; grand logo Dolibarr à côté du titre du dashboard ; le Dolibear animé du dashboard (se promène, s'accroche aux menus, tapote les blocs et en fait sortir le nom d'un module, d'un éditeur, d'un intervenant…, fuit la souris ; immobile si le navigateur demande moins d'animations) ; liens « Tous les… » sous les panneaux.
-- **RM3925** — Site public, jamais indexé (consultation sans compte ; compte, avis et administration réservés aux connectés ; `X-Robots-Tag` et meta `noindex, nofollow`) ; fil d'Ariane ; modèle type de liste (`templates/_list.html.twig`, `App\ListView`) : tri, filtres, pagination, colonnes optionnelles, plusieurs listes par page rechargées en AJAX, appliqué à toutes les listes ; logo Dolibarr et favicon.
-- **RM3926** — Inscription en libre-service (confirmation par e-mail, activation par un administrateur, groupes Inscrits / Membres / Administrateurs) ; captcha « Dolibear » ; compte commun ; mot de passe changé par lien à usage unique.
-- **RM3927** — Modules publiés hors GitHub (GitLab.com, Framagit, Codeberg, Gitea, Gogs, SourceForge, Packagist, GitLab d'éditeurs) ; forges rattachées à un éditeur, groupes GitLab ; page des forges ; un module trouvé à plusieurs endroits fusionne ses sources (la version la plus récente fait foi).
-- **RM3934** — Qualité des modules : avis et notes des membres (modules et éditeurs), score sur 100 expliqué (entretien, compatibilité, popularité, avis, éditeur, transparence ; valeur neutre si inconnu) ; bouton admin « module de test ».
-- **RM3941** — Cycle de vie des modules (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; activité des éditeurs et intervenants ; note des éditeurs et intervenants fondée sur leurs meilleurs modules, les plus récents et les plus notés, nombre de modules compris ; note de l'éditeur dans la liste des modules.
-- **RM3942** — Partenaires privilégiés Dolibarr ; numéros de modules réservés (wiki) ; page des sources de l'outil.
+- Menu principal responsive (bouton ☰ sous 900 px) ; grand logo Dolibarr à côté du titre du dashboard ; le Dolibear animé du dashboard (se promène, s'accroche aux menus, tapote les blocs et en fait sortir le nom d'un module, d'un éditeur, d'un intervenant…, fuit la souris ; immobile si le navigateur demande moins d'animations) ; liens « Tous les… » sous les panneaux.
+- Site public, jamais indexé (consultation sans compte ; compte, avis et administration réservés aux connectés ; `X-Robots-Tag` et meta `noindex, nofollow`) ; fil d'Ariane ; modèle type de liste (`templates/_list.html.twig`, `App\ListView`) : tri, filtres, pagination, colonnes optionnelles, plusieurs listes par page rechargées en AJAX, appliqué à toutes les listes ; logo Dolibarr et favicon.
+- Inscription en libre-service (confirmation par e-mail, activation par un administrateur, groupes Inscrits / Membres / Administrateurs) ; captcha « Dolibear » ; compte commun ; mot de passe changé par lien à usage unique.
+- Modules publiés hors GitHub (GitLab.com, Framagit, Codeberg, Gitea, Gogs, SourceForge, Packagist, GitLab d'éditeurs) ; forges rattachées à un éditeur, groupes GitLab ; page des forges ; un module trouvé à plusieurs endroits fusionne ses sources (la version la plus récente fait foi).
+- Qualité des modules : avis et notes des membres (modules et éditeurs), score sur 100 expliqué (entretien, compatibilité, popularité, avis, éditeur, transparence ; valeur neutre si inconnu) ; bouton admin « module de test ».
+- Cycle de vie des modules (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; activité des éditeurs et intervenants ; note des éditeurs et intervenants fondée sur leurs meilleurs modules, les plus récents et les plus notés, nombre de modules compris ; note de l'éditeur dans la liste des modules.
+- Partenaires privilégiés Dolibarr ; numéros de modules réservés (wiki) ; page des sources de l'outil.
 
 ## 2026-11-27
 
 ### Ajouté
-- **RM3888** — Couverture GitHub complète : recherche découpée par dates, dépôts des comptes éditeurs, forks à commits propres rattachés à leur parent ; descripteurs en Windows-1252 ; une erreur sur un dépôt n'arrête plus la collecte.
-- **RM3910** / **RM3912** — Doublons de modules (fiches par version, titres commerciaux, boutiques) : fusion des seuls cas sûrs, page d'administration pour trancher les autres.
-- **RM3914** — Domaines des fonctionnalités (taxonomie à deux niveaux), page Domaines, « Qui a travaillé sur… ? » par domaine.
-- **RM3887** — Détection des secrets publiés dans les dépôts GitHub des modules (`app:security:scan-secrets`, valeurs jamais conservées en clair) et procédure de signalement aux éditeurs (`docs/SECURITY-SCAN.md`).
-- **RM3884** — Tri et filtres par colonne ; filtre « implémentée oui / non » ; fonctionnalités « demandées » créées depuis les PR et tickets du cœur ; page « Qui a travaillé sur… ? » (export CSV) ; intervenants (committers des dépôts de modules, auteurs du cœur) ; page d'accueil avec indicateurs ; PR mergées du cœur ; instantanés des données (`app:snapshot:export`) ; `docs/DATA.md` et `docs/agents/`.
-- **RM3868** — Regroupement des fonctionnalités : similarité textuelle (affichée, ne décide rien) et classes d'équivalence jugées bloc par bloc ; relations entre classes ; page des classes.
-- **RM3878** — Tickets du cœur et corps des PR (citations, 👍) ; liens fonctionnalité ↔ PR / ticket ; extraction des fonctionnalités décrites par chaque module.
-- **RM3865** — Collecteurs Dolistore, GitHub, PR du cœur, boutiques WooCommerce ; dédoublonnage ; similarité entre modules ; référentiel de fonctionnalités et classement des modules ; fiches éditeurs ; pagination.
-- **RM3864** — Socle : modèle de données, inventaire des modules par analyse statique des descripteurs, import des `docs/features.yml`, pages modules / dépendances / fonctionnalités, connexion, licence GPL-3.0-or-later.
+- Couverture GitHub complète : recherche découpée par dates, dépôts des comptes éditeurs, forks à commits propres rattachés à leur parent ; descripteurs en Windows-1252 ; une erreur sur un dépôt n'arrête plus la collecte.
+- Doublons de modules (fiches par version, titres commerciaux, boutiques) : fusion des seuls cas sûrs, page d'administration pour trancher les autres.
+- Domaines des fonctionnalités (taxonomie à deux niveaux), page Domaines, « Qui a travaillé sur… ? » par domaine.
+- Détection des secrets publiés dans les dépôts GitHub des modules (`app:security:scan-secrets`, valeurs jamais conservées en clair) et procédure de signalement aux éditeurs (`docs/SECURITY-SCAN.md`).
+- Tri et filtres par colonne ; filtre « implémentée oui / non » ; fonctionnalités « demandées » créées depuis les PR et tickets du cœur ; page « Qui a travaillé sur… ? » (export CSV) ; intervenants (committers des dépôts de modules, auteurs du cœur) ; page d'accueil avec indicateurs ; PR mergées du cœur ; instantanés des données (`app:snapshot:export`) ; `docs/DATA.md` et `docs/agents/`.
+- Regroupement des fonctionnalités : similarité textuelle (affichée, ne décide rien) et classes d'équivalence jugées bloc par bloc ; relations entre classes ; page des classes.
+- Tickets du cœur et corps des PR (citations, 👍) ; liens fonctionnalité ↔ PR / ticket ; extraction des fonctionnalités décrites par chaque module.
+- Collecteurs Dolistore, GitHub, PR du cœur, boutiques WooCommerce ; dédoublonnage ; similarité entre modules ; référentiel de fonctionnalités et classement des modules ; fiches éditeurs ; pagination.
+- Socle : modèle de données, inventaire des modules par analyse statique des descripteurs, import des `docs/features.yml`, pages modules / dépendances / fonctionnalités, connexion, licence GPL-3.0-or-later.
 
 ### Corrigé
 - Liste des modules en erreur 500 quand une clé de module contenait un tiret (`dolistore-<id>`).

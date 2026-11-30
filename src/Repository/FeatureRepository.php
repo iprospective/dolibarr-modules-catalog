@@ -135,6 +135,76 @@ class FeatureRepository extends ServiceEntityRepository
             ->setMaxResults(200)->getQuery()->getResult();
     }
 
+    /**
+     * Classes of features for the module search (RM3994): their representative, whose label or that of
+     * one of its equivalent formulations contains every word typed; the most implemented first.
+     *
+     * @return list<array{ref: string, label: string, domain: ?string, members: int, modules: int}>
+     */
+    public function suggestClasses(string $query, int $limit = 15): array
+    {
+        $words = array_slice(preg_split('/\s+/', mb_strtolower(trim($query)), -1, PREG_SPLIT_NO_EMPTY), 0, 6);
+        if (!$words) {
+            return [];
+        }
+        // without accents on both sides (« electronique » finds « électronique »)
+        $from = 'àâäáãéèêëíìîïóòôöõúùûüçñœ';
+        $to = 'aaaaaeeeeiiiiooooouuuucno';
+        $plain = static fn (string $col) => "translate(LOWER($col), '$from', '$to')";
+        $where = [];
+        $params = [];
+        foreach ($words as $i => $w) {
+            $where[] = '('.$plain('r.label_fr')." LIKE :w$i OR LOWER(COALESCE(r.label_en, '')) LIKE :w$i OR LOWER(r.ref) LIKE :w$i"
+                .' OR EXISTS (SELECT 1 FROM feature x WHERE x.canonical_id = r.id AND ('.$plain('x.label_fr')." LIKE :w$i OR LOWER(COALESCE(x.label_en, '')) LIKE :w$i)))";
+            $params["w$i"] = '%'.addcslashes(strtr($w, array_combine(mb_str_split($from), str_split($to))), '%_\\').'%';
+        }
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT r.ref, r.label_fr AS label, r.domain,'
+            .' (SELECT COUNT(*) FROM feature x WHERE x.canonical_id = r.id) AS members,'
+            ." (SELECT COUNT(DISTINCT c.module_id) FROM coverage c JOIN feature cf ON cf.id = c.feature_id WHERE (cf.id = r.id OR cf.canonical_id = r.id) AND c.degree IN ('complete', 'partial')) AS modules"
+            .' FROM feature r WHERE r.canonical_id IS NULL AND '.implode(' AND ', $where)
+            .' ORDER BY modules DESC, r.label_fr LIMIT '.max(1, $limit),
+            $params,
+        );
+
+        return array_map(static fn (array $r) => ['ref' => $r['ref'], 'label' => $r['label'], 'domain' => $r['domain'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], $rows);
+    }
+
+    /**
+     * The classes of the features named by these refs: each feature is replaced by the representative
+     * of its class, so that searching one formulation finds the modules of all the equivalent ones.
+     *
+     * @param list<string> $refs
+     *
+     * @return list<array{feature: Feature, members: int}> in the order of the refs, without duplicates
+     */
+    public function classesOf(array $refs): array
+    {
+        $refs = array_values(array_unique(array_filter($refs, 'is_string')));
+        if (!$refs) {
+            return [];
+        }
+        $byRef = [];
+        foreach ($this->createQueryBuilder('f')->leftJoin('f.canonical', 'c')->addSelect('c')->where('f.ref IN (:refs)')->setParameter('refs', $refs)->getQuery()->getResult() as $f) {
+            $byRef[$f->getRef()] = $f->getRepresentative();
+        }
+        $out = [];
+        foreach ($refs as $ref) {
+            if (isset($byRef[$ref])) {
+                $out[$byRef[$ref]->getRef()] ??= $byRef[$ref];
+            }
+        }
+        if (!$out) {
+            return [];
+        }
+        $members = $this->getEntityManager()->getConnection()->fetchAllKeyValue(
+            'SELECT canonical_id, COUNT(*) FROM feature WHERE canonical_id IN (?) GROUP BY canonical_id',
+            [array_map(static fn (Feature $f) => $f->getId(), $out)], [\Doctrine\DBAL\ArrayParameterType::INTEGER],
+        );
+
+        return array_values(array_map(static fn (Feature $f) => ['feature' => $f, 'members' => (int) ($members[$f->getId()] ?? 0)], $out));
+    }
+
     /** @return Feature[] formulations grouped under this feature */
     public function members(Feature $feature): array
     {

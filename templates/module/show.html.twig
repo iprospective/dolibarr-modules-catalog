@@ -19,16 +19,12 @@
 {% elseif module.lifecycle == 'core' %}<p class="notice">Ce module est intégré au cœur de Dolibarr : la fonction est disponible en standard.</p>{% endif %}
 {% if module.test %}<p class="muted">{{ module.testDecided ? 'Classé par un administrateur' : 'Repéré automatiquement (' ~ module.testFlag|replace({'auto:template-name': 'nom et description de modèle', 'auto:template-source': 'toutes ses sources sont des modèles'}) ~ ')' }} : listé à part, compté nulle part.</p>{% endif %}
 {% include 'module/_sources.html.twig' with {sources: module.sources} %}
-{% if module.screenshots %}
-<div class="shots" id="captures" aria-label="Captures d'écran">
-    {% for shot in module.screenshots %}<a href="{{ media_url(shot.file) }}" target="_blank" rel="noopener" title="{{ shot.source == 'README' ? 'Image du README' : 'Image de la fiche ' ~ shot.source }} — ouvrir en grand"><img src="{{ media_url(shot.thumb) }}" alt="Capture d'écran {{ loop.index }} de {{ module.name }}" loading="lazy"></a>{% endfor %}
-</div>
-{% endif %}
+{% set shots = [] %}
+{% for shot in module.screenshots %}{% set from = shot.source == 'README' ? 'Image du README' : 'Image de la fiche ' ~ shot.source %}{% set shots = shots|merge([{href: media_url(shot.file), thumb: media_url(shot.thumb), alt: 'Capture d\'écran ' ~ loop.index ~ ' de ' ~ module.name, title: from ~ ' — agrandir', caption: module.name ~ ' — ' ~ from}]) %}{% endfor %}
+{% include '_gallery.html.twig' with {items: shots, id: 'captures', label: 'Captures d\'écran'} only %}
 
+{% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
 
-{# RM3988 : cycle de vie et description à gauche, qualité à droite (1/2, puis 4/12 - 8/12, puis empilés) #}
-<div class="module-top">
-<div class="module-top-main">
 {% if not module.core %}
 <section id="cycle-de-vie">
 <h2>Cycle de vie {{ lifecycle_badge(module.lifecycle, module.lifecycleReason) }}</h2>
@@ -65,14 +61,13 @@
     <dt>Description</dt><dd>{{ module.description ?? '—' }}</dd>
     <dt>Permissions</dt><dd>{{ module.rightsCount }}</dd>
     <dt>Triggers</dt><dd>{{ module.hasTriggers ? 'oui' : 'non' }}</dd>
+    {% if module.implemented %}{% set imp = module.implemented %}
+    <dt>Hooks implémentés</dt><dd>{% for h, file in imp.hooks %}<a class="tag" href="{{ path('feature_show', {ref: 'hook.' ~ h|lower}) }}" title="{{ file }}">{{ h }}</a> {% else %}—{% endfor %}</dd>
+    <dt>Triggers implémentés</dt><dd>{% for t, file in imp.triggers %}<a class="tag" href="{{ path('feature_show', {ref: 'trigger.' ~ t|lower}) }}" title="{{ file }}">{{ t }}</a> {% else %}—{% endfor %}</dd>
+    {% endif %}
     <dt>Contextes de hooks</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
     <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
 </dl>
-</div>
-<div class="module-top-side">
-{% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
-</div>
-</div>
 
 {% if module.readme or module.changelog %}
 <h2 id="documentation">Documentation du dépôt</h2>

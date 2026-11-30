@@ -1,9 +1,9 @@
 # Données du catalogue : où elles sont, comment les retrouver, comment tout rejouer
 
-Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agents) ne doit dépendre d'un dossier temporaire ou du dossier de travail du code. Tout est rangé, daté, dans un dossier durable **hors du dépôt** (ce sont des données, pas du code) :
+Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agents) ne doit dépendre d'un dossier temporaire ou du dossier de travail du code. Tout est rangé, daté, dans un dossier durable **hors du dépôt** (ce sont des données, pas du code), noté `<DATA_DIR>` ci-dessous — à choisir sur un disque sauvegardé :
 
 ```
-/zfs/workspaces/dolibarr/data/doli-modules-catalog/      (ZFS, sauvegardé avec le workspace)
+<DATA_DIR>/                  (sauvegardé)
 ├── db/                      pg_dump -Fc datés de la base (restauration complète)
 ├── snapshots/<date_heure>/  instantanés JSONL.gz par jeu de données + manifest.json
 ├── agents/<date>/<étape>/   lots exportés, résultats des agents, scripts annexes des agents
@@ -32,16 +32,16 @@ Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agen
 | Intervenants (`app:collect:contributors`) | soir | 641 dépôts, 4 272 personnes |
 
 Agents (Sonnet 5.5) : classement des modules (6 lots), fiches éditeurs (6), liens PR/tickets ↔ fonctionnalités (22), extraction des fonctionnalités des modules (18), regroupement en classes (14).
-Domaines des fonctionnalités (RM3914, `agents/2026-11-27/domains/`) : 19 lots de 600 (classes et fonctionnalités hors classe), consigne `docs/agents/06-feature-domains.md` ; le lot 14 a été refait (le premier agent avait classé par mots-clés : résultat gardé à part, `rejected-014-keywords.json`) ; 10 855 domaines posés, 2 038 membres de classes rangés avec leur classe, 9 choix trop peu sûrs écartés. Relu sur ~130 exemples : juste dans 90 à 95 % des cas, à confirmer par un humain.
+Domaines des fonctionnalités (`agents/2026-11-27/domains/`) : 19 lots de 600 (classes et fonctionnalités hors classe), consigne `docs/agents/06-feature-domains.md` ; le lot 14 a été refait (le premier agent avait classé par mots-clés : résultat gardé à part, `rejected-014-keywords.json`) ; 10 855 domaines posés, 2 038 membres de classes rangés avec leur classe, 9 choix trop peu sûrs écartés. Relu sur ~130 exemples : juste dans 90 à 95 % des cas, à confirmer par un humain.
 
-README et changelog (RM3947, 2026-11-29) : `app:collect:docs --workers=8` a lu 1 509 dépôts (magasin brut `RAW_DIR`, 26 Mo, 3 055 fichiers) ; 1 352 modules ont un README ou un changelog. Extraction des fonctionnalités des 1 106 modules jamais extraits (995 grâce à leur README) : 8 sous-agents Sonnet 5.5, lots de 145, consigne `docs/agents/04-extract-features.md` complétée (README, changelog), `agents/2026-11-29/readme-features/` ; 2 734 fonctionnalités importées, modules sans aucune fonctionnalité : 1 165 → 332. À regrouper en classes (pas encore fait).
+README et changelog (2026-11-29) : `app:collect:docs --workers=8` a lu 1 509 dépôts (magasin brut `RAW_DIR`, 26 Mo, 3 055 fichiers) ; 1 352 modules ont un README ou un changelog. Extraction des fonctionnalités des 1 106 modules jamais extraits (995 grâce à leur README) : 8 sous-agents Sonnet 5.5, lots de 145, consigne `docs/agents/04-extract-features.md` complétée (README, changelog), `agents/2026-11-29/readme-features/` ; 2 734 fonctionnalités importées, modules sans aucune fonctionnalité : 1 165 → 332. À regrouper en classes (pas encore fait).
 
 ## Restaurer
 
 ```bash
 # base complète
 createdb doli_modules_catalog_restore
-pg_restore -d doli_modules_catalog_restore /zfs/workspaces/dolibarr/data/doli-modules-catalog/db/<fichier>.dump
+pg_restore -d doli_modules_catalog_restore <DATA_DIR>/db/<fichier>.dump
 
 # lire un instantané
 zcat snapshots/<date>/modules.jsonl.gz | head -1 | jq .
@@ -61,6 +61,7 @@ bin/console app:collect:core-prs --merged                         # PR mergées
 bin/console app:collect:core-prs --kind=issue                     # tickets
 bin/console app:catalog:dedupe
 bin/console app:editors:build
+bin/console app:editors:github-members                            # membres publics des organisations GitHub des éditeurs
 bin/console app:collect:contributors                              # historique git des dépôts + auteurs du cœur
 
 # étapes à agents : export → consigne docs/agents/NN-*.md → import
@@ -72,8 +73,8 @@ bin/console app:features:extract-export <dir>; bin/console app:features:extract-
 bin/console app:features:block-export <dir>  ; bin/console app:features:group-import <dir>/result-*.json
 
 bin/console app:compute:similarity
-bin/console app:snapshot:export /zfs/workspaces/dolibarr/data/doli-modules-catalog/snapshots
-pg_dump -Fc -d <base> -f /zfs/workspaces/dolibarr/data/doli-modules-catalog/db/doli_modules_catalog_$(date -u +%F_%H%M).dump
+bin/console app:snapshot:export <DATA_DIR>/snapshots
+pg_dump -Fc -d <base> -f <DATA_DIR>/db/doli_modules_catalog_$(date -u +%F_%H%M).dump
 ```
 
 Règle : **après chaque passage (collecte ou agents), un instantané + un dump**, et copier le dossier de travail des agents dans `agents/<date>/<étape>/` avant de le quitter.

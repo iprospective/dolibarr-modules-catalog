@@ -1,0 +1,177 @@
+# Fonctionnalités déduites des hooks et triggers qu'un module implémente (app:features:hooks).
+# Un trigger s'écrit OBJET_ACTION (ORDER_VALIDATE) : l'objet le plus long qui correspond donne le
+# libellé et le domaine, l'action donne le verbe. Un hook est une méthode de class/actions_*.class.php.
+
+objects:
+  ORDER_SUPPLIER: [commande fournisseur, achats/commandes]
+  LINEORDER_SUPPLIER: [ligne de commande fournisseur, achats/commandes]
+  BILL_SUPPLIER: [facture fournisseur, achats/factures]
+  LINEBILL_SUPPLIER: [ligne de facture fournisseur, achats/factures]
+  SUPPLIERBILLREC: [facture fournisseur récurrente, achats/factures]
+  PROPOSAL_SUPPLIER: [demande de prix fournisseur, achats/approvisionnement]
+  LINESUPPLIER_PROPOSAL: [ligne de demande de prix, achats/approvisionnement]
+  PAYMENT_SUPPLIER: [paiement fournisseur, finance/paiements]
+  ORDER: [commande client, ventes/commandes]
+  LINEORDER: [ligne de commande client, ventes/commandes]
+  PROPAL: [proposition commerciale, ventes/devis]
+  LINEPROPAL: [ligne de proposition commerciale, ventes/devis]
+  BILL: [facture client, ventes/factures]
+  LINEBILL: [ligne de facture client, ventes/factures]
+  BILLREC: [facture récurrente, ventes/factures]
+  PAYMENT_CUSTOMER: [paiement client, finance/paiements]
+  PAYMENTONLINE: [paiement en ligne, finance/paiements]
+  PAYMENT: [paiement, finance/paiements]
+  DISCOUNT: [remise, ventes/tarifs]
+  CONTRACT: [contrat, ventes/contrats]
+  LINECONTRACT: [ligne de contrat, ventes/contrats]
+  SHIPPING: [expédition, logistique/expeditions]
+  LINESHIPPING: [ligne d'expédition, logistique/expeditions]
+  DELIVERY: [bon de livraison, logistique/expeditions]
+  RECEPTION: [réception, logistique/receptions]
+  LINERECEPTION: [ligne de réception, logistique/receptions]
+  COMPANY: [tiers, crm/tiers]
+  CONTACT: [contact, crm/tiers]
+  ACTION: [événement d'agenda, agenda/agenda]
+  PROJECT: [projet, projets/projets]
+  TASK_TIMESPENT: [temps passé, projets/temps]
+  TASK: [tâche de projet, projets/projets]
+  FICHINTER: [intervention, projets/interventions]
+  LINEFICHINTER: [ligne d'intervention, projets/interventions]
+  TICKET: [ticket, support/tickets]
+  PRODUCT_PRICE: [prix de produit, ventes/tarifs]
+  PRODUCT_CUSTOMER_PRICE: [prix client de produit, ventes/tarifs]
+  PRODUCT_BUYPRICE: [prix d'achat de produit, achats/fournisseurs]
+  PRODUCTLOT: [lot ou numéro de série, stock/lots]
+  PRODUCT: [produit, stock/produits]
+  STOCK_MOVEMENT: [mouvement de stock, stock/mouvements]
+  STOCK: [stock, stock/mouvements]
+  WAREHOUSE: [entrepôt, stock/entrepots]
+  STOCKTRANSFER: [transfert de stock, stock/mouvements]
+  MRP_MO: [ordre de fabrication, production/fabrication]
+  BOM: [nomenclature, production/fabrication]
+  USER: [utilisateur, administration/utilisateurs]
+  USERGROUP: [groupe d'utilisateurs, administration/utilisateurs]
+  MEMBER: [adhérent, metiers/associations]
+  DON: [don, metiers/associations]
+  EXPENSE_REPORT: [note de frais, rh/frais]
+  HOLIDAY: [congé, rh/conges]
+  SALARY: [salaire, rh/paie]
+  HRM: [compétences et évaluations, rh/competences]
+  RECRUITMENT: [recrutement, rh/recrutement]
+  BANKACCOUNT: [compte bancaire, finance/banque]
+  BANKACCOUNTLINE: [écriture bancaire, finance/banque]
+  BOOKKEEPING: [écriture comptable, finance/comptabilite]
+  TVA: [déclaration de TVA, finance/fiscalite]
+  SOCIALCONTRIBUTION: [charge sociale ou fiscale, finance/fiscalite]
+  LOAN: [emprunt, finance/tresorerie]
+  ASSET: [immobilisation, finance/immobilisations]
+  CATEGORY: [catégorie, crm/tiers]
+  MAILING: [e-mailing, communication/emails]
+  CRONJOB: [tâche planifiée, automatisation/taches-planifiees]
+  WEBSITE: [site web, ecommerce/site-web]
+  KNOWLEDGERECORD: [article de base de connaissances, support/tickets]
+  PARTNERSHIP: [partenariat, crm/suivi]
+  RESOURCE: [ressource, agenda/reservations]
+  CASHCONTROL: [contrôle de caisse, caisse]
+  ECMFILES: [fichier de la GED, documents/ged]
+  DOC: [document généré, documents/modeles]
+
+# les actions (la plus longue qui termine le code l'emporte)
+actions:
+  CLASSIFY_BILLED: classement facturé
+  CLASSIFY_UNBILLED: classement non facturé
+  CLOSE_SIGNED: signature
+  CLOSE_REFUSED: refus
+  SENTBYMAIL: envoi par e-mail
+  UNVALIDATE: retour en brouillon
+  SETDRAFT: retour en brouillon
+  VALIDATE: validation
+  APPROVE: approbation
+  REFUSE: refus
+  CREATE: création
+  INSERT: création
+  MODIFY: modification
+  UPDATE: modification
+  DELETE: suppression
+  CANCEL: annulation
+  CLOSE: clôture
+  REOPEN: réouverture
+  PAYED: paiement
+  PAID: paiement
+  SUBMIT: soumission
+  LOGIN: connexion
+  ENABLEDISABLE: activation ou désactivation
+
+# les hooks les plus courants ; les autres gardent leur nom
+hooks:
+  doActions: [actions ajoutées sur les fiches, interface/ergonomie]
+  formObjectOptions: [champs ajoutés sur les fiches, interface/ergonomie]
+  addMoreActionsButtons: [boutons d'action ajoutés sur les fiches, interface/ergonomie]
+  formConfirm: [confirmations ajoutées sur les fiches, interface/ergonomie]
+  printCommonFooter: [éléments ajoutés en pied de page, interface/ergonomie]
+  printTopRightMenu: [éléments ajoutés au menu du haut, interface/ergonomie]
+  printLeftBlock: [blocs ajoutés au menu de gauche, interface/ergonomie]
+  addHtmlHeader: [en-têtes HTML ajoutés aux pages, interface/themes]
+  formAddProductToDocumentCard: [ajout de produits aux documents modifié, ventes]
+  doDisplayMoreInfos: [informations ajoutées sur les fiches, interface/ergonomie]
+  formAddObjectLine: [saisie de ligne modifiée, ventes]
+  printObjectLine: [affichage des lignes modifié, ventes]
+  printObjectLineTitle: [titres des lignes modifiés, ventes]
+  doMassActions: [actions de masse ajoutées aux listes, pilotage/listes]
+  addMoreMassActions: [actions de masse ajoutées aux listes, pilotage/listes]
+  printFieldListSelect: [colonnes ajoutées aux listes, pilotage/listes]
+  printFieldListFrom: [colonnes ajoutées aux listes, pilotage/listes]
+  printFieldListWhere: [filtres ajoutés aux listes, pilotage/listes]
+  printFieldListOption: [filtres ajoutés aux listes, pilotage/listes]
+  printFieldListTitle: [colonnes ajoutées aux listes, pilotage/listes]
+  printFieldListValue: [colonnes ajoutées aux listes, pilotage/listes]
+  printFieldPreListTitle: [colonnes ajoutées aux listes, pilotage/listes]
+  printFieldListJoin: [colonnes ajoutées aux listes, pilotage/listes]
+  printFieldListFilters: [filtres ajoutés aux listes, pilotage/listes]
+  printFieldListSearchParam: [filtres ajoutés aux listes, pilotage/listes]
+  doPreMassActions: [actions de masse ajoutées aux listes, pilotage/listes]
+  printFieldListFooter: [totaux ajoutés aux listes, pilotage/listes]
+  beforePDFCreation: [PDF modifiés avant création, documents/modeles]
+  afterPDFCreation: [traitement des PDF après création, documents/modeles]
+  pdf_writelinedesc: [description des lignes des PDF modifiée, documents/modeles]
+  pdf_getlinetotalexcltax: [montants des lignes des PDF modifiés, documents/modeles]
+  getFormMail: [formulaire d'e-mail modifié, communication/emails]
+  sendMail: [envoi d'e-mails modifié, communication/emails]
+  addSearchEntry: [recherche rapide étendue, interface/ergonomie]
+  showLinkToObjectBlock: [liens vers d'autres objets, interface/ergonomie]
+  showLinkedObjectBlock: [objets liés affichés, interface/ergonomie]
+  completeTabsHead: [onglets ajoutés aux fiches, interface/ergonomie]
+  addStatisticLine: [statistiques ajoutées, pilotage/statistiques]
+  addOpenElementsDashboardLine: [lignes ajoutées au tableau de bord, pilotage/tableaux-de-bord]
+  addOpenElementsDashboardGroup: [groupes ajoutés au tableau de bord, pilotage/tableaux-de-bord]
+  createDictionaryFieldlist: [dictionnaires étendus, administration/configuration]
+  restrictedArea: [droits d'accès modifiés, administration/securite]
+  setContentSecurityPolicy: [politique de sécurité du contenu modifiée, administration/securite]
+  getNomUrl: [liens vers les objets modifiés, interface/ergonomie]
+  loadDataForCustomReports: [rapports personnalisés étendus, pilotage/statistiques]
+  emailElementlist: [modèles d'e-mail ajoutés, communication/emails]
+  getInputFileName: [import de fichiers étendu, integrations/import-export]
+
+# les fichiers de trigger du cœur de Dolibarr (toutes versions) : trouvés dans une copie complète de
+# Dolibarr, ce ne sont pas ceux d'un module
+core_trigger_files:
+  - interface_20_all_Logevents.class.php
+  - interface_20_modPaypal_PaypalWorkflow.class.php
+  - interface_20_modWorkflow_WorkflowManager.class.php
+  - interface_50_modAgenda_ActionsAuto.class.php
+  - interface_50_modBlockedlog_ActionsBlockedLog.class.php
+  - interface_50_modEventOrganization_EventOrganization.class.php
+  - interface_50_modIFTTT_IFTTT.class.php
+  - interface_50_modLdap_Ldapsynchro.class.php
+  - interface_50_modMailmanspip_Mailmanspipsynchro.class.php
+  - interface_50_modNotification_Notification.class.php
+  - interface_50_modTicket_TicketEmail.class.php
+  - interface_50_modVariants_VariantsImport.class.php
+  - interface_80_modStripe_Stripe.class.php
+  - interface_90_modSociete_ContactRoles.class.php
+  - interface_95_modWebhook_WebhookTriggers.class.php
+  - interface_95_modZapier_ZapierTriggers.class.php
+  - interface_99_modBlockedlog_ActionsBlockedLog.class.php
+  - interface_99_modProduct_ApiCache.class.php
+  - interface_99_modWebhook_WebhookTriggers.class.php
+  - interface_99_modZapier_ZapierTriggers.class.php

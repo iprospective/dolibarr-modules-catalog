@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Corrigé
+- Fonctionnalités en double : quand les fiches d'un même module (une par version de Dolibarr sur le Dolistore) sont fusionnées, les fonctionnalités que chacune décrivait avec les mêmes mots n'en font plus qu'une (avec tous leurs liens). `app:features:merge-duplicates` nettoie l'existant. Sur la fiche d'une classe, les formulations identiques de plusieurs modules tiennent sur une ligne, avec la liste de ces modules.
+
 ## 2026-11-30 — version 5961cca54fed (recherche par fonctionnalités, membres des éditeurs, hooks et triggers, Aide, limite de consultation)
 
 ### Ajouté

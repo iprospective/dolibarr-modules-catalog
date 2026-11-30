@@ -178,13 +178,16 @@ final class FeatureController extends AbstractController
             new Column('confidence', 'Confiance', true, null, 'num', true),
         ]];
         $lists = [
-            'members' => ArrayList::build($request, 'members', $this->features->members($feature), [
-                'label' => static fn ($m) => $m->getLabelFr().' '.$m->getLabelEn(),
-                'module' => static fn ($m) => $m->getSourceModule()?->getName(),
-                'origin' => static fn ($m) => [$m->getOrigin()],
+            // one row per formulation: the modules that state it with the same words together (RM4005)
+            'members' => ArrayList::build($request, 'members', self::byWording($this->features->members($feature)), [
+                'label' => static fn ($r) => $r['first']->getLabelFr().' '.$r['first']->getLabelEn(),
+                'module' => static fn ($r) => implode(' ', array_map(static fn ($m) => $m->getSourceModule()?->getName() ?? '', $r['features'])),
+                'count' => static fn ($r) => \count($r['features']),
+                'origin' => static fn ($r) => array_values(array_unique(array_map(static fn ($m) => $m->getOrigin(), $r['features']))),
             ], 'label') + ['columns' => [
                 new Column('label', 'Formulation', true, Column::text('label', 'formulation…')),
-                new Column('module', 'Module', true, Column::text('module', 'module…')),
+                new Column('module', 'Modules', true, Column::text('module', 'module…')),
+                new Column('count', 'Nb', true, null, 'num'),
                 new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée', 'technical' => 'hook ou trigger'])),
             ]],
             'similar' => ArrayList::build($request, 'similar', $this->features->similar($feature, 200), [
@@ -254,5 +257,24 @@ final class FeatureController extends AbstractController
             'cited' => $proposals->byNumbers(array_merge(...array_map(static fn ($l) => $l->getItem()->getRefs(), $prLinks), ...[[]])),
             'leads' => [] !== $leads,
         ]);
+    }
+
+    /**
+     * Features grouped by their wording (same words, case and spaces aside).
+     *
+     * @param list<\App\Entity\Feature> $features
+     *
+     * @return list<array{first: \App\Entity\Feature, features: list<\App\Entity\Feature>}>
+     */
+    private static function byWording(array $features): array
+    {
+        $out = [];
+        foreach ($features as $f) {
+            $k = mb_strtolower(preg_replace('/\s+/', ' ', trim($f->getLabelFr())));
+            $out[$k] ??= ['first' => $f, 'features' => []];
+            $out[$k]['features'][] = $f;
+        }
+
+        return array_values($out);
     }
 }

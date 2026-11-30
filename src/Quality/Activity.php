@@ -32,7 +32,7 @@ final class Activity
         self::ACTIVE => ['Actif', 'ok', 'signe de vie depuis moins d\'un an'],
         self::STABLE => ['Stable', 'ok', 'peu de changements depuis plus d\'un an, mais compatible avec une version récente de Dolibarr'],
         self::DORMANT => ['En sommeil', 'warn', 'rien depuis plus d\'un an, compatibilité ancienne ou inconnue'],
-        self::ABANDONED => ['Abandonné', 'bad', 'rien depuis plus de 3 ans, dépôt archivé ou abandon annoncé, sans successeur connu'],
+        self::ABANDONED => ['Abandonné', 'bad', 'rien depuis plus de 3 ans et compatible au mieux avec une version de Dolibarr vieille d\'au moins 5 versions (ou inconnue), dépôt archivé ou abandon annoncé, sans successeur connu'],
         self::REPLACED => ['Remplacé', 'info', 'un autre module (du même éditeur ou d\'un concurrent) fait le travail, mieux'],
         self::CORE => ['Intégré au cœur', 'info', 'la fonctionnalité fait désormais partie de Dolibarr'],
         self::WITHDRAWN => ['Retiré', 'muted', 'retiré par son éditeur'],

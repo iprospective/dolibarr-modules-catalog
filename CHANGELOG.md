@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Corrigé
+- Cycle de vie : un module sans activité depuis plus de 3 ans n'est « abandonné » que si sa compatibilité est elle aussi très ancienne (au moins 5 versions de Dolibarr de retard, réglable, ou inconnue). Déclaré compatible avec une version plus récente, il est « en sommeil ».
+
 ### Modifié
 - Hooks et triggers : ce ne sont plus des fonctionnalités. Ils ont leurs propres tables, reliées aux modules (un module implémente un hook, dans les contextes que son code teste, ou réagit à un trigger, avec le lien vers le fichier) et aux classes de fonctionnalités (les hooks et triggers que les modules d'une classe utilisent bien plus que les autres : un indice, pas une preuve). Pages « Hooks » et « Triggers » sous Fonctionnalités, filtre de la liste des modules par hook ou trigger.
 

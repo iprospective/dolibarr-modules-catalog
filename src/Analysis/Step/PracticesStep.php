@@ -38,7 +38,7 @@ final class PracticesStep implements AnalysisStep
             // (only in a statement that builds a query: $sql…, MAIN_DB_PREFIX, ->query(), with SQL words)
             if (preg_match('/\b(SELECT|UPDATE|INSERT|DELETE)\b/', $code)) {
                 $o = null;
-                if (preg_match_all('/\'"\s*\.\s*\$(?!db->|this->db->)[A-Za-z_][\w]*(?:\[[^\]]*\]|->\w+)*\s*\.\s*"\'/', $code, $m, PREG_OFFSET_CAPTURE)) {
+                if (preg_match_all('/\'"\s*\.\s*\$(?!db->|this->db->|now\b|tms\b|date\w*\b|\w*date\b)[A-Za-z_][\w]*(?:\[[^\]]*\]|->\w+)*\s*\.\s*"\'/', $code, $m, PREG_OFFSET_CAPTURE)) {
                     foreach ($m[0] as [, $pos]) {
                         $begin = strrpos(substr($code, 0, $pos), ';');
                         $end = strpos($code, ';', $pos);
@@ -58,7 +58,8 @@ final class PracticesStep implements AnalysisStep
             }
 
             // pages (they load main.inc.php) check the rights of the user
-            if (!str_contains($f['rel'], '/') || str_starts_with($f['rel'], 'admin/')) {
+            // (not the files other pages include: config…, *.inc.php)
+            if ((!str_contains($f['rel'], '/') || str_starts_with($f['rel'], 'admin/')) && !preg_match('/^(config|conf)[^\/]*\.php$|\.inc\.php$/i', basename($f['rel']))) {
                 if (null !== ($o = $first('/main\.inc\.php/'))) {
                     $report->check('rights', (bool) preg_match('/restrictedArea\s*\(|accessforbidden\s*\(|hasRight\s*\(|->rights->|\$user->admin\b|isModEnabled\s*\(/', $code), $at($o));
                 }

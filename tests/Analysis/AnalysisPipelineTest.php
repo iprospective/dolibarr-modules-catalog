@@ -111,7 +111,7 @@ PHP;
             self::assertSame(0, $analysis['checks'][$rule]['ko'], $rule);
         }
         self::assertStringContainsString('card.php#L3', $analysis['checks']['superglobals']['samples'][0]);
-        self::assertSame(30, $analysis['score']); // met: triggers (2), debug (1), dangerous (3) of 20
+        self::assertSame(32, $analysis['score']); // met: triggers (2), debug (1), dangerous (3) of 19
 
         // the class « Facturation » goes with BILL_VALIDATE: 4 modules of 4, 2.5 times as often as all
         // the modules (10 analysed, 4 use it) — below the threshold of 3: no link; with 12 modules, a link

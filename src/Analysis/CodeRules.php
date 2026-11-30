@@ -12,7 +12,7 @@ final class CodeRules
     /** rule => [label, what is checked, weight] */
     public const RULES = [
         'superglobals' => ['Paramètres lus par GETPOST', 'Les paramètres de la requête passent par GETPOST()/GETPOSTINT(), qui les filtrent, et non par $_GET, $_POST ou $_REQUEST.', 3],
-        'sql_escape' => ['Valeurs échappées dans le SQL', 'Une valeur placée entre guillemets dans une requête passe par $db->escape() (ou un transtypage) : pas de « \'".$var."\' » brut.', 3],
+        'sql_escape' => ['Valeurs échappées dans le SQL (à vérifier)', 'Une valeur placée entre guillemets dans une requête passe par $db->escape() au moment où elle y entre : pas de « \'".$var."\' » brut. La variable a pu être échappée plus haut : chaque cas est à vérifier.', 2],
         'csrf' => ['Jeton anti-CSRF dans les formulaires', 'Chaque formulaire envoyé en POST porte le jeton de session (newToken()).', 2],
         'rights' => ['Droits vérifiés dans les pages', 'Chaque page qui charge Dolibarr vérifie les droits de l\'utilisateur (restrictedArea(), accessforbidden(), $user->hasRight()…).', 3],
         'hooks_return' => ['Hooks qui renvoient une valeur', 'Chaque méthode de hook renvoie un entier (0 : poursuivre, 1 : remplacer, -1 : erreur) : le cœur s\'en sert.', 2],

@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-30 — version 74a64c3e7d06 (compatibilité, API du Dolistore, fiche module, « contributeur »)
+
 ### Corrigé
 - **RM3987** — Compatibilité : les présomptions (« minimum déclaré + 2 versions », « activité récente ») ne jouent plus que sans indice réel au-delà du minimum ; une branche « 20.0 » n'est plus dépassée par « minimum 19, + 2 » puis « activité récente » (mmibrevo, mmiproject affichaient 22). Un minimum ne compte que pour une version qui ne déclare pas de maximum, et la présomption ne dépasse plus la version actuelle de Dolibarr.
 

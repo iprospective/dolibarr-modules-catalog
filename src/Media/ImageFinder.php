@@ -21,7 +21,7 @@ final class ImageFinder
      * Logo candidates of a website: an image named or classed "logo" near the top of the page, and
      * the icons, best first (touch icon, declared icons largest first, /favicon.ico).
      *
-     * @return array{logo: ?string, icons: list<string>}
+     * @return array{logo: ?string, more: list<string>, icons: list<string>}
      */
     public function siteLogos(string $site): array
     {
@@ -31,17 +31,42 @@ final class ImageFinder
             $html = substr($response->getContent(false), 0, 600_000);
             $base = $response->getInfo('url') ?: $site;
         } catch (\Throwable) {
-            return ['logo' => null, 'icons' => []];
+            return ['logo' => null, 'more' => [], 'icons' => []];
         }
         $logo = null;
-        // 1. <img> of the logo in the first part of the page (header)
-        if (preg_match_all('/<img\b[^>]*>/i', substr($html, 0, 120_000), $imgs)) {
+        $more = []; // other candidates, after the logo: the image declared for sharing the page
+        // 1. the logo the page declares (JSON-LD of the organisation)
+        if (preg_match('/"logo"\s*:\s*(?:\{[^}]*?"url"\s*:\s*)?"([^"]+\.(?:png|jpe?g|svg|webp|gif)[^"]*)"/i', $html, $m)) {
+            $logo = self::absolute(stripslashes($m[1]), $base);
+        }
+        // 2. <img> of the logo in the first part of the page (header): named or classed logo (WordPress
+        // custom-logo too), lazy loaded (data-src, srcset) or not
+        if (null === $logo && preg_match_all('/<img\b[^>]*>/i', substr($html, 0, 150_000), $imgs)) {
             foreach ($imgs[0] as $img) {
-                if (preg_match('/(class|id|alt|src)\s*=\s*["\'][^"\']*logo/i', $img) && preg_match('/\ssrc\s*=\s*["\']([^"\']+)["\']/i', $img, $m)
-                    && !preg_match('/^data:|partner|client|footer|payment/i', $m[1])) {
-                    $logo = self::absolute($m[1], $base);
-                    break;
+                if (!preg_match('/(class|id|alt|src|data-src|title)\s*=\s*["\'][^"\']*logo/i', $img)) {
+                    continue;
                 }
+                foreach (['data-src', 'data-lazy-src', 'src', 'srcset', 'data-srcset'] as $attr) {
+                    if (preg_match('/\s'.$attr.'\s*=\s*["\']([^"\'\s,]+)/i', $img, $m) && !preg_match('/^data:|partner|client|footer|payment/i', $m[1])) {
+                        $logo = self::absolute($m[1], $base);
+                        break 2;
+                    }
+                }
+            }
+        }
+        // 3. else the first image of the header
+        if (null === $logo && preg_match('/<header\b.*?<\/header>/is', substr($html, 0, 200_000), $h) && preg_match('/<img\b[^>]*\s(?:data-src|src)\s*=\s*["\']([^"\']+)["\']/i', $h[0], $m) && !preg_match('/^data:/i', $m[1])) {
+            $logo = self::absolute($m[1], $base);
+        }
+        // 4. the image for sharing the page (often the logo, sometimes a banner: kept only if it fits)
+        if (preg_match('/<meta\b[^>]*property\s*=\s*["\']og:(?:logo|image)["\'][^>]*content\s*=\s*["\']([^"\']+)["\']/i', $html, $m)
+            || preg_match('/<meta\b[^>]*content\s*=\s*["\']([^"\']+)["\'][^>]*property\s*=\s*["\']og:(?:logo|image)["\']/i', $html, $m)) {
+            // only when its name says it is a logo, or names the site: else a photo, a banner, a blank image
+            $label = (string) preg_replace('/^www\./', '', (string) parse_url($base, PHP_URL_HOST));
+            $word = strtolower((string) strtok($label, '.'));
+            $file = strtolower(basename((string) parse_url($m[1], PHP_URL_PATH)));
+            if (preg_match('/logo|brand/', $file) || (\strlen($word) >= 4 && str_contains(str_replace(['-', '_'], '', $file), str_replace('-', '', $word)))) {
+                $more[] = self::absolute($m[1], $base);
             }
         }
         // 2. touch icon, 3. icons (largest first)
@@ -64,7 +89,7 @@ final class ImageFinder
         $out = array_column($icons, 1);
         $out[] = self::absolute('/favicon.ico', $base);
 
-        return ['logo' => $logo, 'icons' => array_values(array_unique(array_filter($out)))];
+        return ['logo' => $logo, 'more' => array_values(array_filter($more)), 'icons' => array_values(array_unique(array_filter($out)))];
     }
 
     /**

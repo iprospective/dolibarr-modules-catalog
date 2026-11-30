@@ -13,6 +13,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 - Membres d'un éditeur trouvés aussi par leur compte (« société-prénom ») et par leurs adresses de commit, chacun avec sa période d'appartenance ; un compte au nom de l'éditeur et d'une personne n'est plus compté parmi les comptes de l'éditeur.
 
 ### Corrigé
+- Logos des éditeurs : cherchés aussi dans le logo que déclare la page (données structurées), dans les images chargées en différé, dans l'en-tête et dans l'image de partage quand elle est un logo ; à défaut de site et de compte, l'avatar du compte GitHub qui publie tous ses modules ; les recherches restées vaines peuvent être relancées (`app:collect:media --retry`). 185 logos de plus.
 - Fonctionnalités d'un éditeur : toutes celles de ses modules, chacune ramenée à sa classe d'équivalence (seules celles du référentiel étaient montrées), avec une colonne des modules concernés.
 - Un auteur de commits dont le nom git est une adresse e-mail ne garde que ce qui précède l'@.
 

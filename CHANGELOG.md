@@ -5,6 +5,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Recherche de modules par fonctionnalités : on en choisit plusieurs dans la liste des modules (suggestions au fil de la frappe, sans tenir compte des accents) et on garde les modules qui les implémentent toutes, ou au moins une. Chaque fonctionnalité vaut pour sa classe d'équivalence : les modules qui la décrivent avec d'autres mots sont trouvés aussi. Depuis la fiche d'une fonctionnalité, un lien lance cette recherche.
+
+### Ajouté
 - Fonctionnalités déduites du code des modules : les méthodes de hook de `class/actions_*.class.php` et les triggers traités dans `core/triggers/` (lus sans exécuter le code ; ne comptent pas le code commenté, les méthodes laissées vierges du module builder, les branches qui ne font qu'écrire dans le journal, ni les triggers du cœur trouvés dans une copie complète de Dolibarr) deviennent des fonctionnalités techniques (« Commande client : validation (trigger) », « Hook doActions : actions ajoutées sur les fiches »), rangées dans les domaines. Le lien module ↔ fonctionnalité garde son origine (déclarée, documentation, hook, trigger, humain) et pointe vers le fichier qui le prouve. La fiche d'un module liste ses hooks et triggers implémentés. `app:features:hooks`, après `app:collect:docs`.
 
 ### Ajouté

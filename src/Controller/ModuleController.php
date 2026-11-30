@@ -23,13 +23,28 @@ final class ModuleController extends AbstractController
     }
 
     #[Route('/modules', name: 'module_index')]
-    public function index(Request $request, \App\ListView\ModuleList $list): Response
+    public function index(Request $request, \App\ListView\ModuleList $list, \App\Repository\FeatureRepository $features): Response
     {
+        // a feature typed without picking a suggestion (no JavaScript, or Enter): the class that matches best
+        if ('' !== $typed = trim($request->query->getString('feat_q'))) {
+            $params = $request->query->all();
+            unset($params['feat_q'], $params['page']);
+            if (null !== $best = $features->suggestClasses($typed, 1)[0] ?? null) {
+                $params['feat'] = [...array_values((array) ($params['feat'] ?? [])), $best['ref']];
+            } else {
+                $this->addFlash('warning', sprintf('Aucune fonctionnalité ne correspond à « %s ».', mb_substr($typed, 0, 80)));
+            }
+
+            return $this->redirectToRoute('module_index', $params);
+        }
         $query = $request->query->getString('q');
         $editor = $request->query->getString('editor'); // editor slug (links from the editor pages)
         $scope = $request->query->getString('scope', 'external');
         $state = $list->state($request);
-        $pager = $list->paginate(Pagination::fromRequest($request), $list->query($state, $scope, $query, '' !== $editor ? $editor : null));
+        // features searched (RM3994): each one stands for its class of equivalent formulations
+        $classes = $features->classesOf(array_slice(array_values(array_filter((array) ($request->query->all()['feat'] ?? []), 'is_string')), 0, 10));
+        $any = 'any' === $request->query->getString('match');
+        $pager = $list->paginate(Pagination::fromRequest($request), $list->query($state, $scope, $query, '' !== $editor ? $editor : null, array_column($classes, 'feature'), $any));
 
         return $this->render('module/index.html.twig', [
             'pager' => $pager,
@@ -38,6 +53,8 @@ final class ModuleController extends AbstractController
             'editor' => $editor,
             'q' => $query,
             'scope' => $scope,
+            'classes' => $classes,
+            'any' => $any,
         ]);
     }
 

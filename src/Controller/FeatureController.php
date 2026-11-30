@@ -85,6 +85,15 @@ final class FeatureController extends AbstractController
         return $this->taxonomy->choices();
     }
 
+    /** Classes of features matching what is typed, for the module search (RM3994). */
+    #[Route('/features/suggest', name: 'feature_suggest', priority: 10)]
+    public function suggest(Request $request): \Symfony\Component\HttpFoundation\JsonResponse
+    {
+        $q = mb_substr(trim($request->query->getString('q')), 0, 80);
+
+        return $this->json(mb_strlen($q) < 2 ? [] : $this->features->suggestClasses($q));
+    }
+
     #[Route('/features/domains', name: 'feature_domains', priority: 10)]
     public function domains(\App\Catalog\DomainTaxonomy $taxonomy): Response
     {

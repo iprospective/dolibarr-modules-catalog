@@ -6,10 +6,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * From a hook or a trigger to the feature it stands for (RM3985), by config/catalog/hooks.yaml:
- * ORDER_VALIDATE → "Commande client : validation (trigger)", domain ventes/commandes.
+ * What a hook or a trigger of Dolibarr is (RM3985), by config/catalog/hooks.yaml: ORDER_VALIDATE →
+ * object « commande client », action « validation », domain ventes/commandes; doActions → « actions
+ * ajoutées sur les fiches ».
  */
-final class HookFeatureMap
+final class HookCatalog
 {
     private array $objects;
     private array $actions;
@@ -27,7 +28,7 @@ final class HookFeatureMap
         $this->coreFiles = array_flip(array_map('strtolower', $data['core_trigger_files'] ?? []));
     }
 
-    /** @return array{ref: string, label: string, domain: ?string, description: string}|null null: not a trigger we can name */
+    /** @return array{object: string, action: ?string, domain: ?string}|null null: not a trigger of Dolibarr we know */
     public function trigger(string $code): ?array
     {
         foreach ($this->objects as $prefix => [$object, $domain]) {
@@ -35,20 +36,23 @@ final class HookFeatureMap
                 continue;
             }
             $rest = (string) substr($code, \strlen($prefix) + 1);
-            $action = null;
+            $action = '' === $rest ? null : strtolower(str_replace('_', ' ', $rest));
             foreach ($this->actions as $suffix => $label) {
                 if ($rest === $suffix || str_ends_with($rest, '_'.$suffix)) {
                     $action = $label;
                     break;
                 }
             }
-            $label = mb_strtoupper(mb_substr($object, 0, 1)).mb_substr($object, 1).('' === $rest ? '' : ' : '.($action ?? strtolower(str_replace('_', ' ', $rest)))).' (trigger)';
 
-            return ['ref' => 'trigger.'.strtolower($code), 'label' => $label, 'domain' => $domain,
-                'description' => sprintf('Le module réagit au trigger Dolibarr %s (déclenché par le cœur), dans son fichier core/triggers.', $code)];
+            return ['object' => $object, 'action' => $action, 'domain' => $domain];
         }
 
         return null;
+    }
+
+    public function isTrigger(string $code): bool
+    {
+        return null !== $this->trigger($code);
     }
 
     /** A trigger file of the Dolibarr core (in a full copy of Dolibarr): not a module's. */
@@ -57,17 +61,11 @@ final class HookFeatureMap
         return isset($this->coreFiles[strtolower(basename($path))]);
     }
 
-    public function isTrigger(string $code): bool
-    {
-        return null !== $this->trigger($code);
-    }
-
-    /** @return array{ref: string, label: string, domain: ?string, description: string} */
+    /** @return array{label: ?string, domain: ?string} */
     public function hook(string $method): array
     {
         [$label, $domain] = $this->hooks[$method] ?? $this->hooks[lcfirst($method)] ?? [null, null];
 
-        return ['ref' => 'hook.'.strtolower($method), 'label' => 'Hook '.$method.(null !== $label ? ' : '.$label : ''), 'domain' => $domain,
-            'description' => sprintf('Le module implémente la méthode de hook %s() dans class/actions_*.class.php ; les contextes où elle s\'applique sont ceux que déclare son descripteur.', $method)];
+        return ['label' => $label, 'domain' => $domain];
     }
 }

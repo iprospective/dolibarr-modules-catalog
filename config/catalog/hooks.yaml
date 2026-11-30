@@ -1,4 +1,4 @@
-# Fonctionnalités déduites des hooks et triggers qu'un module implémente (app:features:hooks).
+# Hooks et triggers de Dolibarr (app:analyse:modules) : libellé, objet, action et domaine.
 # Un trigger s'écrit OBJET_ACTION (ORDER_VALIDATE) : l'objet le plus long qui correspond donne le
 # libellé et le domaine, l'action donne le verbe. Un hook est une méthode de class/actions_*.class.php.
 

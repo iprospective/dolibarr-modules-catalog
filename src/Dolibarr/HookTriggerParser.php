@@ -20,18 +20,72 @@ final class HookTriggerParser
     /** @return list<string> hook methods actually implemented */
     public static function hooks(string $php): array
     {
+        return array_keys(self::hookMethods($php));
+    }
+
+    /**
+     * The hook methods actually implemented, with the contexts they test ($parameters['currentcontext']
+     * or the list of $parameters['context']) and their line.
+     *
+     * @return array<string, array{contexts: list<string>, line: int, body: string}>
+     */
+    public static function hookMethods(string $php): array
+    {
         $out = [];
-        foreach (self::methods($php) as [$name, $params, $body]) {
+        foreach (self::methods($php) as [$name, $params, $body, $line]) {
             if (!preg_match('/^\s*(?:array\s+)?\$parameters\b\s*,\s*(?:\??\w+\s+)?&?\s*\$object\b\s*,\s*(?:\??\w+\s+)?&?\s*\$action\b/i', $params)) {
                 continue;
             }
             if (self::isTemplate($body)) {
                 continue;
             }
-            $out[$name] = true;
+            $out[$name] ??= ['contexts' => self::contexts($body), 'line' => $line, 'body' => $body];
         }
 
-        return array_keys($out);
+        return $out;
+    }
+
+    /**
+     * The contexts a hook method tests: the words in quotes of the statements that read the context
+     * (`in_array($parameters['currentcontext'], ['invoicecard', 'ordercard'])`, `$contexts = explode(':',
+     * $parameters['context']); if (in_array('ordercard', $contexts))`).
+     *
+     * @return list<string>
+     */
+    public static function contexts(string $body): array
+    {
+        // the context: $parameters['currentcontext'], $parameters['context'], or a variable holding it ($contexts…)
+        $ctx = '(?:\$parameters\s*\[\s*[\'"](?:current)?context[\'"]\s*\]|\$\w*context\w*)';
+        $word = '[\'"]([a-z][a-z0-9_]{2,60})[\'"]';
+        $out = [];
+        $patterns = [
+            "/$ctx\\s*[!=]==?\\s*$word/i",                                   // $ctx == 'invoicecard'
+            "/$word\\s*[!=]==?\\s*$ctx/i",                                   // 'invoicecard' == $ctx
+            "/in_array\\s*\\(\\s*$word\\s*,\\s*(?:$ctx|explode\\s*\\([^)]*context)/i", // in_array('invoicecard', $contexts)
+            "/(?:strpos|stripos|str_contains)\\s*\\(\\s*$ctx\\s*,\\s*$word/i",   // strpos($parameters['context'], 'invoicecard')
+            "/\\b\\w*context\\w*\\s*\\(\\s*\\\$parameters\\s*,\\s*$word/i",          // a helper: in_context($parameters, 'invoicecard')
+        ];
+        foreach ($patterns as $re) {
+            if (preg_match_all($re, $body, $m)) {
+                foreach ($m[1] as $w) {
+                    $out[$w] = true;
+                }
+            }
+        }
+        // in_array($ctx, array('invoicecard', 'ordercard'))
+        if (preg_match_all("/in_array\\s*\\(\\s*$ctx\\s*,\\s*(?:array\\s*\\(|\\[)([^\\])]*)/i", $body, $m)) {
+            foreach ($m[1] as $list) {
+                if (preg_match_all("/$word/i", $list, $w)) {
+                    foreach ($w[1] as $x) {
+                        $out[$x] = true;
+                    }
+                }
+            }
+        }
+        $out = array_keys($out);
+        sort($out);
+
+        return $out;
     }
 
     /**
@@ -158,14 +212,14 @@ final class HookTriggerParser
         return '' === trim((string) $b);
     }
 
-    /** The code without its comments. */
-    private static function code(string $php): string
+    /** The code without its comments (their line breaks kept: the lines stay where they were). */
+    public static function code(string $php): string
     {
         $out = '';
         foreach (@token_get_all($php) as $t) {
             if (\is_array($t)) {
                 if (T_COMMENT === $t[0] || T_DOC_COMMENT === $t[0]) {
-                    $out .= ' ';
+                    $out .= str_repeat("\n", substr_count($t[1], "\n")) ?: ' ';
                     continue;
                 }
                 $out .= $t[1];
@@ -177,7 +231,7 @@ final class HookTriggerParser
         return $out;
     }
 
-    /** @return list<array{string, string, string}> name, parameters, body (without comments) */
+    /** @return list<array{string, string, string, int}> name, parameters, body (without comments), line */
     private static function methods(string $php): array
     {
         $tokens = @token_get_all($php);
@@ -201,6 +255,7 @@ final class HookTriggerParser
                 continue; // a closure
             }
             $name = $tokens[$j][1];
+            $line = (int) $tokens[$i][2];
             // the parameters: from "(" to the matching ")"
             while ($j < $n && '(' !== $tokens[$j]) {
                 ++$j;
@@ -241,7 +296,7 @@ final class HookTriggerParser
                 }
                 $body .= $t;
             }
-            $out[] = [$name, $params, substr($body, 1)];
+            $out[] = [$name, $params, substr($body, 1), $line];
             $i = $j;
         }
 

@@ -1,0 +1,5 @@
+{% block c_module %}<a href="{{ path('module_show', {key: item.module_key}) }}">{{ item.name }}</a>{% endblock %}
+{% block c_editor %}{{ item.editor ?? '—' }}{% endblock %}
+{% block c_contexts %}{% for c in item.contexts %}<span class="tag">{{ c }}</span>{% else %}<span class="muted" title="La méthode ne teste pas le contexte : elle s'applique dans tous ceux que le module déclare">tous ceux déclarés</span>{% endfor %}{% endblock %}
+{% block c_score %}{% if item.score is not null %}<span class="score {{ score_class(item.score) }}">{{ item.score }}</span>{% else %}—{% endif %}{% endblock %}
+{% block c_evidence %}{% if item.evidence %}<a href="{{ item.evidence }}" rel="noopener nofollow">voir le fichier</a>{% endif %}{% endblock %}

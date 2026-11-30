@@ -34,7 +34,7 @@ final class FeatureController extends AbstractController
             new Column('label', 'Fonctionnalité', true, Column::text('label', 'libellé…')),
             new Column('domain', 'Domaine', true, Column::select('domain', $this->domainChoices())),
             new Column('importance', 'Importance', true, Column::select('importance', ['3' => '≥ 3', '4' => '≥ 4', '5' => '5'])),
-            new Column('origin', 'Origine', true, Column::select('origin', ['referential' => 'référentiel', 'extracted' => 'extraite d\'un module', 'manifest' => 'déclarée (features.yml)', 'grouped' => 'classe regroupée', 'requested' => 'demandée au cœur', 'technical' => 'hook ou trigger implémenté'])),
+            new Column('origin', 'Origine', true, Column::select('origin', ['referential' => 'référentiel', 'extracted' => 'extraite d\'un module', 'manifest' => 'déclarée (features.yml)', 'grouped' => 'classe regroupée', 'requested' => 'demandée au cœur'])),
             new Column('source', 'Module source', false, Column::text('module', 'module…')),
             new Column('class', 'Classe', false, Column::select('class', ['class' => 'représente une classe', 'member' => 'regroupée dans une classe', 'not_member' => 'pas regroupée', 'alone' => 'seule'])),
             new Column('modules', 'Implémentée par', true, Column::select('implemented', ['yes' => 'implémentée', 'no' => 'non implémentée']), 'num'),
@@ -188,7 +188,7 @@ final class FeatureController extends AbstractController
                 new Column('label', 'Formulation', true, Column::text('label', 'formulation…')),
                 new Column('module', 'Modules', true, Column::text('module', 'module…')),
                 new Column('count', 'Nb', true, null, 'num'),
-                new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée', 'technical' => 'hook ou trigger'])),
+                new Column('origin', 'Origine', false, Column::select('origin', ['extracted' => 'extraite', 'manifest' => 'déclarée', 'referential' => 'référentiel', 'requested' => 'demandée'])),
             ]],
             'similar' => ArrayList::build($request, 'similar', $this->features->similar($feature, 200), [
                 'label' => static fn ($s) => $s->getSimilar()->getLabelFr(),
@@ -247,7 +247,16 @@ final class FeatureController extends AbstractController
             ]],
         ];
 
+        // hooks and triggers of Dolibarr that go with its class (RM3985)
+        $db = $this->features->getEntityManager()->getConnection();
+        $rep = $feature->getRepresentative()->getId();
+        $hooksTriggers = [
+            'hooks' => $db->fetchAllAssociative('SELECT h.method AS name, h.label, x.modules, x.lift, x.origin FROM feature_hook x JOIN dolibarr_hook h ON h.id = x.hook_id WHERE x.feature_id = ? ORDER BY x.lift DESC NULLS LAST', [$rep]),
+            'triggers' => $db->fetchAllAssociative("SELECT t.code AS name, CONCAT(t.object, ' : ', t.action) AS label, x.modules, x.lift, x.origin FROM feature_trigger x JOIN dolibarr_trigger t ON t.id = x.trigger_id WHERE x.feature_id = ? ORDER BY x.lift DESC NULLS LAST", [$rep]),
+        ];
+
         return $this->render('feature/show.html.twig', [
+            'hooks_triggers' => $hooksTriggers,
             'feature' => $feature,
             'incoming' => $this->features->incomingLinks($feature),
             'members' => $lists['members']['pager']->total > 0 || [] !== $lists['members']['state']->filters,

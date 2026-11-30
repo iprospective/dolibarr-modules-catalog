@@ -60,12 +60,7 @@
     <dt>Lien</dt><dd>{% if module.url %}<a href="{{ module.url }}" rel="noopener nofollow">{{ module.url }}</a>{% else %}—{% endif %}</dd>
     <dt>Description</dt><dd>{{ module.description ?? '—' }}</dd>
     <dt>Permissions</dt><dd>{{ module.rightsCount }}</dd>
-    <dt>Triggers</dt><dd>{{ module.hasTriggers ? 'oui' : 'non' }}</dd>
-    {% if module.implemented %}{% set imp = module.implemented %}
-    <dt>Hooks implémentés</dt><dd>{% for h, file in imp.hooks %}<a class="tag" href="{{ path('feature_show', {ref: 'hook.' ~ h|lower}) }}" title="{{ file }}">{{ h }}</a> {% else %}—{% endfor %}</dd>
-    <dt>Triggers implémentés</dt><dd>{% for t, file in imp.triggers %}<a class="tag" href="{{ path('feature_show', {ref: 'trigger.' ~ t|lower}) }}" title="{{ file }}">{{ t }}</a> {% else %}—{% endfor %}</dd>
-    {% endif %}
-    <dt>Contextes de hooks</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
+    <dt>Contextes de hooks déclarés</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
     <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
 </dl>
 
@@ -84,6 +79,33 @@
 
 <h2>Modules similaires</h2>
 {% include '_list.html.twig' with lists.similar|merge({id: 'module-similar', cells: 'module/cells/similar.html.twig', label: 'module(s)', empty: 'Aucun module similaire trouvé (ou similarité pas encore calculée)'}) %}
+
+{% if hooks or triggers or module.codeAnalysis %}
+<h2 id="code">Ce que fait son code</h2>
+<p class="muted small">Lu dans son dépôt{% if module.codeAnalysis %} ({{ module.codeAnalysis.files }} fichier(s) PHP){% endif %}, sans exécuter le code.</p>
+{% if hooks %}
+<h3>Hooks implémentés ({{ hooks|length }})</h3>
+<table><thead><tr><th>Hook</th><th>Contextes testés</th><th></th></tr></thead><tbody>
+{% for h in hooks %}<tr><td><a href="{{ path('feature_hook_show', {method: h.method}) }}"><code>{{ h.method }}</code></a>{% if h.label %} <span class="muted">{{ h.label }}</span>{% endif %}</td><td>{% for c in h.contexts %}<span class="tag">{{ c }}</span>{% else %}<span class="muted">tous ceux déclarés</span>{% endfor %}</td><td>{% if h.evidence %}<a href="{{ h.evidence }}" rel="noopener nofollow">code</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% if triggers %}
+<h3>Triggers traités ({{ triggers|length }})</h3>
+<p>{% for t in triggers %}<a class="tag" href="{{ path('feature_trigger_show', {code: t.code}) }}" title="{{ t.object ? t.object ~ (t.action ? ' : ' ~ t.action) }}">{{ t.code }}</a> {% endfor %}</p>
+{% endif %}
+{% set ca = module.codeAnalysis %}
+{% if ca %}
+<h3 id="analyse-code">Bonnes pratiques Dolibarr{% if ca.score is not null %} <span class="score {{ score_class(ca.score) }}" title="Part des règles respectées, pondérées">{{ ca.score }}</span>{% endif %}</h3>
+<p class="muted small">Contrôles automatiques sur le texte du code : chaque défaut est montré avec sa ligne, à juger par un humain. Une règle ne s'applique pas quand le module n'a rien de ce qu'elle regarde.</p>
+<table><thead><tr><th>Règle</th><th>Résultat</th><th>Où</th></tr></thead><tbody>
+{% for rule, def in code_rules %}{% set c = ca.checks[rule] ?? null %}
+<tr class="{{ not c ? 'muted' }}"><td title="{{ def[1] }}">{{ def[0] }}</td>
+<td>{% if not c %}sans objet{% elseif c.ko == 0 %}<span class="status status-ok">✓ respectée</span> <span class="muted small">({{ c.ok }})</span>{% else %}<span class="status status-warn">{{ c.ko }} sur {{ c.ok + c.ko }}</span>{% endif %}</td>
+<td>{% if c %}{% for s in c.samples %}<a href="{{ s }}" rel="noopener nofollow">{{ s|split('/')|last }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td></tr>
+{% endfor %}
+</tbody></table>
+{% endif %}
+{% endif %}
 
 <h2>Fonctionnalités couvertes</h2>
 {% include '_list.html.twig' with lists.features|merge({id: 'module-features', cells: 'module/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité déclarée'}) %}

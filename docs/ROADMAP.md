@@ -10,7 +10,7 @@ Où en est l'outil et ce qui vient. Ce qui est livré est détaillé dans le [`C
 - **Éditeurs et contributeurs** : regroupement des graphies et des comptes d'une même personne, partenaires privilégiés, images gardées chez nous.
 - **Comptes** : inscription avec confirmation par e-mail et activation, captcha sans service tiers.
 - **Production** : mise à jour par lots de données, cache par version des tables, limite de consultation sans compte.
-- **Fonctionnalités déduites du code** : hooks et triggers implémentés par chaque module, avec l'origine de chaque lien (déclaré, documentation, hook, trigger).
+- **Analyse du code** : pipeline à étapes branchables ; hooks (avec leurs contextes) et triggers de chaque module dans leurs propres tables, reliés aux classes de fonctionnalités ; bonnes pratiques Dolibarr vérifiées, chaque défaut avec sa ligne.
 
 ## En cours
 
@@ -21,7 +21,7 @@ Où en est l'outil et ce qui vient. Ce qui est livré est détaillé dans le [`C
 - Vue « écarts » : les fonctionnalités importantes non ou mal couvertes.
 - Besoins (votes) et propositions déposés par les contributeurs inscrits ; fiche d'une proposition avec l'existant concurrent et l'écart couvert.
 - Partenaire Dolibarr superviseur de chaque module (ou « orphelin »), qui instruit les propositions de mise à jour.
-- **Analyse qualité du code** : hooks bien construits (ils retournent une valeur), bonnes pratiques Dolibarr vérifiables par lecture du code.
+- **Analyse du code** : la note des bonnes pratiques prise en compte dans le score ; d'autres étapes (fiches des boutiques, descripteurs, tests).
 
 ## V3 — ouverture
 

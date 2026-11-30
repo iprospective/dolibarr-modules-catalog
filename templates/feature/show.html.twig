@@ -57,6 +57,16 @@
 <p class="muted">Un degré de ressemblance des textes, pas une équivalence : il propose des rapprochements, il n'en décide aucun.</p>
 {% include '_list.html.twig' with lists.similar|merge({id: 'feature-similar', cells: 'feature/cells/similar.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité proche'}) %}
 
+{% if hooks_triggers.hooks or hooks_triggers.triggers %}
+<h2>Hooks et triggers qui vont avec</h2>
+<p class="muted">Les modules de cette classe les utilisent bien plus que l'ensemble des modules (au moins 3 d'entre eux, 30 %, 3 fois plus) : un indice de la façon dont la fonctionnalité s'intègre à Dolibarr, pas une preuve.</p>
+<table><thead><tr><th>Point d'accroche</th><th class="num">Modules</th><th class="num">Fois plus que l'ensemble</th></tr></thead><tbody>
+{% for kind, rows in {hook: hooks_triggers.hooks, trigger: hooks_triggers.triggers} %}{% for r in rows %}
+<tr><td><span class="tag">{{ kind }}</span> <a href="{{ path(kind == 'hook' ? 'feature_hook_show' : 'feature_trigger_show', kind == 'hook' ? {method: r.name} : {code: r.name}) }}"><code>{{ r.name }}</code></a>{% if r.label and r.label != ' : ' %} <span class="muted">{{ r.label|trim(' :') }}</span>{% endif %}</td><td class="num">{{ r.modules }}</td><td class="num">{{ r.lift ? r.lift|number_format(1, ',', ' ') : '—' }}</td></tr>
+{% endfor %}{% endfor %}
+</tbody></table>
+{% endif %}
+
 <h2>Modules qui l'implémentent</h2>
 {% include '_list.html.twig' with lists.modules|merge({id: 'feature-modules', cells: 'feature/cells/coverages.html.twig', label: 'module(s)', empty: 'Aucun module connu ne l\'implémente'}) %}
 

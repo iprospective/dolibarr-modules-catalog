@@ -137,6 +137,26 @@ class GithubClient
         return null;
     }
 
+    /**
+     * The downloads of the files attached to the releases of a repository (RM4009): what GitHub counts.
+     * The source archives GitHub builds itself are not counted. Null: the repository cannot be read.
+     */
+    public function releaseDownloads(string $fullName): ?int
+    {
+        try {
+            $total = 0;
+            foreach ($this->paginate('/repos/'.$fullName.'/releases', []) as $release) {
+                foreach ($release['assets'] ?? [] as $asset) {
+                    $total += (int) ($asset['download_count'] ?? 0);
+                }
+            }
+
+            return $total;
+        } catch (\RuntimeException) {
+            return null;
+        }
+    }
+
     public function hasToken(): bool
     {
         return null !== $this->token && '' !== $this->token;

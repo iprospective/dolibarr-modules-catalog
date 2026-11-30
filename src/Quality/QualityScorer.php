@@ -260,20 +260,26 @@ class QualityScorer
     /** Stars of its own repositories, copies and forks, and the private figures of the editor. */
     private function popularity(Module $module, \DateTimeImmutable $now): array
     {
-        $stars = 0;
+        $stars = $downloads = 0;
         foreach ($module->getSources() as $s) {
             if (\in_array($s->getType(), [SourceType::Github, SourceType::Forge], true) && !$s->isFork()) {
                 $stars += (int) ($s->getPayload()['stars'] ?? 0);
+                // public downloads (RM4009): files of the GitHub releases, SourceForge
+                $downloads += (int) ($s->getPayload()['downloads'] ?? 0);
             }
         }
         $repos = $module->getRepositoryCount();
         $usage = $this->usage12($module, $now);
         $byStars = 5 * log10(1 + $stars);
         $byUsage = null !== $usage ? 4 * log10(1 + $usage) : 0;
-        $points = max($byStars, $byUsage) + min(3, max(0, $repos - 1));
+        $byDownloads = 4 * log10(1 + $downloads);
+        $points = max($byStars, $byUsage, $byDownloads) + min(3, max(0, $repos - 1));
         $why = [];
         if ($stars > 0) {
             $why[] = $stars.' étoile(s)';
+        }
+        if ($downloads > 0) {
+            $why[] = $downloads.' téléchargement(s) publics (fichiers des versions)';
         }
         if ($repos > 1) {
             $why[] = $repos.' dépôts (copies, forks)';
@@ -281,7 +287,7 @@ class QualityScorer
         if (null !== $usage) {
             $why[] = 'chiffres d\'usage transmis par l\'éditeur (privés)';
         }
-        $known = $stars > 0 || $repos > 0 || null !== $usage;
+        $known = $stars > 0 || $repos > 0 || null !== $usage || $downloads > 0;
 
         return $this->item('popularite', $known ? $points : 5, [] === $why ? 'aucun signal public (module vendu sur une boutique : pas d\'étoiles ni de téléchargements publiés)' : implode(', ', $why), $known);
     }

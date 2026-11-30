@@ -65,6 +65,7 @@ bin/console app:collect:devcamps                                  # DevCamps (wi
 bin/console app:editors:github-members                            # membres publics des organisations GitHub des éditeurs
 bin/console app:collect:contributors --core-history               # historique git des dépôts et du cœur, adresses des commits par mois
 bin/console app:contributors:email-accounts                       # compte GitHub de chaque adresse (recherche de commits GitHub)
+bin/console app:collect:downloads                                 # téléchargements publics : fichiers des versions GitHub, SourceForge
 bin/console app:editors:commits                                   # commits de chaque éditeur ; membres par compte et par adresse, périodes
 bin/console app:analyse:modules                                   # hooks, triggers, surface d'impact, bonnes pratiques du code (après app:collect:docs)
 

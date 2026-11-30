@@ -55,6 +55,7 @@ bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (con
 bin/console app:collect:woocommerce      # boutiques d'éditeurs
 bin/console app:collect:docs --workers=8 # README, changelog, code PHP et SQL des modules : seuls les dépôts dont le commit a changé
 bin/console app:analyse:modules          # pipeline d'analyse : hooks, triggers, surface d'impact, bonnes pratiques du code
+bin/console app:collect:downloads        # téléchargements publics (versions GitHub, SourceForge)
 bin/console app:collect:media            # logos, avatars, captures d'écran (--no-dolistore : sans la galerie Dolistore, lente)
 bin/console app:collect:community        # partenaires, plages de numéros (wiki)
 bin/console app:collect:core-prs         # PR (et --kind=issue : tickets) du cœur

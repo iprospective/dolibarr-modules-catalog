@@ -5,6 +5,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Fonctionnalités déduites du code des modules : les méthodes de hook de `class/actions_*.class.php` et les triggers traités dans `core/triggers/` (lus sans exécuter le code ; ne comptent pas le code commenté, les méthodes laissées vierges du module builder, les branches qui ne font qu'écrire dans le journal, ni les triggers du cœur trouvés dans une copie complète de Dolibarr) deviennent des fonctionnalités techniques (« Commande client : validation (trigger) », « Hook doActions : actions ajoutées sur les fiches »), rangées dans les domaines. Le lien module ↔ fonctionnalité garde son origine (déclarée, documentation, hook, trigger, humain) et pointe vers le fichier qui le prouve. La fiche d'un module liste ses hooks et triggers implémentés. `app:features:hooks`, après `app:collect:docs`.
+
+### Ajouté
 - Limite de consultation sans compte : au-delà de 30 pages du même type par minute (fiches de modules, d'éditeurs…) depuis une même adresse IP, erreur 403 avec le délai d'attente (`Retry-After`) ; les membres connectés ne sont jamais limités. Réglages dans Administration › Configuration › Comptes : limite active ou non, adresses IP jamais limitées (adresses ou plages CIDR). `robots.txt` demande aux robots de ne rien parcourir.
 
 ### Modifié

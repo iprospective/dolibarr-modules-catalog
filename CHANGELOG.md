@@ -4,8 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
-### Modifié
-- Comptes GitHub d'un éditeur : en plus des comptes à son nom, un compte personnel lui est rattaché quand il publie au moins 3 de ses modules et que ceux-ci font au moins 80 % des modules qu'il publie (forks à part). Un éditeur peut ainsi afficher plusieurs comptes GitHub ; un compte qui publie pour plusieurs éditeurs n'est rattaché à aucun.
+### Ajouté
+- Membres d'un éditeur : un membre est un contributeur qui fait partie de l'éditeur (salarié, associé…), à distinguer d'un prestataire qui y contribue ponctuellement. La fiche d'un éditeur sépare ses comptes GitHub (son organisation, les comptes à son nom) de ses membres. Le catalogue en trouve deux sortes : les comptes personnels qui publient surtout ses modules (au moins 3, et au moins 80 % de ce qu'ils publient), et les membres publics de ses organisations GitHub (`app:editors:github-members`). Un administrateur déclare ceux que GitHub ne montre pas (appartenance gardée privée) et retire ceux trouvés à tort. Ses décisions restent en production : aucun lot ne les touche. La liste des contributeurs indique qui est membre.
 
 ### Ajouté
 - Recherche de modules par fonctionnalités : on en choisit plusieurs dans la liste des modules (suggestions au fil de la frappe, sans tenir compte des accents) et on garde les modules qui les implémentent toutes, ou au moins une. Chaque fonctionnalité vaut pour sa classe d'équivalence : les modules qui la décrivent avec d'autres mots sont trouvés aussi. Depuis la fiche d'une fonctionnalité, un lien lance cette recherche.

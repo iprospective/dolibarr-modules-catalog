@@ -63,10 +63,16 @@ final class EditorController extends AbstractController
     }
 
     #[Route('/editors/{slug}', name: 'editor_show', requirements: ['slug' => '[a-z0-9-]+'])]
-    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList): Response
+    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList, \App\Editor\EditorMembers $editorMembers): Response
     {
         $editor = $this->editors->findOneBySlug($slug) ?? throw $this->createNotFoundException();
         $stats = $this->editors->stats($editor);
+        // its members (RM3995): contributors tied to the editor, by login
+        $members = $editorMembers->shown($editor);
+        $memberOf = [];
+        foreach ($members as $m) {
+            $memberOf[$m['login']] = $m;
+        }
 
         // the lists of the page, each with its own sort, filters and page
         $moduleState = $moduleList->state($request, 'modules');
@@ -76,8 +82,9 @@ final class EditorController extends AbstractController
                 'pager' => $moduleList->paginate(Pagination::fromRequest($request, 25, 'modules'), $moduleList->query($moduleState, 'external', null, $editor->getSlug())),
                 'columns' => $moduleList->columns(),
             ],
-            'contributors' => ArrayList::build($request, 'contributors', $this->people->forEditor($editor), [
+            'contributors' => ArrayList::build($request, 'contributors', array_map(static fn (array $c) => $c + ['member' => $memberOf[(string) $c['person']->getLogin()] ?? null], $this->people->forEditor($editor)), [
                 'name' => static fn ($c) => $c['person']->getName(),
+                'member' => static fn ($c) => [null !== $c['member'] && $c['member']['member'] ? 'yes' : 'no'],
                 'login' => static fn ($c) => $c['person']->getLogin(),
                 'commits' => static fn ($c) => $c['commits'],
                 'modules' => static fn ($c) => $c['modules'],
@@ -88,6 +95,7 @@ final class EditorController extends AbstractController
                 new Column('name', 'Personne', true, Column::text('name', 'nom…')),
                 new Column('avatar', 'Avatar', false, null, 'logo-cell'),
                 new Column('login', 'Compte GitHub du contributeur', true, Column::text('login', 'pseudo…')),
+                new Column('member', 'Membre de l\'éditeur', false, Column::select('member', ['yes' => 'membre', 'no' => 'contributeur seulement'])),
                 new Column('commits', 'Commits', true, null, 'num'),
                 new Column('modules', 'Modules', true, null, 'num'),
                 new Column('last', 'Dernier commit', true, null, 'nowrap'),
@@ -117,6 +125,7 @@ final class EditorController extends AbstractController
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
             'stats' => $stats,
+            'members' => $members,
             'lists' => $lists,
             'forges' => $forges->ofEditor($editor->getSlug()),
             'partner' => $this->em->getRepository(\App\Entity\Partner::class)->findOneBy(['editor' => $editor]),

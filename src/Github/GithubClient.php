@@ -83,6 +83,16 @@ class GithubClient
         return $this->paginate('/users/'.rawurlencode($owner).'/repos', ['type' => 'owner']);
     }
 
+    /** The public members of an organisation (none for a user account). @return list<string> logins */
+    public function publicMembers(string $owner): array
+    {
+        try {
+            return array_values(array_filter(array_map(static fn ($m) => $m['login'] ?? null, iterator_to_array($this->paginate('/orgs/'.rawurlencode($owner).'/public_members', []), false))));
+        } catch (\RuntimeException) {
+            return []; // 404: a user, not an organisation
+        }
+    }
+
     /** The forks of a repository ("owner/name"). @return iterable<array<string, mixed>> */
     public function forks(string $fullName): iterable
     {

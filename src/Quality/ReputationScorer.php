@@ -124,6 +124,7 @@ final class ReputationScorer
         }
         $devcamps = $this->db->fetchAllKeyValue('SELECT editor_id, COUNT(*) FROM devcamp_editor GROUP BY editor_id');
         $partners = array_flip(array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM editor WHERE preferred_partner')));
+        $team = $this->teams();
         $count = [];
         $this->db->beginTransaction();
         foreach ($by as $id => $e) {
@@ -138,6 +139,7 @@ final class ReputationScorer
             if (null !== $score) {
                 $score = min(100, (100 - self::volumeMax()) / 100 * $score + self::volumePoints($n));
                 $score = min(100, $score + self::communityPoints((int) ($devcamps[$id] ?? 0), isset($partners[(int) $id])));
+                $score = min(100, $score + self::teamPoints($team[$id]['members'] ?? 0, $team[$id]['contributors'] ?? 0));
             }
             [$status, $reason, $decided, $last] = $this->activity($e['dates'], $decisions[$e['slug']] ?? null, $now, 'modules');
             $count[$status] = ($count[$status] ?? 0) + 1;
@@ -307,6 +309,34 @@ final class ReputationScorer
     {
         return min((float) AppSettings::value('devcamp_max'), $devcamps * (float) AppSettings::value('devcamp_points'))
             + ($preferredPartner ? (float) AppSettings::value('partner_points') : 0.0);
+    }
+
+    /**
+     * The team of each editor (RM4009): its members (not refused by an administrator) and the people who
+     * committed in its modules, forks included (accounts of one person counted once).
+     *
+     * @return array<int, array{members: int, contributors: int}>
+     */
+    public function teams(): array
+    {
+        $out = [];
+        foreach ($this->db->fetchAllAssociative("SELECT m.editor_id, COUNT(DISTINCT COALESCE(p.owner_id, p.id)) n FROM editor_member m JOIN editor e ON e.id = m.editor_id JOIN person p ON p.id = m.person_id
+            WHERE NOT EXISTS (SELECT 1 FROM editor_member_decision d WHERE d.editor_slug = e.slug AND d.login = p.login AND NOT d.member) GROUP BY m.editor_id") as $r) {
+            $out[(int) $r['editor_id']]['members'] = (int) $r['n'];
+        }
+        foreach ($this->db->fetchAllAssociative('SELECT m.editor_id, COUNT(DISTINCT COALESCE(p.owner_id, p.id)) n FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id IS NOT NULL GROUP BY m.editor_id') as $r) {
+            $out[(int) $r['editor_id']]['contributors'] = (int) $r['n'];
+        }
+
+        return $out;
+    }
+
+    /** Points for the team of an editor (RM4009): its members, the contributors of its modules (logarithmic, capped). */
+    public static function teamPoints(int $members, int $contributors): float
+    {
+        $scale = static fn (int $n, string $max, string $full) => $n <= 0 ? 0.0 : (float) AppSettings::value($max) * min(1.0, log(1 + $n) / log(1 + max(1, (int) AppSettings::value($full))));
+
+        return $scale($members, 'team_members_max', 'team_members_full') + $scale($contributors, 'team_contributors_max', 'team_contributors_full');
     }
 
     /** 1 module → 3 points, 5 → 7.8, 10 → 10.5, 30 and more → 15 (logarithmic: the first modules count most). */

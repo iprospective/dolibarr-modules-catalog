@@ -7,9 +7,12 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ### Ajouté
 - Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.
 - Contribution des éditeurs en commits (fiche éditeur) : les commits faits pour chaque éditeur, sur ses modules, sur les modules des autres et dans le cœur de Dolibarr, sur 3 ans et en tout (`app:editors:commits`). Chaque commit est rattaché à une société : par l'adresse qui le signe (domaine de l'éditeur), par le compte qui le pousse (un compte à son nom), sinon par la période où son auteur en était membre — et à aucune quand plusieurs se chevauchent.
+- Collaboration, nouveau critère du score des modules (5 points, pris à la popularité qui passe à 10) : le nombre de personnes qui ont commité dans le module, forks compris (une seule : 0 ; tous les points à 8). Colonne « Contrib. » dans la liste des modules.
+- Équipe d'un éditeur dans sa note : ses membres (jusqu'à 5 points) et les personnes qui ont commité dans ses modules (jusqu'à 5 points), sur une échelle logarithmique, seuils réglables. Colonne « Équipe » dans la liste des éditeurs.
 - Membres d'un éditeur trouvés aussi par leur compte (« société-prénom ») et par leurs adresses de commit, chacun avec sa période d'appartenance ; un compte au nom de l'éditeur et d'une personne n'est plus compté parmi les comptes de l'éditeur.
 
 ### Corrigé
+- Fonctionnalités d'un éditeur : toutes celles de ses modules, chacune ramenée à sa classe d'équivalence (seules celles du référentiel étaient montrées).
 - Un auteur de commits dont le nom git est une adresse e-mail ne garde que ce qui précède l'@.
 
 ## 2026-11-30 — version dc6bf3539e99 (surface d'impact des modules, DevCamps, notes de la communauté, cycle de vie selon la compatibilité)

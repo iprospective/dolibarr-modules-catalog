@@ -21,7 +21,8 @@ class QualityScorer
     public const CRITERIA = [
         'entretien' => ['Entretien', 25],
         'compatibilite' => ['Compatibilité Dolibarr', 20],
-        'popularite' => ['Popularité', 15],
+        'popularite' => ['Popularité', 10],
+        'collaboration' => ['Collaboration', 5],
         'avis' => ['Avis des membres', 25],
         'editeur' => ['Éditeur', 10],
         'transparence' => ['Transparence', 5],
@@ -47,6 +48,7 @@ class QualityScorer
             $this->maintenance($module, $now),
             $this->compatibility($module),
             $this->popularity($module, $now),
+            $this->collaboration($module),
             $this->memberReviews($module),
             $this->editor($module),
             $this->transparency($module),
@@ -280,6 +282,21 @@ class QualityScorer
         $known = $stars > 0 || $repos > 0 || null !== $usage;
 
         return $this->item('popularite', $known ? $points : 5, [] === $why ? 'aucun signal public (module vendu sur une boutique : pas d\'étoiles ni de téléchargements publiés)' : implode(', ', $why), $known);
+    }
+
+    /**
+     * How many people committed in it, forks included (RM4009: a collaborative module or the work of one
+     * person): 1 → 0, 2 → 1.7, 4 → 3.3, 8 and more → 5. Unknown without its git history.
+     */
+    private function collaboration(Module $module): array
+    {
+        $n = (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN person p ON p.id = c.person_id WHERE c.module_id = ?', [$module->getId()]);
+        if (0 === $n) {
+            return $this->item('collaboration', 2, 'historique des commits inconnu', false);
+        }
+        $full = max(2, (int) \App\Account\AppSettings::value('collab_full'));
+
+        return $this->item('collaboration', 5 * min(1.0, log($n) / log($full)), 1 === $n ? 'une seule personne a commité' : sprintf('%d personnes ont commité (forks compris)', $n));
     }
 
     /** Bayesian average: few reviews weigh little, an average of 5 out of one review is not a 5. */

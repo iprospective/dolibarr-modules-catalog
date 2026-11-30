@@ -32,7 +32,9 @@ final class AppSettings
         // Qualité : poids des critères (points sur 100)
         'weight_entretien' => ['Entretien', 'int', 25, 'Dernier signe de vie : sortie, activité du dépôt, mise à jour en boutique.', [0, 100]],
         'weight_compatibilite' => ['Compatibilité Dolibarr', 'int', 20, 'Écart entre la dernière version de Dolibarr déclarée compatible et la version actuelle.', [0, 100]],
-        'weight_popularite' => ['Popularité', 'int', 15, 'Étoiles, copies et forks, chiffres privés transmis par l\'éditeur.', [0, 100]],
+        'weight_popularite' => ['Popularité', 'int', 10, 'Étoiles, copies et forks, chiffres privés transmis par l\'éditeur.', [0, 100]],
+        'weight_collaboration' => ['Collaboration', 'int', 5, 'Nombre de personnes qui ont commité dans le module (forks compris) : un module collaboratif ou l\'œuvre d\'une seule personne.', [0, 100]],
+        'collab_full' => ['Contributeurs d\'un module pour avoir tous les points de collaboration', 'int', 8, 'Progression logarithmique : 1 personne → 0, puis jusqu\'à ce nombre.', [2, 100]],
         'weight_avis' => ['Avis des membres', 'int', 25, 'Notes et avis déposés dans l\'outil.', [0, 100]],
         'weight_editeur' => ['Éditeur', 'int', 10, 'Avis sur l\'éditeur, partenaire privilégié.', [0, 100]],
         'weight_transparence' => ['Transparence', 'int', 5, 'Licence libre, code public.', [0, 100]],
@@ -45,6 +47,10 @@ final class AppSettings
         'partner_points' => ['Points d\'un éditeur partenaire privilégié', 'int', 5, 'Partenaire privilégié de l\'association Dolibarr : ajoutés à sa note.', [0, 30]],
         'devcamp_points' => ['Points par DevCamp où l\'on était', 'float', 2.0, 'Éditeurs et contributeurs présents à un DevCamp (lu sur le wiki) : ajoutés à leur note.', [0, 20]],
         'devcamp_max' => ['Points de DevCamp (max.)', 'int', 6, '', [0, 30]],
+        'team_members_max' => ['Points pour les membres d\'un éditeur (max.)', 'int', 5, 'Ses membres connus (comptes à son nom, adresses de son domaine, organisation GitHub…) : ajoutés à sa note.', [0, 30]],
+        'team_members_full' => ['Membres pour avoir tous ces points', 'int', 10, 'Progression logarithmique jusqu\'à ce nombre.', [1, 1000]],
+        'team_contributors_max' => ['Points pour les contributeurs des modules d\'un éditeur (max.)', 'int', 5, 'Les personnes qui ont commité dans ses modules, forks compris : ajoutés à sa note.', [0, 30]],
+        'team_contributors_full' => ['Contributeurs pour avoir tous ces points', 'int', 50, 'Progression logarithmique jusqu\'à ce nombre.', [1, 10000]],
         'editor_reviews_share' => ['Part des avis sur l\'éditeur (%)', 'int', 30, 'Quand l\'éditeur a reçu des avis, leur part dans sa note.', [0, 100]],
         'prior_weight' => ['Prudence (a priori)', 'float', 2.0, 'Poids d\'un a priori neutre (50) : un acteur avec peu de modules reste près de 50.', [0, 50]],
         'core_share_min' => ['Part du cœur dans la note d\'un contributeur : min. (%)', 'int', 33, 'Contributions au cœur de Dolibarr (PR, tickets) : leur part dans la note pour un petit contributeur. Elles ne font jamais baisser la note d\'un auteur de modules.', [0, 100]],
@@ -83,8 +89,8 @@ final class AppSettings
             'Consultation sans compte' => ['rate_limit', 'rate_limit_whitelist'],
         ], null],
         'qualite' => ['Qualité', [
-            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'compat_points_per_version'],
-            'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'partner_points', 'devcamp_points', 'devcamp_max', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
+            'Poids des critères du score des modules' => ['weight_entretien', 'weight_compatibilite', 'weight_popularite', 'weight_avis', 'weight_editeur', 'weight_transparence', 'weight_collaboration', 'collab_full', 'compat_points_per_version'],
+            'Note des éditeurs et contributeurs' => ['rank_decay', 'obsolete_weight', 'volume_max', 'volume_full', 'partner_points', 'devcamp_points', 'devcamp_max', 'team_members_max', 'team_members_full', 'team_contributors_max', 'team_contributors_full', 'editor_reviews_share', 'prior_weight', 'core_share_min', 'core_share_max', 'core_never_lowers', 'core_full_merged', 'core_weight_merged', 'core_weight_acceptance', 'core_weight_issues', 'core_weight_recency'],
         ], 'Les scores sont recalculés à la prochaine collecte, ou par bin/console app:quality:compute. Les poids sont ramenés à 100 s\'ils n\'y font pas.'],
         'cycle' => ['Cycle de vie', [
             'Modules' => ['module_active_months', 'module_dormant_versions', 'module_abandoned_versions', 'module_abandoned_months'],

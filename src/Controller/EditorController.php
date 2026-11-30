@@ -57,6 +57,7 @@ final class EditorController extends AbstractController
             new Column('last_activity', 'Dernière activité', true, null, 'nowrap', true),
             new Column('github', 'Comptes GitHub', false, null, '', true),
             new Column('specialties', 'Spécialités', false, null, '', true),
+            new Column('team', 'Équipe', false, null, 'nowrap', true, title: 'Membres de l\'éditeur / personnes qui ont commité dans ses modules'),
         ];
 
         return $this->render('editor/index.html.twig', ['pager' => $pager, 'state' => $state, 'columns' => $columns]);

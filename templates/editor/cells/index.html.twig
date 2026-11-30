@@ -8,5 +8,6 @@
 {% block c_activity %}{{ activity_badge(item.editor.activity, item.editor.activityReason) }}{% endblock %}
 {% block c_last_activity %}{{ item.editor.lastActivityAt ? item.editor.lastActivityAt|date('Y-m-d') : '—' }}{% endblock %}
 {% block c_github %}{% for o in item.editor.githubOwners %}<a href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endblock %}
+{% block c_team %}{% set t = editor_team(item.editor) %}{{ t.members }} / {{ t.contributors }}{% endblock %}
 {% block c_specialties %}{{ item.editor.specialties|join(', ') }}{% endblock %}
 {% block c_logo %}{% import 'media/_macros.html.twig' as media %}{% set e = item.editor %}<a href="{{ path('editor_show', {slug: e.slug}) }}" tabindex="-1">{{ media.editor_logo(e) }}</a>{% endblock %}

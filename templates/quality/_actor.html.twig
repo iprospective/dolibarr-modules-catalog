@@ -16,6 +16,9 @@
     {%- if camps %} présent à {{ camps|length }} <a href="{{ path('community_devcamps') }}">DevCamp{{ camps|length > 1 ? 's' }}</a> ({% for c in camps %}{{ c.name|replace({'DevCamp ': ''}) }}{{ not loop.last ? ', ' }}{% endfor %}) — +{{ min(setting('devcamp_max'), camps|length * setting('devcamp_points'))|number_format(0) }} pts{% endif %}
     {%- if what == 'éditeur' and actor.preferredPartner %}{{ camps ? ' ;' }} partenaire privilégié de l'association Dolibarr — +{{ setting('partner_points') }} pts{% endif %}.</p>
 {% endif %}
+{% if what == 'éditeur' %}{% set team = editor_team(actor) %}{% if team.members or team.contributors %}
+<p>Équipe : {{ team.members }} <a href="#membres">membre{{ team.members > 1 ? 's' }}</a>, {{ team.contributors }} contributeur{{ team.contributors > 1 ? 's' }} de ses modules (forks compris) — +{{ team.points|number_format(1, ',') }} pts.</p>
+{% endif %}{% endif %}
 <p class="muted small">La note suit la qualité de ses modules, pondérée par leur popularité{{ what == 'contributeur' ? ' et par sa part des commits, et ses contributions au cœur de Dolibarr (PR et tickets) pour un tiers à la moitié' : ' et complétée par les avis des membres ; le nombre de modules compte pour ' ~ volume_max() ~ ' points sur 100' }}. Un module intégré au cœur ou remplacé par un meilleur module n'est pas compté comme un abandon. <a href="{{ path('quality_help') }}#reputation">Comment elle est calculée</a>.</p>
 {% if is_granted('ROLE_ADMIN') %}
 <form method="post" action="{{ action }}" class="admin lifecycle-form">

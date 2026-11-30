@@ -65,7 +65,8 @@ final class EditorMembers
         $out = [];
         foreach ($this->of($editor) as $m) {
             $login = (string) $m->getPerson()->getLogin();
-            $out[$login] = ['login' => $login, 'person' => $m->getPerson(), 'why' => $m->getOriginLabel(), 'decision' => $decisions[$login] ?? null, 'member' => ($decisions[$login] ?? null)?->isMember() ?? true];
+            $period = null !== $m->getSince() ? ' — de '.$m->getSince()->format('m/Y').' à '.$m->getUntil()?->format('m/Y') : '';
+            $out[$login] = ['login' => $login, 'person' => $m->getPerson(), 'why' => $m->getOriginLabel().$period, 'decision' => $decisions[$login] ?? null, 'member' => ($decisions[$login] ?? null)?->isMember() ?? true];
         }
         foreach ($decisions as $login => $d) {
             if (!isset($out[$login]) && $d->isMember()) {

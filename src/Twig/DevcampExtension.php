@@ -17,7 +17,34 @@ final class DevcampExtension extends AbstractExtension
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('devcamps', $this->devcamps(...))];
+        return [new TwigFunction('devcamps', $this->devcamps(...)), new TwigFunction('editor_team', $this->team(...)), new TwigFunction('module_contributors', $this->moduleContributors(...)), new TwigFunction('core_history_known', $this->coreHistoryKnown(...))];
+    }
+
+    /**
+     * The team of an editor (RM4009): its members (not refused) and the people who committed in its
+     * modules, with the points they give.
+     *
+     * @return array{members: int, contributors: int, points: float}
+     */
+    public function team(Editor $editor): array
+    {
+        $members = (int) $this->db->fetchOne("SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM editor_member m JOIN person p ON p.id = m.person_id
+            WHERE m.editor_id = ? AND NOT EXISTS (SELECT 1 FROM editor_member_decision d WHERE d.editor_slug = ? AND d.login = p.login AND NOT d.member)", [$editor->getId(), $editor->getSlug()]);
+        $contributors = (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN module m ON m.id = c.module_id JOIN person p ON p.id = c.person_id WHERE m.editor_id = ? AND NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = \'admin:real\')', [$editor->getId()]);
+
+        return ['members' => $members, 'contributors' => $contributors, 'points' => \App\Quality\ReputationScorer::teamPoints($members, $contributors)];
+    }
+
+    /** The git history of the core has been read (RM4009): without it, no editor has commits in the core. */
+    public function coreHistoryKnown(): bool
+    {
+        return (bool) $this->db->fetchOne("SELECT EXISTS (SELECT 1 FROM person_email_month WHERE scope = '@core')");
+    }
+
+    /** The people who committed in a module, forks included (RM4009), the accounts of one person once. */
+    public function moduleContributors(\App\Entity\Module $module): int
+    {
+        return (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN person p ON p.id = c.person_id WHERE c.module_id = ?', [$module->getId()]);
     }
 
     /** @return list<array{slug: string, name: string, year: int}> */

@@ -10,8 +10,8 @@ Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup
 ## Ce que fait l'outil
 
 - **Modules** : tous les modules trouvés — Dolistore, GitHub (recherche, comptes d'éditeurs, forks à commits propres), autres forges (GitLab, Framagit, Codeberg, Gitea, Gogs, SourceForge, Packagist, forges d'éditeurs), boutiques WooCommerce, descripteurs locaux. Analyse statique des descripteurs : aucun code de module n'est jamais exécuté. Pour chaque module : ses sources (ce que chacune déclare), versions, compatibilité Dolibarr / PHP, prix, numéro (et conflits avec les plages réservées), dépendances, modules similaires, README et changelog du dépôt. Recherche par plusieurs fonctionnalités (toutes ou au moins une), chacune élargie à sa classe d'équivalence.
-- **Qualité** : score sur 100 expliqué critère par critère (entretien, compatibilité, popularité, avis des membres, éditeur, transparence ; valeur neutre quand c'est inconnu) ; cycle de vie (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; avis et notes des membres.
-- **Éditeurs et contributeurs** : regroupement des graphies d'un même éditeur, partenaires privilégiés Dolibarr, comptes et forges, note fondée sur leurs meilleurs modules, activité ; contributeurs = committers des dépôts de modules et auteurs du cœur (données publiques uniquement : aucun e-mail ni téléphone).
+- **Qualité** : score sur 100 expliqué critère par critère (entretien, compatibilité, popularité, collaboration, bonnes pratiques Dolibarr du code, avis des membres, éditeur, transparence ; valeur neutre quand c'est inconnu) ; cycle de vie (actif, stable, en sommeil, abandonné, remplacé, intégré au cœur, retiré) ; avis et notes des membres.
+- **Éditeurs et contributeurs** : regroupement des graphies d'un même éditeur, partenaires privilégiés Dolibarr, comptes et forges, note fondée sur leurs meilleurs modules et leur équipe (membres, contributeurs), critères de leurs modules agrégés (entretien, compatibilité, popularité, collaboration, bonnes pratiques, avis), activité, commits faits pour chaque éditeur (ses modules, ceux des autres, le cœur), membres avec leur période ; contributeurs = committers des dépôts de modules et auteurs du cœur (données publiques uniquement : les adresses qui signent les commits, publiques dans git, servent à rattacher chaque commit à la société pour laquelle il a été fait et ne sont montrées que masquées ; aucun téléphone).
 - **Fonctionnalités** : référentiel curé, fonctionnalités déclarées (`docs/features.yml`), extraites des descriptions et des README, demandées dans les tickets et PR du cœur ; regroupées en **classes d'équivalence** (jugées, jamais déduites d'une chaîne de ressemblances) avec leurs relations ; rangées par domaine. Filtre « non implémentées ».
 - **Analyse du code** (pipeline à étapes branchables, sans jamais exécuter le code) : hooks implémentés par chaque module et contextes où il les implémente (page ou traitement du cœur) et triggers du cœur auxquels il réagit, dans leurs propres tables ; reliés aux classes de fonctionnalités qu'ils servent (par leur rôle) ; **surface d'impact** : ce que le module touche dans Dolibarr, élément par élément (onglets, extrafields, menus, droits, tables du cœur, modèles de documents…), et ce qu'il y ajoute en propre (objets, tables, constantes, dictionnaires, widgets, tâches planifiées, API, pages publiques…), lu dans le descripteur, le code et les fichiers SQL ; bonnes pratiques Dolibarr vérifiées (GETPOST, échappement SQL, jeton CSRF, droits, valeurs de retour des hooks et triggers, menus protégés, tables du cœur non modifiées…), chaque défaut avec sa ligne.
 - **Cœur de Dolibarr** : PR (mergées ou non) et tickets, reliés aux fonctionnalités.
@@ -55,10 +55,13 @@ bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (con
 bin/console app:collect:woocommerce      # boutiques d'éditeurs
 bin/console app:collect:docs --workers=8 # README, changelog, code PHP et SQL des modules : seuls les dépôts dont le commit a changé
 bin/console app:analyse:modules          # pipeline d'analyse : hooks, triggers, surface d'impact, bonnes pratiques du code
+bin/console app:collect:downloads        # téléchargements publics (versions GitHub, SourceForge)
 bin/console app:collect:media            # logos, avatars, captures d'écran (--no-dolistore : sans la galerie Dolistore, lente)
 bin/console app:collect:community        # partenaires, plages de numéros (wiki)
 bin/console app:collect:core-prs         # PR (et --kind=issue : tickets) du cœur
-bin/console app:collect:contributors     # contributeurs : committers des modules, auteurs du cœur
+bin/console app:collect:contributors     # contributeurs : committers des modules, auteurs du cœur (--core-history : historique git du cœur)
+bin/console app:contributors:email-accounts # compte GitHub de chaque adresse de commit
+bin/console app:editors:commits          # commits faits pour chaque éditeur, membres et périodes
 bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et contributeurs
 ```
 

@@ -38,6 +38,15 @@
 
 {% include 'quality/_actor.html.twig' with {actor: person, action: path('admin_person_activity', {id: person.id}), what: 'contributeur'} %}
 
+{% set mails = commit_emails(person) %}
+{% if mails %}
+<h2 id="adresses">Adresses de ses commits ({{ mails|length }})</h2>
+<p class="muted small">Les adresses qui signent ses commits, publiques dans l'historique git, servent à rattacher chaque commit à la société pour laquelle il a été fait. Elles ne sont montrées que masquées.</p>
+<table><thead><tr><th>Adresse</th><th class="num">Commits</th><th class="num">dont cœur</th><th>Période</th></tr></thead><tbody>
+{% for m in mails %}<tr><td><code>{{ m.email|mask_email }}</code></td><td class="num">{{ m.commits }}</td><td class="num">{{ m.core ?: '' }}</td><td class="nowrap">{{ m.first_at ? m.first_at|date('m/Y') }}{% if m.last_at and m.last_at|date('m/Y') != m.first_at|date('m/Y') %} – {{ m.last_at|date('m/Y') }}{% endif %}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+
 <h2>Modules sur lesquels il ou elle a commité ({{ lists.contributions.pager.total }})</h2>
 {% include '_list.html.twig' with lists.contributions|merge({id: 'person-contributions', cells: 'person/cells/contributions.html.twig', label: 'module(s)', empty: 'Aucun commit connu sur un dépôt de module'}) %}
 

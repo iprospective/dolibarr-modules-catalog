@@ -89,11 +89,21 @@ class EditorRepository extends ServiceEntityRepository
             ->groupBy('s.type')->orderBy('n', 'DESC')->getQuery()->getArrayResult();
         $releases = (clone $base)->select('MIN(r.dolibarrMin) AS dolMin, MAX(r.dolibarrMax) AS dolMax, MAX(r.dolibarrMin) AS dolMinMax, MAX(r.releasedAt) AS lastRelease')
             ->join('m.releases', 'r')->getQuery()->getSingleResult();
-        $features = $em->createQueryBuilder()->select('f.ref AS ref, f.labelFr AS label, COUNT(DISTINCT m.id) AS n')
-            ->from('App\Entity\Coverage', 'c')->join('c.module', 'm')->join('c.feature', 'f')
-            ->where('m.editor = :e')->andWhere('f.sourceModule IS NULL')->setParameter('e', $editor)
-            ->groupBy('f.ref, f.labelFr')->orderBy('n', 'DESC')->addOrderBy('f.ref', 'ASC')
-            ->getQuery()->getArrayResult();
+        // the features of its modules, each by its equivalence class (its representative): a wording of
+        // a module without a class is shown as it is; what a module abandoned does not count
+        $features = $em->getConnection()->fetchAllAssociative(<<<'SQL'
+            SELECT r.ref, r.label_fr AS label, COUNT(DISTINCT m.id) AS n,
+                   json_agg(DISTINCT jsonb_build_object('key', m.module_key, 'name', m.name)) AS modules
+            FROM coverage c JOIN module m ON m.id = c.module_id JOIN feature f ON f.id = c.feature_id
+                 JOIN feature r ON r.id = COALESCE(f.canonical_id, f.id)
+            WHERE m.editor_id = ? AND NOT m.core AND c.degree <> 'abandoned'
+            GROUP BY r.ref, r.label_fr ORDER BY n DESC, r.ref
+            SQL, [$editor->getId()]);
+        foreach ($features as &$f) {
+            $f['modules'] = json_decode((string) $f['modules'], true) ?: [];
+            usort($f['modules'], static fn ($a, $b) => strcasecmp((string) $a['name'], (string) $b['name']));
+        }
+        unset($f);
 
         return [
             'modules' => (int) $row['n'],

@@ -28,6 +28,7 @@ final class CollectContributorsCommand extends Command
         private readonly EntityManagerInterface $em,
         private readonly PersonRepository $people,
         private readonly GitHistoryReader $history,
+        private readonly \App\Contributor\CommitEmails $emails,
     ) {
         parent::__construct();
     }
@@ -35,7 +36,30 @@ final class CollectContributorsCommand extends Command
     protected function configure(): void
     {
         $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Nombre maximal de dépôts lus')
-            ->addOption('skip-history', null, InputOption::VALUE_NONE, 'Ne créer que les auteurs du cœur (pas de lecture git)');
+            ->addOption('skip-history', null, InputOption::VALUE_NONE, 'Ne créer que les auteurs du cœur (pas de lecture git)')
+            ->addOption('core-history', null, InputOption::VALUE_NONE, 'Lire aussi l\'historique git du cœur (auteurs et adresses des commits de Dolibarr)')
+            ->addOption('only-core', null, InputOption::VALUE_NONE, 'Ne lire que l\'historique git du cœur (pas les dépôts des modules)');
+    }
+
+    private const CORE_REPOSITORY = 'https://github.com/Dolibarr/dolibarr.git';
+
+    /**
+     * The person behind an author: the one an address of its commits is already tied to, else by its
+     * login or its name. A name that is an address keeps only what comes before the @.
+     *
+     * @param array{login: ?string, name: string, emails: array<string, mixed>} $a
+     */
+    private function person(array $a, array &$cache): \App\Entity\Person
+    {
+        if (null === $a['login'] && null !== ($id = $this->emails->personId($a['emails'])) && null !== ($p = $this->people->find($id))) {
+            return $p;
+        }
+        $person = $this->people->resolve($a['login'], $a['name'], $cache);
+        if (str_contains($person->getName(), '@')) {
+            $person->setName(GitHistoryReader::cleanName($person->getName()));
+        }
+
+        return $person;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -60,6 +84,10 @@ final class CollectContributorsCommand extends Command
             return Command::SUCCESS;
         }
 
+        if ($input->getOption('only-core')) {
+            $input->setOption('core-history', true);
+            $input->setOption('limit', '0');
+        }
         // 2. repositories → modules with the directory of each module
         /** @var array<string, array<string, Module[]>> $repos repo => path => modules */
         $repos = [];
@@ -81,7 +109,7 @@ final class CollectContributorsCommand extends Command
             $repos = array_slice($repos, 0, (int) $input->getOption('limit'), true);
         }
 
-        $stats = ['repos' => 0, 'errors' => 0, 'contributions' => 0];
+        $stats = ['repos' => 0, 'errors' => 0, 'contributions' => 0, 'core' => 0];
         $contributions = [];
         $seen = [];
         $io->progressStart(count($repos));
@@ -98,7 +126,7 @@ final class CollectContributorsCommand extends Command
             ++$stats['repos'];
             foreach ($paths as $path => $modules) {
                 foreach ($authorsByPath[$path] ?? [] as $a) {
-                    $person = $this->people->resolve($a['login'], $a['name'], $cache);
+                    $person = $this->person($a, $cache);
                     foreach (array_unique($modules, SORT_REGULAR) as $module) {
                         // a module may be reached through two repositories (local checkout + GitHub) with the
                         // same history: one contribution per person × module, the larger count wins
@@ -115,13 +143,31 @@ final class CollectContributorsCommand extends Command
                         $seen[$key] = true;
                         $contribution->record($a['commits'], new \DateTimeImmutable($a['first']), new \DateTimeImmutable($a['last']));
                         ++$stats['contributions'];
+                        $this->emails->add($person, $a['emails'], $module->getModuleKey());
                     }
                 }
             }
             $this->em->flush();
+            $stats['months'] = ($stats['months'] ?? 0) + $this->emails->flush();
         }
         $io->progressFinish();
+        // 3. the history of the core (RM4009): who committed in Dolibarr itself, with which address
+        if ($input->getOption('core-history')) {
+            $io->writeln('Historique du cœur…');
+            try {
+                foreach ($this->history->authors(self::CORE_REPOSITORY)[''] ?? [] as $a) {
+                    $this->emails->add($this->person($a, $cache), $a['emails'], \App\Contributor\CommitEmails::CORE);
+                    ++$stats['core'];
+                }
+                $this->em->flush();
+                $stats['months'] = ($stats['months'] ?? 0) + $this->emails->flush();
+            } finally {
+                $this->history->cleanup();
+            }
+        }
         $io->definitionList(
+            ['Auteurs de commits du cœur' => $stats['core']],
+            ['Adresses × périmètre × mois' => $stats['months'] ?? 0],
             ['Dépôts lus' => $stats['repos']],
             ['… en erreur' => $stats['errors']],
             ['Contributions (personne × module)' => $stats['contributions']],

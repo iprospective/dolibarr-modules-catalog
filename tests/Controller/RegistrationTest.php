@@ -250,11 +250,11 @@ final class RegistrationTest extends DatabaseTestCase
             $weights = \App\Quality\QualityScorer::weights();
             self::assertSame(0.0, $weights['avis']);
             self::assertEqualsWithDelta(100.0, array_sum($weights), 0.001, 'brought back to 100');
-            self::assertEqualsWithDelta(20 * 100 / 75, $weights['compatibilite'], 0.001);
+            self::assertEqualsWithDelta(20 * 100 / 85, $weights['compatibilite'], 0.001); // the others: 100 - 15 (avis)
         } finally {
             \App\Account\AppSettings::unload();
         }
-        self::assertSame(25.0, \App\Quality\QualityScorer::weights()['avis'], 'the defaults without settings');
+        self::assertSame(15.0, \App\Quality\QualityScorer::weights()['avis'], 'the defaults without settings');
         self::assertSame(50, \App\Pagination\Pagination::defaultPerPage());
     }
 }

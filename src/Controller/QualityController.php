@@ -13,6 +13,6 @@ final class QualityController extends AbstractController
     #[Route('/qualite', name: 'quality_help')]
     public function help(QualityScorer $scorer): Response
     {
-        return $this->render('quality/help.html.twig', ['criteria' => QualityScorer::CRITERIA, 'current' => $scorer->currentMajor()]);
+        return $this->render('quality/help.html.twig', ['criteria' => QualityScorer::CRITERIA, 'current' => $scorer->currentMajor(), 'code_rules' => \App\Analysis\CodeRules::RULES]);
     }
 }

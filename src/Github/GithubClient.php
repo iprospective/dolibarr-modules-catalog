@@ -120,6 +120,43 @@ class GithubClient
         return $logins;
     }
 
+    /**
+     * The GitHub account an address is tied to (RM4009): GitHub shows the commits it signed under that
+     * account. Read on one commit signed by the address, anywhere on GitHub; null: tied to no account.
+     */
+    public function emailAccount(string $email): ?string
+    {
+        $data = $this->get('/search/commits', ['q' => sprintf('author-email:%s', $email), 'per_page' => 5]);
+        foreach ($data['items'] ?? [] as $item) {
+            $login = $item['author']['login'] ?? null;
+            if (null !== $login && 0 === strcasecmp(trim((string) ($item['commit']['author']['email'] ?? '')), $email) && !preg_match('/\[bot\]/', $login)) {
+                return mb_strtolower($login);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The downloads of the files attached to the releases of a repository (RM4009): what GitHub counts.
+     * The source archives GitHub builds itself are not counted. Null: the repository cannot be read.
+     */
+    public function releaseDownloads(string $fullName): ?int
+    {
+        try {
+            $total = 0;
+            foreach ($this->paginate('/repos/'.$fullName.'/releases', []) as $release) {
+                foreach ($release['assets'] ?? [] as $asset) {
+                    $total += (int) ($asset['download_count'] ?? 0);
+                }
+            }
+
+            return $total;
+        } catch (\RuntimeException) {
+            return null;
+        }
+    }
+
     public function hasToken(): bool
     {
         return null !== $this->token && '' !== $this->token;

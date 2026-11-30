@@ -1,2 +1,3 @@
 {% block c_label %}<a href="{{ path('feature_show', {ref: item.ref}) }}">{{ item.label }}</a> <span class="muted">{{ item.ref }}</span>{% endblock %}
 {% block c_n %}{{ item.n }}{% endblock %}
+{% block c_modules %}{% for m in item.modules %}<a href="{{ path('module_show', {key: m.key}) }}">{{ m.name }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endblock %}

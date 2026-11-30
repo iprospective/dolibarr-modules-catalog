@@ -57,13 +57,14 @@ final class EditorController extends AbstractController
             new Column('last_activity', 'Dernière activité', true, null, 'nowrap', true),
             new Column('github', 'Comptes GitHub', false, null, '', true),
             new Column('specialties', 'Spécialités', false, null, '', true),
+            new Column('team', 'Équipe', false, null, 'nowrap', true, title: 'Membres de l\'éditeur / personnes qui ont commité dans ses modules'),
         ];
 
         return $this->render('editor/index.html.twig', ['pager' => $pager, 'state' => $state, 'columns' => $columns]);
     }
 
     #[Route('/editors/{slug}', name: 'editor_show', requirements: ['slug' => '[a-z0-9-]+'])]
-    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList, \App\Editor\EditorMembers $editorMembers): Response
+    public function show(string $slug, Request $request, \App\Forge\ForgeConfig $forges, \App\ListView\ModuleList $moduleList, \App\Editor\EditorMembers $editorMembers, \App\Quality\EditorCriteria $criteria): Response
     {
         $editor = $this->editors->findOneBySlug($slug) ?? throw $this->createNotFoundException();
         $stats = $this->editors->stats($editor);
@@ -116,15 +117,18 @@ final class EditorController extends AbstractController
             'features' => ArrayList::build($request, 'features', $stats['features'], [
                 'label' => static fn ($f) => $f['label'].' '.$f['ref'],
                 'n' => static fn ($f) => $f['n'],
+                'modules' => static fn ($f) => implode(' ', array_column($f['modules'], 'name')),
             ], 'n', 'desc') + ['columns' => [
                 new Column('label', 'Fonctionnalité', true, Column::text('label', 'fonctionnalité…')),
                 new Column('n', 'Modules', true, null, 'num'),
+                new Column('modules', 'Modules concernés', false, Column::text('modules', 'module…')),
             ]],
         ];
 
         return $this->render('editor/show.html.twig', [
             'editor' => $editor,
             'stats' => $stats,
+            'criteria' => $criteria->of($editor),
             'members' => $members,
             'lists' => $lists,
             'forges' => $forges->ofEditor($editor->getSlug()),

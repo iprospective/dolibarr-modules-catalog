@@ -1,0 +1,6 @@
+{# Help pages (RM3990): the title, the tabs of the Help menu; each page fills help_body. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Aide — {{ parent() }}{% endblock %}
+{% block page_tools %}{% include 'help/_tools.html.twig' %}{% endblock %}
+{% block body %}{% block help_body %}{% endblock %}{% endblock %}

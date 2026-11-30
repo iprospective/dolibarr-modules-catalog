@@ -8,3 +8,29 @@ details.doc .doc-body pre, pre.doc-plain { background:#f4f6f9; padding:.6rem .8r
 details.doc .doc-body code { background:#f4f6f9; padding:0 .25rem; border-radius:3px; font-size:.9em; }
 details.doc .doc-body table { width:auto; }
 .sources-box.long { max-height:5.9em; overflow:auto; padding-right:.3rem; overscroll-behavior:contain; }
+
+// RM3990 : menu Aide
+.help-doc { background:#fff; border:1px solid var(--line); border-radius:6px; padding:.4rem 1.4rem 1rem; overflow-wrap:anywhere; }
+.help-doc h1 { font-size:1.5rem; } .help-doc h2 { font-size:1.2rem; margin-top:1.6rem; } .help-doc h3 { font-size:1.05rem; }
+.help-doc pre { background:#f4f6f9; padding:.6rem .8rem; border-radius:4px; overflow:auto; font-size:.85em; }
+.help-doc code { font-size:.9em; }
+.help-doc table { width:auto; margin:.6rem 0; } .help-doc th, .help-doc td { padding:.3rem .6rem; border:1px solid var(--line); }
+.help-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); gap:.8rem; margin:1rem 0 1.5rem; }
+.help-cards a { display:flex; flex-direction:column; gap:.2rem; padding:.8rem 1rem; background:#fff; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:var(--fg); transition:border-color .15s, box-shadow .15s; }
+.help-cards a:hover { border-color:var(--accent); box-shadow:0 4px 12px rgba(29,36,48,.08); }
+.help-cards strong { color:var(--accent); }
+.help-cards span { font-size:.9em; color:var(--muted); }
+.help-flow { list-style:none; counter-reset:step; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:.8rem; }
+.help-flow li { counter-increment:step; position:relative; display:flex; flex-direction:column; gap:.3rem; padding:.8rem 1rem; background:#fff; border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:6px; }
+.help-flow li strong::before { content:counter(step) ". "; color:var(--accent); }
+.help-flow li span { font-size:.9em; color:var(--muted); flex:1; }
+.help-flow li code { font-size:.8em; color:var(--accent); }
+.help-toc p { margin:.2rem 0; display:flex; flex-wrap:wrap; gap:.2rem .7rem; align-items:baseline; font-size:.9em; }
+.help-legend { font-size:.85em; color:var(--muted); }
+.help-tables { display:grid; grid-template-columns:repeat(auto-fill, minmax(21rem, 1fr)); gap:1rem; align-items:start; }
+.help-table { background:#fff; border:1px solid var(--line); border-radius:6px; padding:.5rem .8rem; scroll-margin-top:1rem; }
+.help-table:target { border-color:var(--accent); box-shadow:0 0 0 2px #c9dbef; }
+.help-table h3 { margin:.2rem 0 .3rem; font-size:1rem; }
+.help-table table { border:0; }
+.help-table td { padding:.15rem .3rem; border-top:1px solid #eef1f5; vertical-align:top; }
+.help-table td.nullable code { font-style:italic; color:var(--muted); }

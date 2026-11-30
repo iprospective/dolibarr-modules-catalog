@@ -1,0 +1,37 @@
+{% extends 'help/_layout.html.twig' %}
+
+{% block title %}Code — {{ parent() }}{% endblock %}
+
+{% block help_body %}
+<h1>Code</h1>
+<p class="muted">Symfony 8 (PHP 8.4), Doctrine, Twig ; assets sans Node (AssetMapper, Dart Sass). Cette page est lue dans le code déployé. <a href="https://github.com/iprospective/dolibarr-modules-catalog" rel="noopener">Voir le dépôt</a>.</p>
+<nav class="help-toc"><p><a href="#dossiers">Dossiers</a><a href="#pages">Pages</a><a href="#commandes">Commandes</a><a href="#assets">JavaScript et styles</a></p></nav>
+
+<h2 id="dossiers">Dossiers de <code>src/</code></h2>
+<table>
+    <thead><tr><th>Dossier</th><th>Rôle</th><th class="num">Fichiers</th></tr></thead>
+    <tbody>{% for f in folders %}<tr><td><a href="https://github.com/iprospective/dolibarr-modules-catalog/tree/main/src/{{ f.name }}" rel="noopener"><code>{{ f.name }}</code></a></td><td>{{ f.about ?? '—' }}</td><td class="num">{{ f.files }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="small muted">Autour : <code>templates/</code> (gabarits Twig), <code>migrations/</code> (schéma), <code>config/</code> (dont <code>config/catalog/</code> : forges explorées…), <code>tests/</code> (PHPUnit, données fictives), <code>docs/</code>.</p>
+
+<h2 id="pages">Pages <span class="count">{{ routes|reduce((n, r) => n + r|length, 0) }} routes</span></h2>
+<table>
+    <thead><tr><th>Contrôleur</th><th>Adresse</th><th>Nom</th><th>Méthodes</th></tr></thead>
+    <tbody>{% for controller, list in routes %}{% for r in list %}<tr>{% if loop.first %}<td rowspan="{{ list|length }}"><code>{{ controller }}</code></td>{% endif %}<td><code>{{ r.path }}</code></td><td class="small muted">{{ r.name }}</td><td class="small">{{ r.methods }}</td></tr>{% endfor %}{% endfor %}</tbody>
+</table>
+
+<h2 id="commandes">Commandes de la console <span class="count">{{ commands|length }}</span></h2>
+<p class="muted small"><code>bin/console &lt;commande&gt; --help</code> donne leurs options.</p>
+<table>
+    <thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead>
+    <tbody>{% for c in commands %}<tr><td><code>{{ c.name }}</code></td><td>{{ c.description }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2 id="assets">JavaScript et styles</h2>
+<p class="muted small"><code>assets/app.js</code> charge les modules JavaScript ; <code>assets/styles/app.scss</code> assemble les styles. Aucune bibliothèque tierce chargée par le navigateur.</p>
+<table>
+    <thead><tr><th>Module JavaScript</th><th>Rôle (commentaire du fichier)</th></tr></thead>
+    <tbody>{% for j in assets.js %}<tr><td><code>{{ j.file }}</code></td><td class="small">{{ j.about }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="small">Styles : {% for s in assets.scss %}<code>{{ s }}</code>{{ not loop.last ? ', ' }}{% endfor %}.</p>
+{% endblock %}

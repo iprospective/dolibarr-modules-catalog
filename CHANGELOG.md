@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-11-30 — version 5961cca54fed (recherche par fonctionnalités, membres des éditeurs, hooks et triggers, Aide, limite de consultation)
+
 ### Ajouté
 - Membres d'un éditeur : un membre est un contributeur qui fait partie de l'éditeur (salarié, associé…), à distinguer d'un prestataire qui y contribue ponctuellement. La fiche d'un éditeur sépare ses comptes GitHub (son organisation, les comptes à son nom) de ses membres. Le catalogue en trouve deux sortes : les comptes personnels qui publient surtout ses modules (au moins 3, et au moins 80 % de ce qu'ils publient), et les membres publics de ses organisations GitHub (`app:editors:github-members`). Un administrateur déclare ceux que GitHub ne montre pas (appartenance gardée privée) et retire ceux trouvés à tort. Ses décisions restent en production : aucun lot ne les touche. La liste des contributeurs indique qui est membre.
 

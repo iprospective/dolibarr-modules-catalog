@@ -16,7 +16,7 @@
     <dt>Pays</dt><dd>{{ editor.country ?? '—' }}{% if editor.country %}{{ _self.origin(editor, 'country') }}{% endif %}</dd>
     <dt>Spécialités</dt><dd>{% for s in editor.specialties %}<span class="tag">{{ s }}</span>{% else %}—{% endfor %}{% if editor.specialties %}{{ _self.origin(editor, 'specialties') }}{% endif %}</dd>
     <dt>Langues</dt><dd>{{ editor.languages ? editor.languages|join(', ') : '—' }}</dd>
-    <dt>GitHub</dt><dd>{% for o in editor.githubOwners %}<a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% else %}—{% endfor %}</dd>
+    <dt>Comptes GitHub de l'éditeur</dt><dd>{% for o in editor.githubOwners %}<a class="tag src src-github" href="https://github.com/{{ o }}" rel="noopener nofollow">{{ o }}</a>{% else %}—{% endfor %}</dd>
     {% if forges %}<dt>Forges</dt><dd>{% for f in forges %}<a class="tag src src-forge" href="{{ f.url }}" rel="noopener">{{ f.name }}</a>{% endfor %} <span class="muted small">explorées par le catalogue</span></dd>{% endif %}
     {% if partner %}<dt>Partenaire privilégié</dt><dd><a href="{{ partner.pageUrl ?? path('community_partners') }}" rel="noopener">{{ partner.name }}</a>{% if partner.country %} ({{ partner.country }}){% endif %} {% for s in partner.services %}<span class="tag">{{ s }}</span>{% endfor %}</dd>{% endif %}
     <dt>Numéros réservés</dt><dd>{% for r in id_ranges %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ r.start }} – {{ r.end }}</a>{{ not loop.last ? ' · ' }}{% else %}<span class="muted">aucune plage rattachée sur <a href="{{ path('community_numbers') }}">le wiki</a></span>{% endfor %}</dd>
@@ -55,7 +55,7 @@
 </dl>
 
 <h2>Contributeurs ({{ lists.contributors.pager.total }})</h2>
-<p class="muted">Personnes ayant commité sur les modules de cet éditeur (historique git des dépôts). Parfois l'éditeur lui-même.</p>
+<p class="muted">Personnes ayant commité dans les dépôts de ses modules (historique git) : salariés, prestataires, contributeurs extérieurs — parfois l'éditeur lui-même. Ce ne sont pas des comptes de l'éditeur.</p>
 {% include '_list.html.twig' with lists.contributors|merge({id: 'editor-contributors', cells: 'editor/cells/contributors.html.twig', label: 'contributeur(s)', empty: 'Aucun historique git connu pour ses modules'}) %}
 
 {% if lists.forks.pager.total or lists.forks.state.filters %}

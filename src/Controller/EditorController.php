@@ -55,7 +55,7 @@ final class EditorController extends AbstractController
             new Column('activity', 'Activité', false, Column::select('activity', array_map(static fn ($d) => $d[0], Activity::ACTOR))),
             // optional columns
             new Column('last_activity', 'Dernière activité', true, null, 'nowrap', true),
-            new Column('github', 'GitHub', false, null, '', true),
+            new Column('github', 'Comptes GitHub', false, null, '', true),
             new Column('specialties', 'Spécialités', false, null, '', true),
         ];
 
@@ -87,7 +87,7 @@ final class EditorController extends AbstractController
             ], 'commits', 'desc') + ['columns' => [
                 new Column('name', 'Personne', true, Column::text('name', 'nom…')),
                 new Column('avatar', 'Avatar', false, null, 'logo-cell'),
-                new Column('login', 'GitHub', true, Column::text('login', 'pseudo…')),
+                new Column('login', 'Compte GitHub du contributeur', true, Column::text('login', 'pseudo…')),
                 new Column('commits', 'Commits', true, null, 'num'),
                 new Column('modules', 'Modules', true, null, 'num'),
                 new Column('last', 'Dernier commit', true, null, 'nowrap'),

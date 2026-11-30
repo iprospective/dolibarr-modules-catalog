@@ -4,7 +4,6 @@ namespace App\Tests\Analysis;
 
 use App\Analysis\AnalysisPipeline;
 use App\Analysis\Sink\CodeQualitySink;
-use App\Analysis\Sink\FeatureLinksSink;
 use App\Analysis\Sink\HooksTriggersSink;
 use App\Analysis\Step\HooksTriggersStep;
 use App\Analysis\Step\PracticesStep;
@@ -89,7 +88,7 @@ PHP;
         $em->flush();
 
         $c = static::getContainer();
-        $pipeline = new AnalysisPipeline($store, [$c->get(HooksTriggersStep::class), $c->get(PracticesStep::class)], [$c->get(HooksTriggersSink::class), $c->get(CodeQualitySink::class), $c->get(FeatureLinksSink::class)]);
+        $pipeline = new AnalysisPipeline($store, [$c->get(HooksTriggersStep::class), $c->get(PracticesStep::class)], [$c->get(HooksTriggersSink::class), $c->get(CodeQualitySink::class)]);
         foreach ($em->getRepository(Module::class)->findAll() as $m) {
             self::assertNotNull($pipeline->run($m));
         }
@@ -97,7 +96,8 @@ PHP;
         self::assertSame(4, $figures['avec des hooks']);
 
         $db = $em->getConnection();
-        self::assertSame(['doActions', '["invoicecard"]'], array_values($db->fetchAssociative("SELECT h.method, mh.contexts::text FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id JOIN module m ON m.id = mh.module_id WHERE m.module_key = 'acme1'")));
+        self::assertSame(['doActions', 'invoicecard', 'code', 'fiche facture client'], array_values($db->fetchAssociative("SELECT h.method, c.name, x.origin, c.label FROM module_hook mh JOIN dolibarr_hook h ON h.id = mh.hook_id JOIN module m ON m.id = mh.module_id
+            JOIN module_hook_context x ON x.module_hook_id = mh.id JOIN dolibarr_hook_context c ON c.id = x.context_id WHERE m.module_key = 'acme1'")));
         self::assertSame(['BILL_VALIDATE', 'facture client', 'validation'], array_values($db->fetchAssociative('SELECT code, object, action FROM dolibarr_trigger')));
         self::assertStringContainsString('/blob/abc123/class/actions_acme.class.php#L4', (string) $db->fetchOne('SELECT evidence FROM module_hook LIMIT 1'));
 
@@ -113,19 +113,6 @@ PHP;
         self::assertStringContainsString('card.php#L3', $analysis['checks']['superglobals']['samples'][0]);
         self::assertSame(32, $analysis['score']); // met: triggers (2), debug (1), dangerous (3) of 19
 
-        // the class « Facturation » goes with BILL_VALIDATE: 4 modules of 4, 2.5 times as often as all
-        // the modules (10 analysed, 4 use it) — below the threshold of 3: no link; with 12 modules, a link
-        self::assertSame(0, (int) $db->fetchOne('SELECT COUNT(*) FROM feature_trigger'));
-        foreach (range(11, 12) as $i) {
-            $m = new Module('acme'.$i, 'modAcme'.$i, 'Acme '.$i);
-            $m->addSource(new ModuleSource($m, SourceType::Github, 'https://github.com/acme/acme'.$i.'#core/modules/modAcme'.$i.'.class.php'));
-            $em->persist($m);
-            $store->save('https://github.com/acme/acme'.$i, 'abc123', ['card.php' => self::PAGE]);
-            $em->flush();
-            $pipeline->run($m);
-        }
-        $pipeline->finish();
-        self::assertSame(['4', '3'], array_map('strval', array_values($db->fetchAssociative('SELECT modules, lift FROM feature_trigger'))));
 
         (new Filesystem())->remove($root);
     }

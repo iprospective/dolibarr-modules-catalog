@@ -16,9 +16,13 @@ final class HookCatalog
     private array $actions;
     private array $hooks;
     private array $coreFiles;
+    private array $contexts;
 
-    public function __construct(#[Autowire('%kernel.project_dir%/config/catalog/hooks.yaml')] string $file)
-    {
+    public function __construct(
+        #[Autowire('%kernel.project_dir%/config/catalog/hooks.yaml')] string $file,
+        #[Autowire('%kernel.project_dir%/config/catalog/hook_contexts.yaml')] ?string $contextsFile = null,
+    ) {
+        $this->contexts = null !== $contextsFile && is_file($contextsFile) ? (Yaml::parseFile($contextsFile) ?? []) : [];
         $data = Yaml::parseFile($file);
         $this->objects = $data['objects'] ?? [];
         uksort($this->objects, static fn ($a, $b) => \strlen($b) <=> \strlen($a)); // the longest first
@@ -59,6 +63,14 @@ final class HookCatalog
     public function isCoreTriggerFile(string $path): bool
     {
         return isset($this->coreFiles[strtolower(basename($path))]);
+    }
+
+    /** @return array{label: ?string, domain: ?string} a context of hooks (invoicecard) */
+    public function context(string $name): array
+    {
+        [$label, $domain] = array_pad((array) ($this->contexts[$name] ?? $this->contexts[strtolower($name)] ?? []), 2, null);
+
+        return ['label' => $label, 'domain' => '' !== (string) $domain ? $domain : null];
     }
 
     /** @return array{label: ?string, domain: ?string} */

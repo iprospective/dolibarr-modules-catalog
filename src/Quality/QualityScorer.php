@@ -74,6 +74,8 @@ class QualityScorer
         $module->setRating(null === $summary['avg'] ? null : round($summary['avg'], 2), $summary['n']);
         $score = $this->score($module);
         $module->setQualityScore($score['total']);
+        $supported = $this->supported($module);
+        $module->setCompatibility($this->declaredMin($module), $supported['major'] ?? null, $supported['source'] ?? null);
 
         return $score;
     }
@@ -374,9 +376,24 @@ class QualityScorer
         );
     }
 
-    private static function major(?string $v): ?int
+    /** « 20.0 », « 20 », « V20 » (Dolistore) → 20. */
+    public static function major(?string $v): ?int
     {
-        return null !== $v && preg_match('/^(\d+)/', $v, $m) && (int) $m[1] < 100 ? (int) $m[1] : null;
+        return null !== $v && preg_match('/^\s*v?(\d+)/i', $v, $m) && (int) $m[1] < 100 ? (int) $m[1] : null;
+    }
+
+    /** The minimum declared by the most recent version that declares one (RM3982). */
+    private function declaredMin(Module $module): ?int
+    {
+        $best = null;
+        foreach ($module->getReleases() as $r) {
+            $min = self::major($r->getDolibarrMin());
+            if (null !== $min && (null === $best || version_compare($r->getVersion(), $best[0], '>'))) {
+                $best = [$r->getVersion(), $min];
+            }
+        }
+
+        return $best[1] ?? null;
     }
 
     private static function age(float $months): string

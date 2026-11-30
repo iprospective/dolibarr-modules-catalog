@@ -110,7 +110,7 @@ final class ModuleController extends AbstractController
                 'seen' => static fn ($r) => $r->getSeenAt()->format('Y-m-d'),
             ], 'released', 'desc', 10) + ['columns' => [
                 new Column('version', 'Version', true, Column::text('version', 'version…')),
-                new Column('dolibarr', 'Dolibarr', true, Column::text('dolibarr', 'ex. 20')),
+                new Column('dolibarr', 'Dolibarr déclaré', true, Column::text('dolibarr', 'ex. 20')),
                 new Column('php', 'PHP min.', true),
                 new Column('released', 'Sortie', true, null, 'nowrap'),
                 new Column('seen', 'Vue le', true, null, 'nowrap'),
@@ -175,7 +175,7 @@ final class ModuleController extends AbstractController
             ], 'source') + ['columns' => [
                 new Column('source', 'Source', true, Column::select('type', ['dolistore' => 'Dolistore', 'github' => 'GitHub', 'forge' => 'Autres forges', 'marketplace' => 'Autres places', 'local' => 'Dépôts locaux'])),
                 new Column('version', 'Version', true, Column::text('version', 'version…')),
-                new Column('dolibarr', 'Dolibarr', true),
+                new Column('dolibarr', 'Dolibarr déclaré', true),
                 new Column('editor', 'Éditeur déclaré', true, Column::text('editor', 'éditeur…')),
                 new Column('stars', '★', true, null, 'num'),
                 new Column('activity', 'Activité', true, Column::select('fork', ['no' => 'dépôts propres', 'yes' => 'forks']), 'nowrap'),

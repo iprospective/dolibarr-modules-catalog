@@ -26,6 +26,7 @@ final class ModuleList
         'features' => 'SIZE(m.coverages)',
         'repos' => 'repoCount',
         'quality' => 'qualitySort',
+        'dolibarr' => 'dolibarrSort',
         'rating' => 'ratingSort',
         'editor_score' => 'editorScoreSort',
         'seen' => 'm.lastSeenAt',
@@ -63,7 +64,7 @@ final class ModuleList
             new Column('category', 'Catégorie', true, Column::select('category', $categories)),
             new Column('price', 'Prix HT', true, Column::select('price', ['free' => 'gratuit', 'paid' => 'payant', 'unknown' => 'inconnu']), 'num'),
             new Column('version', 'Version', false, Column::text('version', 'version…')),
-            new Column('dolibarr', 'Dolibarr', false, Column::text('dolibarr', 'ex. 20')),
+            new Column('dolibarr', 'Dolibarr', true, Column::text('dolibarr', 'ex. 20'), 'nowrap', title: 'Versions de Dolibarr prises en charge : minimum déclaré → plus récente (déclarée ou déduite, source au survol)'),
             new Column('deps', 'Dépend.', true, null, 'num'),
             new Column('features', 'Fonct.', true, Column::select('features', ['yes' => 'avec', 'no' => 'sans']), 'num'),
             new Column('quality', 'Qualité', true, Column::select('quality', ['75' => '≥ 75', '50' => '≥ 50', '25' => '≥ 25']), 'num'),
@@ -121,6 +122,7 @@ final class ModuleList
             ->addSelect("(SELECT COUNT(rc.id) FROM App\\Entity\\ModuleSource rc WHERE rc.module = m AND rc.type = 'github') AS HIDDEN repoCount")
             ->addSelect('COALESCE(m.qualityScore, -1) AS HIDDEN qualitySort', 'COALESCE(m.ratingAvg, 0) AS HIDDEN ratingSort')
             ->addSelect("COALESCE(m.lastActivityAt, '1970-01-01') AS HIDDEN activitySort")
+            ->addSelect('COALESCE(m.dolibarrMax, -1) AS HIDDEN dolibarrSort') // RM3982: the most recent version supported
             // the editor and its score (RM3941), shown and sortable in the list
             ->leftJoin('m.editor', 'me')->addSelect('me')
             ->addSelect('COALESCE(me.qualityScore, -1) AS HIDDEN editorScoreSort');
@@ -178,8 +180,8 @@ final class ModuleList
             $qb->andWhere('EXISTS (SELECT 1 FROM App\\Entity\\ModuleRelease rv WHERE rv.module = m AND LOWER(rv.version) LIKE :fversion)')->setParameter('fversion', $v);
         }
         if (null !== $v = $state->filter('dolibarr')) {
-            // modules declaring a compatibility range that contains this major version
-            $qb->andWhere('EXISTS (SELECT 1 FROM App\\Entity\\ModuleRelease rd WHERE rd.module = m AND rd.dolibarrMin IS NOT NULL AND CAST(SUBSTRING(rd.dolibarrMin, 1, LOCATE(\'.\', rd.dolibarrMin) - 1) AS INTEGER) <= :fmajor AND (rd.dolibarrMax IS NULL OR CAST(SUBSTRING(rd.dolibarrMax, 1, LOCATE(\'.\', rd.dolibarrMax) - 1) AS INTEGER) >= :fmajor))')->setParameter('fmajor', (int) $v);
+            // modules supporting this major version (RM3982): from the declared minimum to the most recent one
+            $qb->andWhere('m.dolibarrMax >= :fmajor AND (m.dolibarrMin IS NULL OR m.dolibarrMin <= :fmajor)')->setParameter('fmajor', (int) $v);
         }
         match ($state->filter('features')) {
             'yes' => $qb->andWhere('SIZE(m.coverages) > 0'),

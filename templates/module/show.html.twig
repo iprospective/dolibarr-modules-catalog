@@ -56,6 +56,7 @@
     <dt>Éditeur</dt><dd>{% if module.editor %}<a href="{{ path('editor_show', {slug: module.editor.slug}) }}">{{ module.editor.name }}</a>{% else %}{{ module.editorName ? module.editorName|striptags : '—' }}{% endif %}</dd>
     <dt>Famille</dt><dd>{{ module.family ?? '—' }}</dd>
     <dt>Catégorie</dt><dd>{% if module.category %}<a href="{{ path('module_index', {category: module.category}) }}">{{ module.category }}</a>{% else %}—{% endif %}</dd>
+    <dt>Dolibarr</dt><dd>{% include 'module/_dolibarr.html.twig' with {m: module, long: true} only %}</dd>
     <dt>Prix HT</dt><dd>{{ module.priceEur is null ? '—' : (module.priceEur == 0 ? 'gratuit' : module.priceEur|number_format(2, ',', ' ') ~ ' €') }}</dd>
     <dt>Licence</dt><dd>{{ module.license ?? '—' }}</dd>
     <dt>Lien</dt><dd>{% if module.url %}<a href="{{ module.url }}" rel="noopener nofollow">{{ module.url }}</a>{% else %}—{% endif %}</dd>

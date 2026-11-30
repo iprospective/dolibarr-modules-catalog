@@ -211,18 +211,23 @@ class QualityScorer
                 $best = $c;
             }
         };
+        $minimum = null;
         foreach ($module->getReleases() as $r) {
-            $max = self::major($r->getDolibarrMax());
-            $min = self::major($r->getDolibarrMin());
-            // no declared maximum: assume the 2 next major versions from the declared minimum
-            $consider(null !== $max ? ['major' => $max, 'source' => 'déclaré'] : (null !== $min ? ['major' => $min + 2, 'source' => sprintf('minimum déclaré %d, + 2 versions', $min)] : null));
+            $consider(null !== ($max = self::major($r->getDolibarrMax())) ? ['major' => $max, 'source' => 'déclaré'] : null);
+            // a minimum counts for a presumption only when that version declares no maximum
+            $min = null === $max ? self::major($r->getDolibarrMin()) : null;
+            $minimum = null !== $min ? max($minimum ?? 0, $min) : $minimum;
         }
         $docs = $module->getDocs() ?? [];
         $consider(Compatibility::fromBranches($docs['version_branches'] ?? [], $current));
         $consider(Compatibility::fromText($module->getReadme(), 'README', $current));
         $consider(Compatibility::fromText($module->getChangelog(), 'changelog', $current));
+        // presumptions only without a real clue beyond the minimum (RM3987): a branch « 20.0 » says more
+        // than « minimum 19, + 2 » ; a README that only repeats the minimum (« Dolibarr >= 11 ») does not
+        if (null !== $minimum && (null === $best || $best['major'] <= $minimum)) {
+            $best = ['major' => min($current, $minimum + 2), 'source' => sprintf('minimum déclaré %d, + 2 versions', $minimum)];
+        }
         $last = $module->getLastActivityAt();
-        // presumed only without a better clue than the declared minimum
         $weak = null === $best || str_starts_with($best['source'], 'minimum déclaré');
         if ($weak && null !== $last && Activity::months($last, new \DateTimeImmutable()) < 12 && (null === $best || $best['major'] < $current - 2)) {
             $best = ['major' => $current - 2, 'source' => sprintf('présumé : activité récente (%s)', $last->format('m/Y'))];

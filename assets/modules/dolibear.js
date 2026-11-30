@@ -43,6 +43,7 @@ export function initDolibear() {
             if (d <= s) { x = move.tx; y = move.ty; const m = move; move = null; m.resolve(); } else { x += dx / d * s; y += dy / d * s; }
         }
         bear.style.transform = `translate(${Math.round(x - scrollX)}px, ${Math.round(y - scrollY)}px)`;
+        animateFlights(dt);
         if (pointer && pose !== 'flee' && Math.hypot(pointer.x - (x + W / 2), pointer.y - (y + H / 2)) < pointer.r) flee();
         requestAnimationFrame(frame);
     };
@@ -50,12 +51,40 @@ export function initDolibear() {
     addEventListener('touchstart', e => { const t = e.touches[0]; pointer = {x: t.pageX, y: t.pageY, r: 120}; }, {passive: true});
     document.documentElement.addEventListener('mouseleave', () => { pointer = null; });
 
-    // the word pulled out of a block: it crosses the screen and fades away
-    const conjure = (kind, ox, oy) => {
+    // ---- the spell (RM3991): the word pulled out of a block is steered by the wand ------------------
+    // It appears at the tip of the wand and floats, slowly, where the wand points; then the bear
+    // winds up and flicks: the word flies off in a straight line, or whirls round him before he lets
+    // go, or crashes into the edge of the screen and scrapes along it. Viewport coordinates.
+    const S = W / 120;                                         // scale of the drawing (viewBox 120 × 140)
+    const G = 1.25;                                            // he grows a little while casting (CSS .wand)
+    const pivot = () => ({x: x - scrollX + W / 2 + ((facing > 0 ? 86 : 34) * S - W / 2) * G, y: y - scrollY + H + (84 * S - H) * G});
+    const REST = Math.atan2(-18, 27);                          // the wand, arm at rest: pivot → star
+    const WAND = Math.hypot(27, 18) * S * 1.25;                       // pivot → star, on screen
+    // points the wand toward a direction of the screen (radians, y down)
+    const aim = phi => {
+        const local = facing > 0 ? phi : Math.PI - phi;        // the drawing is mirrored when he faces left
+        bear.style.setProperty('--wand', `${((local - REST) * 180 / Math.PI).toFixed(1)}deg`);
+        // the body follows the wand: leans toward it, the other arm up for balance
+        bear.style.setProperty('--lean', `${(Math.cos(phi) * facing * 5).toFixed(1)}deg`);
+        bear.style.setProperty('--other', `${(25 + 30 * Math.max(0, -Math.sin(phi))).toFixed(0)}deg`);
+    };
+    const tip = (phi, reach) => { const p = pivot(); return {x: p.x + Math.cos(phi) * reach, y: p.y + Math.sin(phi) * reach}; };
+    const spark = (px, py, spread = 40, glyphs = ['✦', '✧', '★', '·']) => {
+        const s = document.createElement('span');
+        s.className = 'bear-spark';
+        s.textContent = pick(glyphs);
+        document.body.append(s);
+        const ang = rand(0, Math.PI * 2), dist = rand(spread * .4, spread);
+        s.animate([
+            {transform: `translate(${px}px, ${py}px) scale(.4)`, opacity: 1},
+            {transform: `translate(${px + Math.cos(ang) * dist}px, ${py + Math.sin(ang) * dist}px) scale(1.2)`, opacity: 0},
+        ], {duration: rand(400, 800), easing: 'ease-out'}).onfinish = () => s.remove();
+    };
+    const flights = new Set();                                 // the words in the air, moved by frame()
+    const makeWord = kind => {
         const list = words[kind] || [];
-        if (!list.length) return;
+        if (!list.length) return null;
         const [name, url] = pick(list);
-        const v = view(), sx = ox - v.x, sy = oy - v.y;
         const a = document.createElement('a');
         a.className = 'bear-word';
         a.href = url;
@@ -65,26 +94,161 @@ export function initDolibear() {
         a.firstChild.textContent = labels[kind] || '';
         a.append(name.length > 60 ? name.slice(0, 58) + '…' : name);
         document.body.append(a);
-        const w = a.offsetWidth;
-        const dx = facing > 0 ? v.w - sx + 40 : -(sx + w + 40), rise = rand(-140, 40);
-        a.animate([
-            {transform: `translate(${sx - w / 2}px, ${sy}px) scale(.2)`, opacity: 0},
-            {transform: `translate(${sx - w / 2 + dx * .08}px, ${sy - 45}px) scale(1.1)`, opacity: 1, offset: .12},
-            {transform: `translate(${sx - w / 2 + dx * .5}px, ${sy - 45 + rise / 2}px) scale(1)`, opacity: 1, offset: .55},
-            {transform: `translate(${sx - w / 2 + dx}px, ${sy - 45 + rise}px) scale(.9)`, opacity: 0},
-        ], {duration: rand(4200, 6000), easing: 'ease-in-out'}).onfinish = () => a.remove();
-        for (let i = 0; i < 7; i++) {
-            const s = document.createElement('span');
-            s.className = 'bear-spark';
-            s.textContent = pick(['✦', '✧', '★', '·']);
-            document.body.append(s);
-            const ang = rand(0, Math.PI * 2), dist = rand(20, 55);
-            s.animate([
-                {transform: `translate(${sx}px, ${sy}px) scale(.4)`, opacity: 1},
-                {transform: `translate(${sx + Math.cos(ang) * dist}px, ${sy + Math.sin(ang) * dist}px) scale(1.3)`, opacity: 0},
-            ], {duration: rand(500, 900), easing: 'ease-out'}).onfinish = () => s.remove();
+        return {el: a, w: a.offsetWidth, h: a.offsetHeight, x: 0, y: 0, vx: 0, vy: 0, scale: .2, alpha: 0, tilt: 0, shake: 0};
+    };
+    const draw = o => {
+        const jx = o.shake ? rand(-o.shake, o.shake) : 0, jy = o.shake ? rand(-o.shake, o.shake) : 0;
+        o.el.style.transform = `translate(${(o.x - o.w / 2 + jx).toFixed(1)}px, ${(o.y - o.h / 2 + jy).toFixed(1)}px) rotate(${o.tilt.toFixed(1)}deg) scale(${o.scale.toFixed(3)})`;
+        o.el.style.opacity = o.alpha.toFixed(3);
+    };
+    // once let go: straight on (speeding up), or into the edge of the screen and along it
+    const release = (o, mode) => {
+        o.mode = mode;
+        o.t = 0;
+        flights.add(o);
+    };
+    const fly = (o, dt) => {
+        const vw = document.documentElement.clientWidth, vh = innerHeight;
+        o.t += dt;
+        const speed = Math.hypot(o.vx, o.vy);
+        if ('line' === o.mode) {
+            const k = Math.min(2600, speed * (1 + dt * 2.2) + 400 * dt) / (speed || 1);
+            o.vx *= k; o.vy *= k;
+            o.x += o.vx * dt; o.y += o.vy * dt;
+            o.tilt += (Math.max(-12, Math.min(12, o.vy / 80)) - o.tilt) * dt * 6;
+            if (Math.random() < dt * 30) spark(o.x - o.vx * .03, o.y - o.vy * .03, 18);
+            return !(o.x < -o.w - 60 || o.x > vw + o.w + 60 || o.y < -80 || o.y > vh + 80);
+        }
+        // scratch: flies to the edge, then slides along it, sparks at the contact, slowing down
+        if (!o.onEdge) {
+            o.vx *= 1 + dt * 1.5; o.vy *= 1 + dt * 1.5;
+            o.x += o.vx * dt; o.y += o.vy * dt;
+            const half = o.w / 2 * o.scale;
+            if (o.x + half >= vw - 2 || o.x - half <= 2) {
+                o.onEdge = o.x > vw / 2 ? 1 : -1;
+                o.x = o.onEdge > 0 ? vw - half - 2 : half + 2;
+                o.vy = (Math.sign(o.vy) || pick([-1, 1])) * Math.max(380, Math.abs(o.vy) + Math.abs(o.vx) * .45);
+                o.vx = 0;
+                o.tilt = o.onEdge * -8;
+                for (let i = 0; i < 10; i++) spark(o.onEdge > 0 ? vw - 4 : 4, o.y, 50, ['✦', '✶', '·', '*']);
+            } else if (o.y < -80 || o.y > vh + 80) {
+                return false;
+            }
+            return true;
+        }
+        o.vy *= Math.max(0, 1 - dt * 1.4);                     // friction against the edge
+        o.y += o.vy * dt;
+        o.shake = Math.min(3, Math.abs(o.vy) / 160);
+        if (Math.random() < dt * Math.abs(o.vy) / 12) spark(o.onEdge > 0 ? vw - 3 : 3, o.y + rand(-o.h / 2, o.h / 2), 30, ['✦', '·', '*', '✶']);
+        if (o.y < o.h / 2 || o.y > vh - o.h / 2) { o.y = Math.max(o.h / 2, Math.min(vh - o.h / 2, o.y)); o.vy = -o.vy * .3; }
+        if (Math.abs(o.vy) < 35) { o.shake = 0; o.alpha -= dt * 1.4; }
+        return o.alpha > 0;
+    };
+    const animateFlights = dt => {
+        for (const o of flights) {
+            if (fly(o, dt)) { draw(o); } else { flights.delete(o); o.el.remove(); }
         }
     };
+
+    // the bear's side of the spell: a promise that ends when the wand is lowered again
+    const cast = (token, kind) => new Promise(resolve => {
+        if (!(words[kind] || []).length) { resolve(); return; }
+        face(view().x + view().w / 2 - (x + W / 2));                   // toward the room on the screen
+        setPose('wand');
+        const fwd = facing > 0 ? 0 : Math.PI;                          // straight ahead
+        const up = fwd - facing * Math.PI / 3;                          // up and forward
+        const low = fwd + facing * .7;                                  // down and forward: the wand at rest
+        const mode = pick(['line', 'line', 'circle', 'circle', 'scratch']);
+        const RAISE = .8, guide = rand(2.4, 3.8), WIND = .5, FLICK = .13, FOLLOW = .3, LOWER = .7;
+        const turns = rand(1.3, 2.3);
+        const throwDir = 'scratch' === mode ? fwd + rand(-.45, .45) : fwd - facing * rand(-.15, .6);
+        let o = null, t = 0, phi = low, prev = performance.now(), theta = 0, omega = 0, radius = 0, swept = 0, released = -1, endPhi = 0;
+        const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        const wandTip = () => tip(phi, WAND);
+        const follow = (target, k, dt) => { o.x += (target.x - o.x) * Math.min(1, dt * k); o.y += (target.y - o.y) * Math.min(1, dt * k); };
+        const letGo = (vx, vy, how) => { o.vx = vx; o.vy = vy; release(o, how); released = t; endPhi = phi; };
+        const tick = now => {
+            const dt = Math.min(.05, (now - prev) / 1000);
+            prev = now;
+            t += dt;
+            if (token !== run) {                                         // interrupted (he flees): the word just goes
+                if (o && released < 0) { const p = pivot(), d = Math.hypot(o.x - p.x, o.y - p.y) || 1; letGo((o.x - p.x) / d * 500, (o.y - p.y) / d * 500, 'line'); }
+                resolve();
+                return;
+            }
+            const T = wandTip();
+            if (released >= 0) {
+                // follow-through past the throw, then the wand comes down slowly
+                const k = t - released;
+                if (k < FOLLOW) phi = endPhi + ('circle' === mode ? 0 : facing * .6 * ease(k / FOLLOW));
+                else if (k < FOLLOW + LOWER) phi += (low - phi) * Math.min(1, dt * 4);
+                else { setPose(''); resolve(); return; }
+                if (k < FOLLOW && Math.random() < dt * 40) spark(T.x, T.y, 22);
+                aim(phi);
+                requestAnimationFrame(tick);
+                return;
+            }
+            if (Math.random() < dt * 10) spark(T.x, T.y, 14, ['✦', '·', '✧']);   // the star glitters
+            if (t < RAISE) {
+                // he raises the wand, with a little flourish at the top
+                const k = ease(Math.min(1, t / (RAISE * .7)));
+                phi = low + (up - facing * .35 - low) * k + (t > RAISE * .55 ? .35 * Math.sin((t - RAISE * .55) * 22) : 0);
+                aim(phi);
+                requestAnimationFrame(tick);
+                return;
+            }
+            if (!o) {                                                    // the word comes out of the star
+                o = makeWord(kind);
+                if (!o) { setPose(''); resolve(); return; }
+                o.x = T.x; o.y = T.y;
+                for (let i = 0; i < 9; i++) spark(T.x, T.y, 55);
+            }
+            o.scale += (1 - o.scale) * Math.min(1, dt * 4);
+            o.alpha = Math.min(1, o.alpha + dt * 2.5);
+            const g = t - RAISE;
+            if (g < guide) {
+                // slow gestures, a figure of eight: the word follows the wand, lagging behind
+                phi = up + .6 * Math.sin(g * 1.2) * facing + .25 * Math.sin(g * 2.4 + .5);
+                follow(tip(phi, 80 + 25 * Math.sin(g * .9)), 1.8, dt);
+                o.tilt = Math.sin(g * 1.3) * 4;
+                // a thread of sparks between the star and the word
+                if (Math.random() < dt * 9) { const f = Math.random(); spark(T.x + (o.x - T.x) * f, T.y + (o.y - T.y) * f, 8, ['·', '✧']); }
+            } else if ('circle' === mode) {
+                // whirls round him, faster and wider, the wand drawing the circle
+                const p = pivot(), cx = p.x, cy = p.y - 20;
+                if (!omega) { theta = Math.atan2(o.y - cy, o.x - cx); radius = Math.hypot(o.x - cx, o.y - cy); omega = 1.4 * facing; }
+                omega += Math.sign(omega) * dt * 6;
+                radius += (140 - radius) * dt * 1.5;
+                theta += omega * dt;
+                swept += Math.abs(omega) * dt;
+                phi = theta;
+                o.x = cx + Math.cos(theta) * radius; o.y = cy + Math.sin(theta) * radius;
+                o.tilt = 0;
+                if (Math.random() < dt * 25) spark(o.x, o.y, 15);
+                if (swept > turns * Math.PI * 2) {
+                    const v = Math.abs(omega) * radius;                  // let go along the tangent
+                    letGo(-Math.sin(theta) * v * Math.sign(omega), Math.cos(theta) * v * Math.sign(omega), 'line');
+                }
+            } else if (g < guide + WIND) {
+                // winding up: the wand goes up and back, over his head, the word with it
+                const back = fwd - facing * 2.1;
+                phi += (back - phi) * Math.min(1, dt * 5);
+                follow(tip(phi, 70), 5, dt);
+            } else if (g < guide + WIND + FLICK) {
+                // the flick: fast, forward
+                phi += (throwDir - phi) * Math.min(1, dt * 32);
+                follow(tip(phi, 85), 22, dt);
+                if (Math.random() < dt * 60) spark(T.x, T.y, 25);
+            } else {
+                const v = 'scratch' === mode ? 1150 : 780;
+                letGo(Math.cos(throwDir) * v, Math.sin(throwDir) * v, mode);
+            }
+            aim(phi);
+            if (released < 0) draw(o);
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
 
     // the places he likes: the menu (to hang from), the blocks (to tap), the floor of the screen
     const menuTarget = () => {
@@ -124,11 +288,10 @@ export function initDolibear() {
         const r = page(el);
         const tx = clampX(r.x + rand(0, Math.max(0, r.w - W))), ty = r.y - H + 14;   // standing on the block
         await goTo(token, tx, ty, 170);
-        for (let i = 0, n = Math.floor(rand(1, 3.99)); i < n; i++) {
+        for (let i = 0, n = Math.floor(rand(1, 2.99)); i < n; i++) {
             await wait(token, rand(700, 1100), 'tap');
-            await wait(token, 500, 'magic');
-            conjure(el.dataset.bear, x + W / 2 + facing * 30, y + 14);
-            await wait(token, rand(400, 900), '');
+            await step(token, cast(token, el.dataset.bear));
+            await wait(token, rand(500, 1000), '');
             if (Math.random() < .4) face(-facing);
         }
         return true;

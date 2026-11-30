@@ -111,14 +111,16 @@ final class DocsFetcher
     }
 
     /**
-     * The order in which the PHP files of a module folder are kept (null: not kept): its descriptor,
-     * hooks and triggers, its pages, its admin pages, its classes, its libraries, the rest.
+     * The order in which the code files of a module folder are kept (null: not kept): its descriptor,
+     * hooks, triggers and SQL files (sql/*.sql), its pages, its admin pages, its classes, its
+     * libraries, the rest.
      *
      * @param list<string> $roots module folders ("" for the repository root, "htdocs/x/" otherwise)
      */
     public static function codeRank(string $path, array $roots): ?int
     {
-        if (!str_ends_with(strtolower($path), '.php')) {
+        $sql = (bool) preg_match('#(^|/)sql/[^/]+\.sql$#i', $path); // the tables it creates and alters (RM4008)
+        if (!$sql && !str_ends_with(strtolower($path), '.php')) {
             return null;
         }
         $root = null;
@@ -137,6 +139,7 @@ final class DocsFetcher
 
         return match (true) {
             (bool) preg_match('#^core/modules/mod[^/]+\.class\.php$#i', $rel) => 0,
+            $sql => str_starts_with($rel, 'sql/') ? 1 : null,
             (bool) preg_match(self::CODE_FILE, $rel) => 1,
             !str_contains($rel, '/') => 2,
             str_starts_with($rel, 'admin/') => 3,

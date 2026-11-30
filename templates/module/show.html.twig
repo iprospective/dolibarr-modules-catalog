@@ -80,7 +80,7 @@
 <h2>Modules similaires</h2>
 {% include '_list.html.twig' with lists.similar|merge({id: 'module-similar', cells: 'module/cells/similar.html.twig', label: 'module(s)', empty: 'Aucun module similaire trouvé (ou similarité pas encore calculée)'}) %}
 
-{% if hooks or triggers or module.codeAnalysis %}
+{% if hooks or triggers or module.codeAnalysis or impact.touched or impact.own %}
 <h2 id="code">Ce que fait son code</h2>
 <p class="muted small">Lu dans son dépôt{% if module.codeAnalysis %} ({{ module.codeAnalysis.files }} fichier(s) PHP){% endif %}, sans exécuter le code.</p>
 {% if hooks %}
@@ -92,6 +92,21 @@
 {% if triggers %}
 <h3>Triggers traités ({{ triggers|length }})</h3>
 <p>{% for t in triggers %}<a class="tag" href="{{ path('feature_trigger_show', {code: t.code}) }}" title="{{ t.object ? t.object ~ (t.action ? ' : ' ~ t.action) }}">{{ t.code }}</a> {% endfor %}</p>
+{% endif %}
+{% if impact.touched or impact.own %}
+<h3 id="impact">Surface d'impact</h3>
+<p class="muted small">Ce que le module touche dans Dolibarr et ce qu'il y ajoute, lu dans son descripteur, son code et ses fichiers SQL.</p>
+{% if impact.touched %}
+<table class="impact"><thead><tr><th>Élément du cœur</th><th>Ce qui le touche</th></tr></thead><tbody>
+{% for element, e in impact.touched %}<tr><td><strong>{{ e.label }}</strong></td><td>{% for kind, items in e.kinds %}<div><span class="muted">{{ kind }} :</span> {% for i in items|slice(0, 12) %}{% if i.evidence %}<a class="tag" href="{{ i.evidence }}" rel="noopener nofollow">{{ i.name }}</a>{% else %}<span class="tag{{ i.muted ?? false ? ' muted' }}" title="{{ i.title ?? '' }}">{{ i.name }}</span>{% endif %} {% endfor %}{% if items|length > 12 %}<span class="muted">+ {{ items|length - 12 }}</span>{% endif %}</div>{% endfor %}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+{% if impact.own %}
+<h4>Ce qu'il ajoute en propre</h4>
+<table class="impact"><thead><tr><th>Quoi</th><th>Nombre</th><th>Lesquels</th></tr></thead><tbody>
+{% for kind, items in impact.own %}<tr><td>{{ impact_kinds[kind][0] ?? kind }}</td><td class="num">{{ items|length }}</td><td>{% for i in items|slice(0, 15) %}{% if i.evidence %}<a class="tag" href="{{ i.evidence }}" rel="noopener nofollow" title="{{ i.detail ? i.detail|json_encode : '' }}">{{ i.name }}</a>{% else %}<span class="tag">{{ i.name }}</span>{% endif %} {% endfor %}{% if items|length > 15 %}<span class="muted">+ {{ items|length - 15 }}</span>{% endif %}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
 {% endif %}
 {% set ca = module.codeAnalysis %}
 {% if ca %}

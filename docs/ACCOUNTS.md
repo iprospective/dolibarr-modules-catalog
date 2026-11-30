@@ -1,11 +1,11 @@
-# Comptes, inscription et configuration (RM3926)
+# Comptes, inscription et configuration
 
 ## Groupes
 
 | Groupe | Rôle | Droits |
 |---|---|---|
 | Inscrits (lecture) | `ROLE_USER` | groupe limité où arrivent les nouveaux comptes : consultation du catalogue |
-| Membres | `ROLE_MEMBER` | pourront proposer des changements (V2, RM3866) |
+| Membres | `ROLE_MEMBER` | pourront proposer des changements (V2) |
 | Administrateurs | `ROLE_ADMIN` | Administration › Comptes, Configuration, Doublons ; plusieurs possibles |
 
 Un administrateur ne peut ni se désactiver ni se retirer lui-même du groupe des administrateurs.

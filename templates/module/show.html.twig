@@ -25,10 +25,8 @@
 </div>
 {% endif %}
 
+{% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
 
-{# RM3988 : cycle de vie et description à gauche, qualité à droite (1/2, puis 4/12 - 8/12, puis empilés) #}
-<div class="module-top">
-<div class="module-top-main">
 {% if not module.core %}
 <section id="cycle-de-vie">
 <h2>Cycle de vie {{ lifecycle_badge(module.lifecycle, module.lifecycleReason) }}</h2>
@@ -68,11 +66,6 @@
     <dt>Contextes de hooks</dt><dd>{% for h in module.hookContexts %}<span class="tag">{{ h }}</span>{% else %}—{% endfor %}</dd>
     <dt>Vu le</dt><dd>{{ module.lastSeenAt|date('Y-m-d H:i') }}</dd>
 </dl>
-</div>
-<div class="module-top-side">
-{% include 'quality/_score.html.twig' with {quality: quality, usage_range: usage_range} %}
-</div>
-</div>
 
 {% if module.readme or module.changelog %}
 <h2 id="documentation">Documentation du dépôt</h2>

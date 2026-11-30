@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- **RM3988** — Fiche d'un module : retour à la mise en page d'avant (bloc Qualité en tête, puis cycle de vie et description), la mise en deux colonnes ne convenait pas.
+
 ## 2026-11-30 — version 74a64c3e7d06 (compatibilité, API du Dolistore, fiche module, « contributeur »)
 
 ### Corrigé

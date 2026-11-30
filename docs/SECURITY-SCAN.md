@@ -17,7 +17,7 @@ prévenir** afin qu'ils les révoquent. C'est un service rendu aux éditeurs, pa
 ## Lancer
 
 ```bash
-D=/zfs/workspaces/dolibarr/data/doli-modules-catalog/security
+D=<DATA_DIR>/security        # dossier de données hors du dépôt (voir docs/DATA.md)
 
 # 1. une fois : référence des valeurs livrées par Dolibarr lui-même (clé de démonstration, exemples
 #    de conf.php, placeholders Stripe…), présentes dans toutes les copies du cœur : on les écarte

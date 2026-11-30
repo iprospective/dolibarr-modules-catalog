@@ -1,9 +1,9 @@
 # Données du catalogue : où elles sont, comment les retrouver, comment tout rejouer
 
-Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agents) ne doit dépendre d'un dossier temporaire ou du dossier de travail du code. Tout est rangé, daté, dans un dossier durable **hors du dépôt** (ce sont des données, pas du code) :
+Rien de ce qui a été collecté ou produit (par les collecteurs ou par les agents) ne doit dépendre d'un dossier temporaire ou du dossier de travail du code. Tout est rangé, daté, dans un dossier durable **hors du dépôt** (ce sont des données, pas du code), noté `<DATA_DIR>` ci-dessous — à choisir sur un disque sauvegardé :
 
 ```
-/zfs/workspaces/dolibarr/data/doli-modules-catalog/      (ZFS, sauvegardé avec le workspace)
+<DATA_DIR>/                  (sauvegardé)
 ├── db/                      pg_dump -Fc datés de la base (restauration complète)
 ├── snapshots/<date_heure>/  instantanés JSONL.gz par jeu de données + manifest.json
 ├── agents/<date>/<étape>/   lots exportés, résultats des agents, scripts annexes des agents
@@ -41,7 +41,7 @@ README et changelog (2026-11-29) : `app:collect:docs --workers=8` a lu 1 509 dé
 ```bash
 # base complète
 createdb doli_modules_catalog_restore
-pg_restore -d doli_modules_catalog_restore /zfs/workspaces/dolibarr/data/doli-modules-catalog/db/<fichier>.dump
+pg_restore -d doli_modules_catalog_restore <DATA_DIR>/db/<fichier>.dump
 
 # lire un instantané
 zcat snapshots/<date>/modules.jsonl.gz | head -1 | jq .
@@ -72,8 +72,8 @@ bin/console app:features:extract-export <dir>; bin/console app:features:extract-
 bin/console app:features:block-export <dir>  ; bin/console app:features:group-import <dir>/result-*.json
 
 bin/console app:compute:similarity
-bin/console app:snapshot:export /zfs/workspaces/dolibarr/data/doli-modules-catalog/snapshots
-pg_dump -Fc -d <base> -f /zfs/workspaces/dolibarr/data/doli-modules-catalog/db/doli_modules_catalog_$(date -u +%F_%H%M).dump
+bin/console app:snapshot:export <DATA_DIR>/snapshots
+pg_dump -Fc -d <base> -f <DATA_DIR>/db/doli_modules_catalog_$(date -u +%F_%H%M).dump
 ```
 
 Règle : **après chaque passage (collecte ou agents), un instantané + un dump**, et copier le dossier de travail des agents dans `agents/<date>/<étape>/` avant de le quitter.

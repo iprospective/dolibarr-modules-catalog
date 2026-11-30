@@ -250,7 +250,13 @@ final class FeatureController extends AbstractController
         // hooks and triggers of Dolibarr that go with its class (RM3985)
         $db = $this->features->getEntityManager()->getConnection();
         $rep = $feature->getRepresentative()->getId();
+        // what the modules of the class use (a fact), and which of it stands out (feature_hook / feature_trigger)
+        $used = static fn (string $sql) => $db->fetchAllAssociative($sql, [$rep, $rep]);
         $hooksTriggers = [
+            'used_hooks' => $used("SELECT h.method AS name, h.label, COUNT(DISTINCT c.module_id) AS modules FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN module_hook mh ON mh.module_id = c.module_id JOIN dolibarr_hook h ON h.id = mh.hook_id
+                WHERE (f.id = ? OR f.canonical_id = ?) AND c.degree IN ('complete', 'partial') GROUP BY h.id ORDER BY 3 DESC, 1 LIMIT 30"),
+            'used_triggers' => $used("SELECT t.code AS name, CONCAT(t.object, ' : ', t.action) AS label, COUNT(DISTINCT c.module_id) AS modules FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN module_trigger mt ON mt.module_id = c.module_id JOIN dolibarr_trigger t ON t.id = mt.trigger_id
+                WHERE (f.id = ? OR f.canonical_id = ?) AND c.degree IN ('complete', 'partial') GROUP BY t.id ORDER BY 3 DESC, 1 LIMIT 30"),
             'hooks' => $db->fetchAllAssociative('SELECT h.method AS name, h.label, x.modules, x.lift, x.origin FROM feature_hook x JOIN dolibarr_hook h ON h.id = x.hook_id WHERE x.feature_id = ? ORDER BY x.lift DESC NULLS LAST', [$rep]),
             'triggers' => $db->fetchAllAssociative("SELECT t.code AS name, CONCAT(t.object, ' : ', t.action) AS label, x.modules, x.lift, x.origin FROM feature_trigger x JOIN dolibarr_trigger t ON t.id = x.trigger_id WHERE x.feature_id = ? ORDER BY x.lift DESC NULLS LAST", [$rep]),
         ];

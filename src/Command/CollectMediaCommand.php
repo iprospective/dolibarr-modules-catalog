@@ -29,6 +29,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class CollectMediaCommand extends Command
 {
     private float $lastDolistore = 0;
+    private bool $retry = false;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -44,6 +45,7 @@ final class CollectMediaCommand extends Command
         $this->addOption('only', null, InputOption::VALUE_REQUIRED, 'editors | people | screenshots (tout par défaut)')
             ->addOption('no-dolistore', null, InputOption::VALUE_NONE, 'Captures : README seulement (pas les images du Dolistore, lentes)')
             ->addOption('force', null, InputOption::VALUE_NONE, 'Rechercher même ce qui a déjà une image')
+            ->addOption('retry', null, InputOption::VALUE_NONE, 'Logos : chercher de nouveau ceux qui n\'avaient pas été trouvés')
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Au plus N objets par sorte (essai)');
     }
 
@@ -52,6 +54,7 @@ final class CollectMediaCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $only = $input->getOption('only');
         $force = (bool) $input->getOption('force');
+        $this->retry = (bool) $input->getOption('retry');
         $limit = null !== $input->getOption('limit') ? (int) $input->getOption('limit') : null;
         $rows = [];
         if (null === $only || 'editors' === $only) {
@@ -80,14 +83,15 @@ final class CollectMediaCommand extends Command
         $n = 0;
         foreach ($editors as $editor) {
             $io->progressAdvance();
-            if ((null !== $editor->getLogo() || null !== $editor->getLogoSource()) && !$force) { // found, or searched in vain
+            $retry = $this->retry && null === $editor->getLogo();
+            if ((null !== $editor->getLogo() || null !== $editor->getLogoSource()) && !$force && !$retry) { // found, or searched in vain
                 ++$kept;
                 continue;
             }
             if (null !== $limit && $n++ >= $limit) {
                 break;
             }
-            $site = null !== $editor->getWebsite() ? $this->finder->siteLogos($editor->getWebsite()) : ['logo' => null, 'icons' => []];
+            $site = null !== $editor->getWebsite() ? $this->finder->siteLogos($editor->getWebsite()) : ['logo' => null, 'more' => [], 'icons' => []];
             // the logo of the site, then the GitHub account, then the icons of the site
             $candidates = [];
             if (null !== $site['logo']) {
@@ -98,7 +102,15 @@ final class CollectMediaCommand extends Command
                     $candidates[] = [$icon, 48];
                 }
             }
+            foreach ($site['more'] as $url) {
+                $candidates[] = [$url, 48];
+            }
             foreach ($editor->getGithubOwners() as $owner) {
+                $candidates[] = ['https://github.com/'.rawurlencode($owner).'.png?size=256', 48];
+            }
+            // no site nor account of its own: the account that publishes its modules (forks aside), when
+            // it publishes them all
+            if (null === $editor->getWebsite() && [] === $editor->getGithubOwners() && null !== ($owner = $this->publisher((int) $editor->getId()))) {
                 $candidates[] = ['https://github.com/'.rawurlencode($owner).'.png?size=256', 48];
             }
             foreach ($site['icons'] as $icon) {
@@ -129,6 +141,15 @@ final class CollectMediaCommand extends Command
     }
 
     /** @return array{int, int, int} */
+    /** The GitHub account that publishes all the modules of an editor (forks aside), if there is one. */
+    private function publisher(int $editor): ?string
+    {
+        $owners = $this->em->getConnection()->fetchAllKeyValue("SELECT LOWER(s.payload->>'owner'), COUNT(DISTINCT s.module_id) FROM module_source s JOIN module m ON m.id = s.module_id
+            WHERE m.editor_id = ? AND s.type = 'github' AND s.payload->>'owner' IS NOT NULL AND COALESCE(s.payload->>'fork', '') NOT IN ('1', 'true') GROUP BY 1", [$editor]);
+
+        return 1 === \count($owners) ? (string) array_key_first($owners) : null;
+    }
+
     private function people(SymfonyStyle $io, bool $force, ?int $limit): array
     {
         [$found, $none, $kept] = [0, 0, 0];

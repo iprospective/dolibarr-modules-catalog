@@ -21,8 +21,10 @@ class QualityScorer
     public const CRITERIA = [
         'entretien' => ['Entretien', 25],
         'compatibilite' => ['Compatibilité Dolibarr', 20],
-        'popularite' => ['Popularité', 15],
-        'avis' => ['Avis des membres', 25],
+        'popularite' => ['Popularité', 10],
+        'collaboration' => ['Collaboration', 5],
+        'pratiques' => ['Bonnes pratiques Dolibarr', 10],
+        'avis' => ['Avis des membres', 15],
         'editeur' => ['Éditeur', 10],
         'transparence' => ['Transparence', 5],
     ];
@@ -47,6 +49,8 @@ class QualityScorer
             $this->maintenance($module, $now),
             $this->compatibility($module),
             $this->popularity($module, $now),
+            $this->collaboration($module),
+            $this->practices($module),
             $this->memberReviews($module),
             $this->editor($module),
             $this->transparency($module),
@@ -256,20 +260,26 @@ class QualityScorer
     /** Stars of its own repositories, copies and forks, and the private figures of the editor. */
     private function popularity(Module $module, \DateTimeImmutable $now): array
     {
-        $stars = 0;
+        $stars = $downloads = 0;
         foreach ($module->getSources() as $s) {
             if (\in_array($s->getType(), [SourceType::Github, SourceType::Forge], true) && !$s->isFork()) {
                 $stars += (int) ($s->getPayload()['stars'] ?? 0);
+                // public downloads (RM4009): files of the GitHub releases, SourceForge
+                $downloads += (int) ($s->getPayload()['downloads'] ?? 0);
             }
         }
         $repos = $module->getRepositoryCount();
         $usage = $this->usage12($module, $now);
         $byStars = 5 * log10(1 + $stars);
         $byUsage = null !== $usage ? 4 * log10(1 + $usage) : 0;
-        $points = max($byStars, $byUsage) + min(3, max(0, $repos - 1));
+        $byDownloads = 4 * log10(1 + $downloads);
+        $points = max($byStars, $byUsage, $byDownloads) + min(3, max(0, $repos - 1));
         $why = [];
         if ($stars > 0) {
             $why[] = $stars.' étoile(s)';
+        }
+        if ($downloads > 0) {
+            $why[] = $downloads.' téléchargement(s) publics (fichiers des versions)';
         }
         if ($repos > 1) {
             $why[] = $repos.' dépôts (copies, forks)';
@@ -277,9 +287,38 @@ class QualityScorer
         if (null !== $usage) {
             $why[] = 'chiffres d\'usage transmis par l\'éditeur (privés)';
         }
-        $known = $stars > 0 || $repos > 0 || null !== $usage;
+        $known = $stars > 0 || $repos > 0 || null !== $usage || $downloads > 0;
 
         return $this->item('popularite', $known ? $points : 5, [] === $why ? 'aucun signal public (module vendu sur une boutique : pas d\'étoiles ni de téléchargements publiés)' : implode(', ', $why), $known);
+    }
+
+    /**
+     * How many people committed in it, forks included (RM4009: a collaborative module or the work of one
+     * person): 1 → 0, 2 → 1.7, 4 → 3.3, 8 and more → 5. Unknown without its git history.
+     */
+    private function collaboration(Module $module): array
+    {
+        $n = (int) $this->db->fetchOne('SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN person p ON p.id = c.person_id WHERE c.module_id = ?', [$module->getId()]);
+        if (0 === $n) {
+            return $this->item('collaboration', 2, 'historique des commits inconnu', false);
+        }
+        $full = max(2, (int) \App\Account\AppSettings::value('collab_full'));
+
+        return $this->item('collaboration', 5 * min(1.0, log($n) / log($full)), 1 === $n ? 'une seule personne a commité' : sprintf('%d personnes ont commité (forks compris)', $n));
+    }
+
+    /**
+     * The good practices of Dolibarr checked in its code (RM3986: App\Analysis\CodeRules), their score out
+     * of 100 brought to the criterion. Neutral when its code is not known (sold only, no public repository).
+     */
+    private function practices(Module $module): array
+    {
+        $score = $module->getCodeAnalysis()['score'] ?? null;
+        if (null === $score) {
+            return $this->item('pratiques', 5, 'code non analysé (pas de dépôt public lu)', false);
+        }
+
+        return $this->item('pratiques', $score / 10, sprintf('%d/100 aux contrôles du code', $score));
     }
 
     /** Bayesian average: few reviews weigh little, an average of 5 out of one review is not a 5. */
@@ -287,11 +326,11 @@ class QualityScorer
     {
         $s = $this->reviews->summary($module);
         if (0 === $s['n']) {
-            return $this->item('avis', 12, 'pas encore d\'avis', false);
+            return $this->item('avis', 0.48 * self::CRITERIA['avis'][1], 'pas encore d\'avis', false);
         }
         $bayes = (3 * 3 + $s['avg'] * $s['n']) / (3 + $s['n']);
 
-        return $this->item('avis', ($bayes - 1) / 4 * 25, sprintf('%s/5 sur %d avis', number_format($s['avg'], 1, ',', ''), $s['n']));
+        return $this->item('avis', ($bayes - 1) / 4 * self::CRITERIA['avis'][1], sprintf('%s/5 sur %d avis', number_format($s['avg'], 1, ',', ''), $s['n']));
     }
 
     private function editor(Module $module): array

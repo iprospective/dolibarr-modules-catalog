@@ -24,6 +24,22 @@
     <dt>Numéros réservés</dt><dd>{% for r in id_ranges %}<a href="{{ path('module_index', {'f[numero]': r.start ~ '-' ~ r.end, scope: 'all'}) }}">{{ r.start }} – {{ r.end }}</a>{{ not loop.last ? ' · ' }}{% else %}<span class="muted">aucune plage rattachée sur <a href="{{ path('community_numbers') }}">le wiki</a></span>{% endfor %}</dd>
     <dt>Graphies rencontrées</dt><dd>{{ editor.aliases|join(' · ') }}</dd>
 </dl>
+{% if criteria %}
+<h2 id="criteres">Ses modules, critère par critère</h2>
+<p class="muted small">Les critères du score des modules, ramenés à l'éditeur : des parts pour l'entretien et la compatibilité (sans les modules remplacés, intégrés au cœur ou retirés), des sommes pour la popularité, les avis de tous ses modules mis en commun, chaque règle du code sur l'ensemble de ses modules. « Moyenne » : la part des points obtenue en moyenne là où le critère est connu.</p>
+<table><thead><tr><th>Critère</th><th class="num">Moyenne</th><th>Ce que donnent ses modules</th></tr></thead><tbody>
+{% for key, c in criteria %}<tr><td>{{ c.label }}</td><td class="num">{% if c.average is not null %}<span class="score {{ score_class(c.average) }}">{{ c.average }}</span><small class="muted"> % · {{ c.known }}/{{ c.of }}</small>{% else %}—{% endif %}</td><td>{{ c.facts|join(' ; ') }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+{% set cs = editor.commitStats %}
+{% if cs %}
+<h2 id="commits">Contribution en commits</h2>
+<p class="muted small">Les commits faits pour l'éditeur : signés d'une adresse de son domaine, ou d'un compte à son nom, ou par l'un de ses membres pendant la période où il en faisait partie. Un commit n'est compté que pour un éditeur.</p>
+<table><thead><tr><th>Où</th><th class="num">3 dernières années</th><th class="num">En tout</th></tr></thead><tbody>
+{% set core_known = core_history_known() %}
+{% for k, label in {core: 'Cœur de Dolibarr', others: 'Modules des autres éditeurs', own: 'Ses modules'} %}<tr><td>{{ label }}</td>{% if k == 'core' and not core_known %}<td class="muted" colspan="2">historique du cœur pas encore lu</td>{% else %}<td class="num">{{ cs[k].y3 ?? 0 }}</td><td class="num">{{ cs[k].all ?? 0 }}</td>{% endif %}</tr>
+{% endfor %}</tbody></table>
+{% endif %}
 
 {% include 'quality/_actor.html.twig' with {actor: editor, action: path('admin_editor_activity', {slug: editor.slug}), what: 'éditeur'} %}
 
@@ -84,7 +100,7 @@
 {% endif %}
 
 <h2>Fonctionnalités couvertes</h2>
-{% include '_list.html.twig' with lists.features|merge({id: 'editor-features', cells: 'editor/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité du référentiel rattachée pour l\'instant'}) %}
+{% include '_list.html.twig' with lists.features|merge({id: 'editor-features', cells: 'editor/cells/features.html.twig', label: 'fonctionnalité(s)', empty: 'Aucune fonctionnalité connue pour ses modules'}) %}
 
 {% include 'review/_section.html.twig' with {target_kind: 'editor', action: path('review_editor', {slug: editor.slug}), reviews: reviews, summary: review_summary, mine: my_review, criteria: constant('App\\Entity\\Review::EDITOR_CRITERIA'), can_review: can_review} %}
 

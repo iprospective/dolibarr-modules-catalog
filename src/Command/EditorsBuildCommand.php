@@ -97,6 +97,10 @@ final class EditorsBuildCommand extends Command
             }
         }
 
+        // an account named after the editor and a person (« atm-greg ») is a member, not the editor (RM4009)
+        $accounts = new \App\Editor\EditorAccounts(array_map(static fn (array $e) => ['id' => (int) $e['id'], 'name' => $e['name'], 'aliases' => json_decode((string) $e['aliases'], true) ?: [], 'website' => $e['website'], 'owners' => json_decode((string) $e['github_owners'], true) ?: []],
+            $this->em->getConnection()->fetchAllAssociative('SELECT id, name, aliases, website, github_owners FROM editor')));
+
         $created = 0;
         $usedSlugs = [];
         foreach ($groups as $root => $members) {
@@ -138,7 +142,10 @@ final class EditorsBuildCommand extends Command
             $editorKeys = array_filter([EditorNames::key($name), ...array_map(EditorNames::key(...), array_keys($names)), null !== $mainHost ? EditorNames::key(strtok($mainHost, '.')) : null]);
             // the accounts of the editor: under its name (same name or same web host), not third parties
             // hosting a copy
-            $own = array_filter(array_unique($owners), static function (string $owner) use ($editorKeys) {
+            $own = array_filter(array_unique($owners), static function (string $owner) use ($editorKeys, $accounts) {
+                if ('member' === ($accounts->account($owner)[1] ?? null)) {
+                    return false;
+                }
                 $key = EditorNames::key($owner);
                 foreach ($editorKeys as $k) {
                     if (null !== $key && strlen($key) >= 3 && (str_contains($k, $key) || str_contains($key, $k))) {

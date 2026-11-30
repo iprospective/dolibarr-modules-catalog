@@ -25,6 +25,7 @@ final class ModuleList
         'deps' => 'SIZE(m.dependencies)',
         'features' => 'SIZE(m.coverages)',
         'repos' => 'repoCount',
+        'contributors' => 'contributorCount',
         'quality' => 'qualitySort',
         'dolibarr' => 'dolibarrSort',
         'rating' => 'ratingSort',
@@ -66,6 +67,7 @@ final class ModuleList
             new Column('version', 'Version', false, Column::text('version', 'version…')),
             new Column('dolibarr', 'Dolibarr', true, Column::text('dolibarr', 'ex. 20'), 'nowrap', title: 'Versions de Dolibarr prises en charge : minimum déclaré → plus récente (déclarée ou déduite, source au survol)'),
             new Column('deps', 'Dépend.', true, null, 'num'),
+            new Column('contributors', 'Contrib.', true, null, 'num', true, title: 'Personnes qui ont commité dans le module, forks compris'),
             new Column('features', 'Fonct.', true, Column::select('features', ['yes' => 'avec', 'no' => 'sans']), 'num'),
             new Column('quality', 'Qualité', true, Column::select('quality', ['75' => '≥ 75', '50' => '≥ 50', '25' => '≥ 25']), 'num'),
             new Column('rating', 'Avis', true, Column::select('rating', ['yes' => 'avec avis', '4' => '≥ 4/5']), 'num nowrap'),
@@ -123,6 +125,8 @@ final class ModuleList
             ->leftJoin('m.sources', 's')->addSelect('s')
             // repositories publishing the module (GitHub copies and forks): the most forked first
             ->addSelect("(SELECT COUNT(rc.id) FROM App\\Entity\\ModuleSource rc WHERE rc.module = m AND rc.type = 'github') AS HIDDEN repoCount")
+            // the people who committed in it, forks included (RM4009)
+            ->addSelect('(SELECT COUNT(DISTINCT COALESCE(IDENTITY(pc.owner), pc.id)) FROM App\\Entity\\ModuleContribution mcc JOIN mcc.person pc WHERE mcc.module = m) AS HIDDEN contributorCount')
             ->addSelect('COALESCE(m.qualityScore, -1) AS HIDDEN qualitySort', 'COALESCE(m.ratingAvg, 0) AS HIDDEN ratingSort')
             ->addSelect("COALESCE(m.lastActivityAt, '1970-01-01') AS HIDDEN activitySort")
             ->addSelect('COALESCE(m.dolibarrMax, -1) AS HIDDEN dolibarrSort') // RM3982: the most recent version supported

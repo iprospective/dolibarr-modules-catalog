@@ -4,6 +4,23 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-01 — version à venir (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
+
+### Ajouté
+- Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.
+- Contribution des éditeurs en commits (fiche éditeur) : les commits faits pour chaque éditeur, sur ses modules, sur les modules des autres et dans le cœur de Dolibarr, sur 3 ans et en tout (`app:editors:commits`). Chaque commit est rattaché à une société : par l'adresse qui le signe (domaine de l'éditeur), par le compte qui le pousse (un compte à son nom), sinon par la période où son auteur en était membre — et à aucune quand plusieurs se chevauchent.
+- Collaboration, nouveau critère du score des modules (5 points, pris à la popularité qui passe à 10) : le nombre de personnes qui ont commité dans le module, forks compris (une seule : 0 ; tous les points à 8). Colonne « Contrib. » dans la liste des modules.
+- Bonnes pratiques Dolibarr, nouveau critère du score des modules (10 points, autant que la popularité ; les avis des membres passent de 25 à 15) : la note des contrôles automatiques de son code, neutre quand il n'est pas public. Les contrôles et leurs poids sont détaillés sur la page « Comment le score est calculé ».
+- Téléchargements publics des modules (`app:collect:downloads`) : fichiers des versions publiées sur GitHub, fichiers des projets SourceForge ; comptés dans la popularité. Le Dolistore n'en publie pas (ni son API ni ses pages).
+- Fiche éditeur, « Ses modules, critère par critère » : entretien et compatibilité en parts de ses modules (sans ceux remplacés, intégrés au cœur ou retirés), popularité en sommes (étoiles, téléchargements, forks), collaboration (personnes, médiane par module, part des modules faits à plusieurs), bonnes pratiques (note moyenne du code et règles les moins respectées sur l'ensemble de ses modules), avis de tous ses modules mis en commun.
+- Équipe d'un éditeur dans sa note : ses membres (jusqu'à 5 points) et les personnes qui ont commité dans ses modules (jusqu'à 5 points ; modules connus seulement par un fork et modules de test exclus), sur une échelle logarithmique, seuils réglables. Colonne « Équipe » dans la liste des éditeurs.
+- Membres d'un éditeur trouvés aussi par leur compte (« société-prénom ») et par leurs adresses de commit, chacun avec sa période d'appartenance ; un compte au nom de l'éditeur et d'une personne n'est plus compté parmi les comptes de l'éditeur.
+
+### Corrigé
+- Logos des éditeurs : cherchés aussi dans le logo que déclare la page (données structurées), dans les images chargées en différé, dans l'en-tête et dans l'image de partage quand elle est un logo ; à défaut de site et de compte, l'avatar du compte GitHub qui publie tous ses modules ; les recherches restées vaines peuvent être relancées (`app:collect:media --retry`). 185 logos de plus.
+- Fonctionnalités d'un éditeur : toutes celles de ses modules, chacune ramenée à sa classe d'équivalence (seules celles du référentiel étaient montrées), avec une colonne des modules concernés.
+- Un auteur de commits dont le nom git est une adresse e-mail ne garde que ce qui précède l'@.
+
 ## 2026-11-30 — version dc6bf3539e99 (surface d'impact des modules, DevCamps, notes de la communauté, cycle de vie selon la compatibilité)
 
 ### Ajouté

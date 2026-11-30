@@ -31,6 +31,8 @@ final class RowCodec
         'module_similarity' => ['module_id', 'similar_id'],
         'module_contribution' => ['person_id', 'module_id'],
         'editor_member' => ['editor_id', 'person_id'],
+        'person_email' => ['email'],
+        'person_email_month' => ['email_id', 'scope', 'month'],
         'dolibarr_hook' => ['method'],
         'dolibarr_trigger' => ['code'],
         'module_hook' => ['module_id', 'hook_id'],

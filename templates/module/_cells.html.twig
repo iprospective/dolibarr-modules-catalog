@@ -10,6 +10,7 @@
 {% block c_version %}{% set rel = item.latestRelease %}{{ rel ? rel.version : '—' }}{% endblock %}
 {% block c_dolibarr %}{% include 'module/_dolibarr.html.twig' with {m: item} only %}{% endblock %}
 {% block c_deps %}{{ item.dependencyCount }}{% endblock %}
+{% block c_contributors %}{{ module_contributors(item) ?: '—' }}{% endblock %}
 {% block c_features %}{{ item.coverageCount }}{% endblock %}
 {% block c_quality %}{% set m = item %}{% if m.qualityScore is not null %}<a class="score {{ score_class(m.qualityScore) }}" href="{{ path('module_show', {key: m.moduleKey}) }}#qualite" title="Score de qualité : voir le détail">{{ m.qualityScore }}</a>{% else %}—{% endif %}{% endblock %}
 {% block c_rating %}{% if item.ratingCount %}<span class="stars">★</span> {{ item.ratingAvg|number_format(1, ',') }} <span class="muted">({{ item.ratingCount }})</span>{% else %}—{% endif %}{% endblock %}

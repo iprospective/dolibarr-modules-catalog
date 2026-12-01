@@ -9,7 +9,7 @@ use Doctrine\Persistence\ManagerRegistry;
 /** @extends ServiceEntityRepository<Feature> */
 class FeatureRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, private readonly \App\Search\FeatureSearch $search)
     {
         parent::__construct($registry, Feature::class);
     }
@@ -67,7 +67,9 @@ class FeatureRepository extends ServiceEntityRepository
             ->leftJoin('f.canonical', 'can')->addSelect('can')
             ->addSelect($implemented('s').' AS nmods', $core('s').' AS ncore');
         if (null !== $v = $state->like('label')) {
-            $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel OR LOWER(f.ref) LIKE :flabel')->setParameter('flabel', $v);
+            // a class is found by its formulations too (full text)
+            $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel OR LOWER(f.ref) LIKE :flabel OR f.id IN (:fclasses)')->setParameter('flabel', $v)
+                ->setParameter('fclasses', array_keys($this->search->classes((string) $state->filter('label')) ?? []) ?: [0]);
         }
         if (null !== $v = $state->filter('domain')) {
             $qb->andWhere('f.domain = :fdomain OR f.domain LIKE :fdomainsub')->setParameter('fdomain', $v)->setParameter('fdomainsub', $v.'/%'); // a domain includes its subdomains
@@ -136,38 +138,28 @@ class FeatureRepository extends ServiceEntityRepository
     }
 
     /**
-     * Classes of features for the module search (RM3994): their representative, whose label or that of
-     * one of its equivalent formulations contains every word typed; the most implemented first.
+     * Classes of features for the module search (RM3994), in full text (App\Search\FeatureSearch): their
+     * labels, those of the formulations grouped under them and their descriptions; the most relevant first.
      *
      * @return list<array{ref: string, label: string, domain: ?string, members: int, modules: int}>
      */
     public function suggestClasses(string $query, int $limit = 15): array
     {
-        $words = array_slice(preg_split('/\s+/', mb_strtolower(trim($query)), -1, PREG_SPLIT_NO_EMPTY), 0, 6);
-        if (!$words) {
+        $found = $this->search->classes($query, 300);
+        if (!$found) {
             return [];
         }
-        // without accents on both sides (« electronique » finds « électronique »)
-        $from = 'àâäáãéèêëíìîïóòôöõúùûüçñœ';
-        $to = 'aaaaaeeeeiiiiooooouuuucno';
-        $plain = static fn (string $col) => "translate(LOWER($col), '$from', '$to')";
-        $where = [];
-        $params = [];
-        foreach ($words as $i => $w) {
-            $where[] = '('.$plain('r.label_fr')." LIKE :w$i OR LOWER(COALESCE(r.label_en, '')) LIKE :w$i OR LOWER(r.ref) LIKE :w$i"
-                .' OR EXISTS (SELECT 1 FROM feature x WHERE x.canonical_id = r.id AND ('.$plain('x.label_fr')." LIKE :w$i OR LOWER(COALESCE(x.label_en, '')) LIKE :w$i)))";
-            $params["w$i"] = '%'.addcslashes(strtr($w, array_combine(mb_str_split($from), str_split($to))), '%_\\').'%';
-        }
-        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
-            'SELECT r.ref, r.label_fr AS label, r.domain,'
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociativeIndexed(
+            'SELECT r.id, r.ref, r.label_fr AS label, r.domain,'
             .' (SELECT COUNT(*) FROM feature x WHERE x.canonical_id = r.id) AS members,'
             ." (SELECT COUNT(DISTINCT c.module_id) FROM coverage c JOIN feature cf ON cf.id = c.feature_id WHERE (cf.id = r.id OR cf.canonical_id = r.id) AND c.degree IN ('complete', 'partial')) AS modules"
-            .' FROM feature r WHERE r.canonical_id IS NULL AND '.implode(' AND ', $where)
-            .' ORDER BY modules DESC, r.label_fr LIMIT '.max(1, $limit),
-            $params,
+            .' FROM feature r WHERE r.id IN (?)',
+            [array_keys($found)], [\Doctrine\DBAL\ArrayParameterType::INTEGER],
         );
+        // the most relevant first; among them, those implemented by the most modules
+        uksort($rows, static fn ($a, $b) => [round($found[$b], 2), (int) $rows[$b]['modules']] <=> [round($found[$a], 2), (int) $rows[$a]['modules']]);
 
-        return array_map(static fn (array $r) => ['ref' => $r['ref'], 'label' => $r['label'], 'domain' => $r['domain'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], $rows);
+        return array_map(static fn (array $r) => ['ref' => $r['ref'], 'label' => $r['label'], 'domain' => $r['domain'], 'members' => (int) $r['members'], 'modules' => (int) $r['modules']], array_values(\array_slice($rows, 0, max(1, $limit), true)));
     }
 
     /**
@@ -259,8 +251,9 @@ class FeatureRepository extends ServiceEntityRepository
             ->join(Feature::class, 'x', 'WITH', 'x.canonical = f')
             ->leftJoin('x.sourceModule', 'xm')
             ->groupBy('f.id')->having('COUNT(DISTINCT x.id) >= :min')->setParameter('min', $min - 1);
-        if (null !== $v = $state->like('label')) {
-            $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel')->setParameter('flabel', $v);
+        if (null !== $v = $state->filter('label')) {
+            // its own labels, those of its formulations and their descriptions, in full text
+            $qb->andWhere('f.id IN (:fclasses)')->setParameter('fclasses', array_keys($this->search->classes($v) ?? []) ?: [0]);
         }
         if (null !== $v = $state->filter('domain')) {
             $qb->andWhere('f.domain = :fdomain OR f.domain LIKE :fdomainsub')->setParameter('fdomain', $v)->setParameter('fdomainsub', $v.'/%'); // a domain includes its subdomains

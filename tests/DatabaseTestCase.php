@@ -18,6 +18,7 @@ abstract class DatabaseTestCase extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $tool = new SchemaTool($em);
         $metadata = $em->getMetadataFactory()->getAllMetadata();
+        $em->getConnection()->executeStatement('DROP MATERIALIZED VIEW IF EXISTS feature_search'); // depends on feature
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
         // the cached pages and dashboard (RM3950) belong to the previous data

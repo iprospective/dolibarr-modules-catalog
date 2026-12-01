@@ -29,6 +29,7 @@ final class QualityComputeCommand extends Command
         private readonly LifecycleResolver $lifecycle,
         private readonly ReputationScorer $reputation,
         private readonly \App\Quality\ScoreStore $store,
+        private readonly \App\Search\FeatureSearch $featureSearch,
     ) {
         parent::__construct();
     }
@@ -65,6 +66,7 @@ final class QualityComputeCommand extends Command
         $io->table(['Cycle de vie', 'Modules'], array_map(static fn ($k, $v) => [Activity::moduleLabel($k), $v], array_keys($lifecycles), array_values($lifecycles)));
 
         $actors = $this->reputation->run($facts);
+        $this->featureSearch->refresh(); // the classes of features as they now are, for the search
         $rows = [];
         foreach (Activity::ACTOR as $k => [$label]) {
             $rows[] = [$label, $actors['editors'][$k] ?? 0, $actors['people'][$k] ?? 0];

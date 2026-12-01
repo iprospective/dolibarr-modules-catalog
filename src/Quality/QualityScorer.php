@@ -182,70 +182,15 @@ class QualityScorer
         }
         $last = $life['last'];
         $months = Activity::months($last, $now);
-        [$share, $active, $age] = self::yearlyMaintenance($this->activityDates($module, $now, $life['last']), $now);
+        $points = match (true) {
+            $months < 6 => 25,
+            $months < 12 => 20,
+            $months < 24 => 12,
+            $months < 48 => 5,
+            default => 0,
+        };
 
-        return $this->item('entretien', round(25 * $share, 1), sprintf('dernière activité : %s (%s) ; actif %d année(s) sur %d', $last->format('Y-m-d'), $months < 1 ? 'ce mois-ci' : 'il y a '.self::age($months), $active, $age));
-    }
-
-    /**
-     * Maintenance year by year: a_x = 1 when the module moved between x-1 and x years ago, worth 1/2^x
-     * (the last year half, the one before a quarter…), over every year since its first known date, the
-     * sum brought back to the years the module has existed: a young module is not penalised for the years
-     * before it.
-     *
-     * @param list<\DateTimeImmutable> $dates
-     *
-     * @return array{float, int, int} share (0-1), active years, years of existence
-     */
-    public static function yearlyMaintenance(array $dates, \DateTimeImmutable $now): array
-    {
-        $years = [];
-        foreach ($dates as $d) {
-            if ($d <= $now) {
-                $years[(int) floor(Activity::months($d, $now) / 12) + 1] = true;
-            }
-        }
-        if ([] === $years) {
-            return [0.0, 0, 0];
-        }
-        $age = max(array_keys($years));
-        $got = $all = 0.0;
-        for ($x = 1; $x <= $age; ++$x) {
-            $all += 2 ** -$x;
-            $got += isset($years[$x]) ? 2 ** -$x : 0;
-        }
-
-        return [$got / $all, \count($years), $age];
-    }
-
-    /**
-     * Every known date of activity of a module: its releases, its store updates, the last push on its
-     * repositories, and the months its history shows commits in.
-     *
-     * @return list<\DateTimeImmutable>
-     */
-    private function activityDates(Module $module, \DateTimeImmutable $now, \DateTimeImmutable $last): array
-    {
-        $dates = [$last];
-        foreach ($module->getReleases() as $r) {
-            if (null !== $r->getReleasedAt()) {
-                $dates[] = $r->getReleasedAt();
-            }
-        }
-        foreach ($module->getSources() as $s) {
-            $p = $s->getPayload();
-            if (\is_string($p['releasedAt'] ?? null) && false !== ($d = date_create_immutable($p['releasedAt']))) {
-                $dates[] = $d;
-            }
-        }
-        if (null !== $module->getModuleKey()) {
-            foreach ($this->db->fetchFirstColumn('SELECT DISTINCT month FROM person_email_month WHERE scope = ?', [$module->getModuleKey()]) as $m) {
-                // the middle of the month: a commit of last December is not of this year
-                $dates[] = new \DateTimeImmutable($m.' +14 days');
-            }
-        }
-
-        return array_values(array_filter($dates, static fn ($d) => $d <= $now));
+        return $this->item('entretien', $points, sprintf('dernière activité : %s (%s)', $last->format('Y-m-d'), $months < 1 ? 'ce mois-ci' : 'il y a '.self::age($months)));
     }
 
     /** The most recent major version of Dolibarr a module declares it supports (null = not declared). */

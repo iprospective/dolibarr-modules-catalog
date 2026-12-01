@@ -4,7 +4,12 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
-## 2026-12-01 — version à venir (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
+### Modifié
+- Entretien d'un éditeur (fiche éditeur, « critère par critère ») : chacun de ses modules non abandonnés compte selon l'âge de sa dernière mise à jour — 100 % dans l'année, 90 % à 3 ans, 50 % à 6 ans, 0 à 10 ans et plus, linéaire entre les deux —, en moyenne. La répartition par année est affichée.
+- Popularité d'un éditeur : ses étoiles, les forks de ses modules, ses téléchargements publics et chiffres d'usage (20 téléchargements valent une étoile), additionnés sur une échelle logarithmique ; tous les points à 200 (réglage `editor_pop_full`), la moitié vers 14.
+- Note des éditeurs : l'entretien et la popularité y sont désormais jugés sur l'ensemble de ses modules (ci-dessus), avec le poids qu'ils ont dans le score des modules ; le reste de la qualité reste la moyenne de ses modules.
+
+## 2026-12-01 — version e925421e773c (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
 
 ### Ajouté
 - Adresses des commits : les adresses qui signent les commits (publiques dans git) sont gardées avec leur activité mois par mois, par module et pour le cœur de Dolibarr, et le compte GitHub auquel GitHub les rattache ; un auteur connu par son seul nom est rattaché à ce compte. Sur la fiche d'un contributeur, elles ne sont montrées que masquées. Elles serviront à rattacher chaque commit à la société pour laquelle il a été fait.

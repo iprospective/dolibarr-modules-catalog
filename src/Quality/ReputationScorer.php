@@ -53,7 +53,7 @@ final class ReputationScorer
      *
      * @param array{total: int, criteria: list<array{key: string, points: float}>} $score
      *
-     * @return array{value: float, weight: float, core: bool}
+     * @return array{value: float, weight: float, core: bool, rest: float}
      */
     public static function contribution(array $score, Module $module, ?\DateTimeImmutable $now = null): array
     {
@@ -62,6 +62,11 @@ final class ReputationScorer
         $points = array_column($score['criteria'], 'points', 'key');
         $value = (float) $score['total'];
         $obsolete = \in_array($lifecycle, self::OBSOLETE, true);
+        // without its upkeep and popularity, judged for an editor over all its modules (EditorCriteria)
+        $w = QualityScorer::weights();
+        $out = ['entretien', 'popularite', ...($obsolete ? ['compatibilite'] : [])];
+        $left = array_sum($w) - array_sum(array_intersect_key($w, array_flip($out)));
+        $rest = $left > 0 ? ($score['total'] - array_sum(array_intersect_key($points, array_flip($out)))) / $left * 100 : 50.0;
         if ($obsolete) {
             $kept = QualityScorer::weights();
             unset($kept['entretien'], $kept['compatibilite']);
@@ -73,7 +78,7 @@ final class ReputationScorer
         $reviewed = 1 + min(1.0, $module->getRatingCount() / 3);
         $weight = (1 + ($points['popularite'] ?? 0) / 5) * $recency * $reviewed * ($obsolete ? (float) AppSettings::value('obsolete_weight') : 1.0);
 
-        return ['value' => $value, 'weight' => $weight, 'core' => Activity::CORE === $lifecycle];
+        return ['value' => $value, 'weight' => $weight, 'core' => Activity::CORE === $lifecycle, 'rest' => max(0.0, min(100.0, $rest))];
     }
 
     /**
@@ -125,11 +130,18 @@ final class ReputationScorer
         $devcamps = $this->db->fetchAllKeyValue('SELECT editor_id, COUNT(*) FROM devcamp_editor GROUP BY editor_id');
         $partners = array_flip(array_map('intval', $this->db->fetchFirstColumn('SELECT id FROM editor WHERE preferred_partner')));
         $team = $this->teams();
+        $whole = EditorCriteria::bulk($this->db);
+        $w = QualityScorer::weights();
+        $share = [($w['entretien'] ?? 0) / max(1, array_sum($w)), ($w['popularite'] ?? 0) / max(1, array_sum($w))];
         $count = [];
         $this->db->beginTransaction();
         foreach ($by as $id => $e) {
-            $items = array_map(static fn (int $m) => ['c' => $modules[$m] ?? null, 'share' => 1.0], $e['modules']);
+            // the quality of its modules without their upkeep and popularity, judged over all of them
+            $items = array_map(static fn (int $m) => ['c' => isset($modules[$m]) ? ['value' => $modules[$m]['rest'] ?? $modules[$m]['value']] + $modules[$m] : null, 'share' => 1.0], $e['modules']);
             [$score, $n] = $this->average($items, 0);
+            if (null !== $score) {
+                $score = (1 - $share[0] - $share[1]) * $score + 100 * ($share[0] * ($whole[$id]['maintenance'] ?? 0.0) + $share[1] * ($whole[$id]['popularity'] ?? 0.0));
+            }
             if (null !== $score && isset($reviews[$id])) {
                 $rv = $reviews[$id];
                 $bayes = (3 * 3 + $rv['avg'] * $rv['n']) / (3 + $rv['n']);

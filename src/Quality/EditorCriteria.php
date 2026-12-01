@@ -9,11 +9,11 @@ use Doctrine\DBAL\Connection;
 /**
  * The criteria of the score of the modules, brought up to their editor (RM4009), each the way that
  * makes sense for it:
- *  - maintenance: the share of its living modules whose last activity is less than a year old (weight
- *    1), between 1 and 2 years (weight r), 2 and 3 (r²)…, added up (r: setting maint_ratio);
+ *  - maintenance: each of its modules neither abandoned nor gone weighs by the age of its last update
+ *    (1 within a year, 0.9 at 3 years, 0.5 at 6, 0 at 10), averaged;
  *  - compatibility: shares of its modules (compatible with the current version, with one of the last 3);
  *  - the modules replaced, integrated into the core or withdrawn are left aside;
- *  - popularity: sums (stars, public downloads, forks), not an average;
+ *  - popularity: the sums of its stars, forks, public downloads and usage figures, on a log scale;
  *  - collaboration: the distinct people over all its modules, the median per module, the share of
  *    modules made by several people;
  *  - good practices: the average score of the modules analysed, and each rule over all of them (the
@@ -24,6 +24,10 @@ use Doctrine\DBAL\Connection;
 final class EditorCriteria
 {
     private const LEFT_ASIDE = [Activity::REPLACED, Activity::CORE, Activity::WITHDRAWN];
+    /** Age of the last update (years) => weight, linear in between. */
+    public const MAINTENANCE_CURVE = [1 => 1.0, 3 => 0.9, 6 => 0.5, 10 => 0.0];
+    /** Public downloads (or usage figures) worth one star. */
+    public const DOWNLOADS_PER_STAR = 20;
 
     public function __construct(private readonly Connection $db, private readonly QualityScorer $scorer)
     {
@@ -49,20 +53,22 @@ final class EditorCriteria
         foreach ($this->db->fetchAllAssociative("SELECT criterion, AVG(raw) a, COUNT(*) n FROM score_item WHERE known AND module_id IN ($in) GROUP BY criterion") as $r) {
             $avg[$r['criterion']] = $r;
         }
-        $put = function (string $key, array $facts, int $of, ?int $value = null) use (&$out, $avg) {
+        $put = function (string $key, array $facts, int $of, ?int $value = null, ?int $known = null) use (&$out, $avg) {
             $max = QualityScorer::CRITERIA[$key][1];
             $out[$key] = ['label' => QualityScorer::CRITERIA[$key][0], 'average' => $value ?? (isset($avg[$key]) && $max > 0 ? (int) round(100 * $avg[$key]['a'] / $max) : null),
-                'known' => (int) ($avg[$key]['n'] ?? 0), 'of' => $of, 'facts' => $facts];
+                'known' => $known ?? (int) ($avg[$key]['n'] ?? 0), 'of' => $of, 'facts' => $facts];
         };
 
-        // maintenance: by the year of the last activity of each living module
-        [$share, $byYear] = self::maintenance(array_map(static fn ($m) => null !== $m['last_activity_at'] ? new \DateTimeImmutable($m['last_activity_at']) : null, $live), new \DateTimeImmutable(), (float) \App\Account\AppSettings::value('maint_ratio'));
+        // maintenance: the modules neither abandoned nor gone, by the age of their last update
+        $kept = array_filter($live, static fn ($m) => Activity::ABANDONED !== $m['lifecycle']);
+        [$share, $byYear] = self::maintenance(array_map(static fn ($m) => null !== $m['last_activity_at'] ? new \DateTimeImmutable($m['last_activity_at']) : null, $kept), new \DateTimeImmutable());
         $last = max(array_map(static fn ($m) => (string) $m['last_activity_at'], $modules));
         $put('entretien', array_filter([
-            [] !== $byYear ? 'dernière mise à jour de ses modules en vie — '.self::years($byYear, \count($live)) : null,
+            [] !== $byYear ? 'dernière mise à jour de ses modules non abandonnés — '.self::years($byYear, \count($kept)) : null,
+            \count($live) > \count($kept) ? sprintf('%d module(s) abandonné(s) laissé(s) de côté', \count($live) - \count($kept)) : null,
             '' !== $last ? 'dernière activité : '.substr($last, 0, 10) : null,
             \count($modules) > \count($live) ? sprintf('%d module(s) remplacé(s), intégré(s) au cœur ou retiré(s) laissé(s) de côté', \count($modules) - \count($live)) : null,
-        ]), \count($live), null !== $share ? (int) round(100 * $share) : null);
+        ]), \count($kept), null !== $share ? (int) round(100 * $share) : null, array_sum($byYear));
 
         // compatibility
         $current = $this->scorer->currentMajor();
@@ -75,18 +81,22 @@ final class EditorCriteria
             null !== $best ? 'version la plus récente prise en charge : '.$best : null,
         ]), \count($live));
 
-        // popularity: sums
+        // popularity: sums, on a log scale
         $p = $this->db->fetchAssociative(<<<SQL
             SELECT COALESCE(SUM(CASE WHEN COALESCE(payload->>'fork', '') NOT IN ('1', 'true') THEN (payload->>'stars')::int END), 0) AS stars,
                    COALESCE(SUM(CASE WHEN COALESCE(payload->>'fork', '') NOT IN ('1', 'true') THEN (payload->>'downloads')::int END), 0) AS downloads,
-                   COUNT(*) FILTER (WHERE COALESCE(payload->>'fork', '') IN ('1', 'true')) AS forks
+                   COALESCE(SUM(CASE WHEN COALESCE(payload->>'fork', '') NOT IN ('1', 'true') THEN (payload->>'forks')::int END), 0) AS forks,
+                   COUNT(*) FILTER (WHERE COALESCE(payload->>'fork', '') IN ('1', 'true')) AS copies
             FROM module_source WHERE module_id IN ($in) AND type IN ('github', 'forge')
             SQL);
+        $usage = (int) $this->db->fetchOne("SELECT COALESCE(SUM(COALESCE(downloads, installs, 0)), 0) FROM module_stat WHERE module_id IN ($in) AND period >= ?", [(new \DateTimeImmutable('first day of this month -12 months'))->format('Y-m-d')]);
+        $forks = max((int) $p['forks'], (int) $p['copies']); // the forks GitHub counts, or those found
         $put('popularite', array_filter([
             sprintf('%d étoile(s) en tout', $p['stars']),
+            $forks > 0 ? sprintf('%d fork(s) de ses modules', $forks) : null,
             $p['downloads'] > 0 ? sprintf('%d téléchargement(s) publics', $p['downloads']) : null,
-            $p['forks'] > 0 ? sprintf('%d fork(s) de ses modules', $p['forks']) : null,
-        ]), \count($modules));
+            $usage > 0 ? 'chiffres d\'usage transmis par l\'éditeur (privés)' : null,
+        ]), \count($modules), (int) round(100 * self::popularity((int) $p['stars'], $forks, (int) $p['downloads'] + $usage, (int) \App\Account\AppSettings::value('editor_pop_full'))));
 
         // collaboration
         $per = array_map('intval', $this->db->fetchFirstColumn("SELECT COUNT(DISTINCT COALESCE(p.owner_id, p.id)) FROM module_contribution c JOIN person p ON p.id = c.person_id WHERE c.module_id IN ($in) GROUP BY c.module_id"));
@@ -136,32 +146,53 @@ final class EditorCriteria
     }
 
     /**
-     * Maintenance of an editor: a_x = the share of its living modules last updated between x-1 and x
-     * years ago, weighted ratio^(x-1), added up. Every module updated within a year: 1.
+     * Maintenance of an editor: each module weighs by the age of its last update along MAINTENANCE_CURVE
+     * (1 within a year, 0.9 at 3 years, 0.5 at 6, 0 at 10, linear in between), averaged. All updated
+     * within the year: 1; half of them 3 years ago: at least 0.45; half of them 6 years ago: 0.25.
      *
-     * @param array<?\DateTimeImmutable> $lasts the last activity of each living module (null: unknown, counts as never)
+     * @param array<?\DateTimeImmutable> $lasts the last update of each module (null: unknown, weighs 0)
      *
      * @return array{?float, array<int, int>} the score (0-1, null without module), the modules by year
      */
-    public static function maintenance(array $lasts, \DateTimeImmutable $now, float $ratio): array
+    public static function maintenance(array $lasts, \DateTimeImmutable $now): array
     {
         if ([] === $lasts) {
             return [null, []];
         }
         $byYear = [];
+        $sum = 0.0;
         foreach ($lasts as $d) {
-            if (null !== $d) {
-                $x = max(1, (int) floor(Activity::months($d, $now) / 12) + 1);
-                $byYear[$x] = ($byYear[$x] ?? 0) + 1;
+            if (null === $d) {
+                continue;
             }
+            $age = max(0.0, Activity::months($d, $now) / 12);
+            $x = max(1, (int) ceil($age));
+            $byYear[$x] = ($byYear[$x] ?? 0) + 1;
+            $sum += self::weight($age);
         }
         ksort($byYear);
-        $score = 0.0;
-        foreach ($byYear as $x => $n) {
-            $score += $n / \count($lasts) * $ratio ** ($x - 1);
+
+        return [$sum / \count($lasts), $byYear];
+    }
+
+    /** The weight of a module last updated $age years ago. */
+    public static function weight(float $age): float
+    {
+        $prevX = $prevY = null;
+        foreach (self::MAINTENANCE_CURVE as $x => $y) {
+            if ($age <= $x) {
+                return null === $prevX ? $y : $prevY + ($y - $prevY) * ($age - $prevX) / ($x - $prevX);
+            }
+            [$prevX, $prevY] = [$x, $y];
         }
 
-        return [$score, $byYear];
+        return (float) $prevY;
+    }
+
+    /** Popularity of an editor (0-1): log(1 + stars + forks + downloads / 20) over log(1 + full). */
+    public static function popularity(int $stars, int $forks, int $downloads, int $full): float
+    {
+        return min(1.0, log(1 + $stars + $forks + $downloads / self::DOWNLOADS_PER_STAR) / log(1 + max(2, $full)));
     }
 
     /** « moins d'un an : 20 %, 1-2 ans : 30 %, …, plus de 4 ans : 10 % ». */

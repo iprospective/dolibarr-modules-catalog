@@ -5,7 +5,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Modifié
-- Entretien d'un éditeur (fiche éditeur, « critère par critère ») : la part de ses modules en vie mis à jour pour la dernière fois il y a moins d'un an (poids 1), entre 1 et 2 ans (poids ¾), entre 2 et 3 ans (poids ¾²)…, additionnées. Le rapport d'une année à l'autre est un réglage (`maint_ratio`). La répartition par année est affichée.
+- Entretien d'un éditeur (fiche éditeur, « critère par critère ») : chacun de ses modules non abandonnés compte selon l'âge de sa dernière mise à jour — 100 % dans l'année, 90 % à 3 ans, 50 % à 6 ans, 0 à 10 ans et plus, linéaire entre les deux —, en moyenne. La répartition par année est affichée.
+- Popularité d'un éditeur : ses étoiles, les forks de ses modules, ses téléchargements publics et chiffres d'usage (20 téléchargements valent une étoile), additionnés sur une échelle logarithmique ; tous les points à 200 (réglage `editor_pop_full`), la moitié vers 14.
 
 ## 2026-12-01 — version e925421e773c (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
 

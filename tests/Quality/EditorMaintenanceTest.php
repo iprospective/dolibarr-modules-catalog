@@ -7,21 +7,27 @@ use PHPUnit\Framework\TestCase;
 
 final class EditorMaintenanceTest extends TestCase
 {
-    public function testSharesByYearWeightedAndAddedUp(): void
+    public function testTheCurveMeetsTheTargets(): void
     {
         $now = new \DateTimeImmutable('2026-12-01');
-        // 100 modules: 20 within a year, 30 between 1 and 2 years, 40 between 2 and 3, 10 never known
-        $lasts = [
-            ...array_fill(0, 20, new \DateTimeImmutable('2026-06-01')),
-            ...array_fill(0, 30, new \DateTimeImmutable('2025-06-01')),
-            ...array_fill(0, 40, new \DateTimeImmutable('2024-06-01')),
-            ...array_fill(0, 10, null),
-        ];
-        [$half, $years] = EditorCriteria::maintenance($lasts, $now, 0.5);
-        self::assertEqualsWithDelta(0.20 + 0.15 + 0.10, $half, 1e-9); // the example: 20 + 30/2 + 40/4
-        self::assertSame([1 => 20, 2 => 30, 3 => 40], $years);
-        self::assertEqualsWithDelta(0.20 + 0.30 * 0.75 + 0.40 * 0.5625, EditorCriteria::maintenance($lasts, $now, 0.75)[0], 1e-9);
-        self::assertSame(1.0, EditorCriteria::maintenance([new \DateTimeImmutable('2026-11-01')], $now, 0.75)[0]);
-        self::assertSame([null, []], EditorCriteria::maintenance([], $now, 0.75));
+        $ago = static fn (float $years) => $now->modify(sprintf('-%d days', (int) round($years * 365.25)));
+        $score = static fn (array $lasts) => EditorCriteria::maintenance($lasts, $now)[0];
+
+        self::assertSame(1.0, $score(array_fill(0, 4, $ago(0.5))), 'all within the year: 100 %');
+        self::assertLessThan(1.0, $score([$ago(0.5), $ago(1.5)]), '100 % only when all within the year');
+        self::assertEqualsWithDelta(0.45, $score([$ago(3), null]), 0.01, 'half 3 years ago, the rest unknown');
+        self::assertGreaterThanOrEqual(0.7, $score([$ago(3), $ago(3), $ago(3), $ago(6)]), '75 % within 3 years');
+        self::assertGreaterThanOrEqual(0.7, $score([$ago(2), $ago(2), $ago(2), $ago(6)]), '75 % within 2 years');
+        self::assertEqualsWithDelta(0.25, $score([$ago(6), null]), 0.01, 'half 6 years ago');
+        self::assertSame(0.0, EditorCriteria::weight(12));
+        self::assertSame([null, []], EditorCriteria::maintenance([], $now));
+    }
+
+    public function testPopularityOnALogScale(): void
+    {
+        self::assertEqualsWithDelta(0.51, EditorCriteria::popularity(14, 0, 0, 200), 0.01, '14 stars: about half');
+        self::assertSame(1.0, EditorCriteria::popularity(83, 280, 0, 200));
+        self::assertLessThan(0.15, EditorCriteria::popularity(0, 1, 0, 200));
+        self::assertEqualsWithDelta(EditorCriteria::popularity(1, 0, 0, 200), EditorCriteria::popularity(0, 0, 20, 200), 1e-9, '20 downloads = 1 star');
     }
 }

@@ -9,9 +9,10 @@ use Doctrine\DBAL\Connection;
 /**
  * The criteria of the score of the modules, brought up to their editor (RM4009), each the way that
  * makes sense for it:
- *  - maintenance, compatibility: shares of its modules (active within a year; compatible with the
- *    current version, with one of the last 3), the modules replaced, integrated into the core or
- *    withdrawn left aside;
+ *  - maintenance: the share of its living modules whose last activity is less than a year old (weight
+ *    1), between 1 and 2 years (weight r), 2 and 3 (r²)…, added up (r: setting maint_ratio);
+ *  - compatibility: shares of its modules (compatible with the current version, with one of the last 3);
+ *  - the modules replaced, integrated into the core or withdrawn are left aside;
  *  - popularity: sums (stars, public downloads, forks), not an average;
  *  - collaboration: the distinct people over all its modules, the median per module, the share of
  *    modules made by several people;
@@ -48,21 +49,20 @@ final class EditorCriteria
         foreach ($this->db->fetchAllAssociative("SELECT criterion, AVG(raw) a, COUNT(*) n FROM score_item WHERE known AND module_id IN ($in) GROUP BY criterion") as $r) {
             $avg[$r['criterion']] = $r;
         }
-        $put = function (string $key, array $facts, int $of) use (&$out, $avg) {
+        $put = function (string $key, array $facts, int $of, ?int $value = null) use (&$out, $avg) {
             $max = QualityScorer::CRITERIA[$key][1];
-            $out[$key] = ['label' => QualityScorer::CRITERIA[$key][0], 'average' => isset($avg[$key]) && $max > 0 ? (int) round(100 * $avg[$key]['a'] / $max) : null,
+            $out[$key] = ['label' => QualityScorer::CRITERIA[$key][0], 'average' => $value ?? (isset($avg[$key]) && $max > 0 ? (int) round(100 * $avg[$key]['a'] / $max) : null),
                 'known' => (int) ($avg[$key]['n'] ?? 0), 'of' => $of, 'facts' => $facts];
         };
 
-        // maintenance
-        $year = (new \DateTimeImmutable('-12 months'))->format('Y-m-d');
-        $active = \count(array_filter($live, static fn ($m) => null !== $m['last_activity_at'] && $m['last_activity_at'] >= $year));
+        // maintenance: by the year of the last activity of each living module
+        [$share, $byYear] = self::maintenance(array_map(static fn ($m) => null !== $m['last_activity_at'] ? new \DateTimeImmutable($m['last_activity_at']) : null, $live), new \DateTimeImmutable(), (float) \App\Account\AppSettings::value('maint_ratio'));
         $last = max(array_map(static fn ($m) => (string) $m['last_activity_at'], $modules));
         $put('entretien', array_filter([
-            [] !== $live ? sprintf('%d %% de ses modules en vie ont bougé depuis un an (%d sur %d)', round(100 * $active / \count($live)), $active, \count($live)) : null,
+            [] !== $byYear ? 'dernière mise à jour de ses modules en vie — '.self::years($byYear, \count($live)) : null,
             '' !== $last ? 'dernière activité : '.substr($last, 0, 10) : null,
             \count($modules) > \count($live) ? sprintf('%d module(s) remplacé(s), intégré(s) au cœur ou retiré(s) laissé(s) de côté', \count($modules) - \count($live)) : null,
-        ]), \count($live));
+        ]), \count($live), null !== $share ? (int) round(100 * $share) : null);
 
         // compatibility
         $current = $this->scorer->currentMajor();
@@ -133,5 +133,46 @@ final class EditorCriteria
 
         // in the order of the score
         return array_replace(array_intersect_key(array_flip(['entretien', 'compatibilite', 'popularite', 'collaboration', 'pratiques', 'avis']), $out), $out);
+    }
+
+    /**
+     * Maintenance of an editor: a_x = the share of its living modules last updated between x-1 and x
+     * years ago, weighted ratio^(x-1), added up. Every module updated within a year: 1.
+     *
+     * @param array<?\DateTimeImmutable> $lasts the last activity of each living module (null: unknown, counts as never)
+     *
+     * @return array{?float, array<int, int>} the score (0-1, null without module), the modules by year
+     */
+    public static function maintenance(array $lasts, \DateTimeImmutable $now, float $ratio): array
+    {
+        if ([] === $lasts) {
+            return [null, []];
+        }
+        $byYear = [];
+        foreach ($lasts as $d) {
+            if (null !== $d) {
+                $x = max(1, (int) floor(Activity::months($d, $now) / 12) + 1);
+                $byYear[$x] = ($byYear[$x] ?? 0) + 1;
+            }
+        }
+        ksort($byYear);
+        $score = 0.0;
+        foreach ($byYear as $x => $n) {
+            $score += $n / \count($lasts) * $ratio ** ($x - 1);
+        }
+
+        return [$score, $byYear];
+    }
+
+    /** « moins d'un an : 20 %, 1-2 ans : 30 %, …, plus de 4 ans : 10 % ». */
+    private static function years(array $byYear, int $of): string
+    {
+        $out = $older = [];
+        foreach ($byYear as $x => $n) {
+            $x <= 4 ? $out[] = sprintf('%s : %d %%', 1 === $x ? 'moins d\'un an' : sprintf('%d-%d ans', $x - 1, $x), round(100 * $n / $of)) : $older[] = $n;
+        }
+        [] !== $older && $out[] = sprintf('plus de 4 ans : %d %%', round(100 * array_sum($older) / $of));
+
+        return implode(', ', $out);
     }
 }

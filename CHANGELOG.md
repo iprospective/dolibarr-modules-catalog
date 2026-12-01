@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Entretien d'un éditeur (fiche éditeur, « critère par critère ») : la part de ses modules en vie mis à jour pour la dernière fois il y a moins d'un an (poids 1), entre 1 et 2 ans (poids ¾), entre 2 et 3 ans (poids ¾²)…, additionnées. Le rapport d'une année à l'autre est un réglage (`maint_ratio`). La répartition par année est affichée.
+
 ## 2026-12-01 — version e925421e773c (contribution des éditeurs en commits, adresses des commits, collaboration et bonnes pratiques dans le score, téléchargements publics, critères agrégés par éditeur, logos)
 
 ### Ajouté

@@ -206,4 +206,39 @@ final class EditorCriteria
 
         return implode(', ', $out);
     }
+
+    /**
+     * The maintenance and popularity (0-1) of every editor at once, for its score (ReputationScorer).
+     *
+     * @return array<int, array{maintenance: ?float, popularity: float}>
+     */
+    public static function bulk(Connection $db): array
+    {
+        $where = "NOT m.core AND NOT m.fork_only AND (m.test_flag IS NULL OR m.test_flag = 'admin:real')";
+        $now = new \DateTimeImmutable();
+        $lasts = [];
+        foreach ($db->fetchAllAssociative("SELECT m.editor_id, m.last_activity_at FROM module m WHERE m.editor_id IS NOT NULL AND $where AND COALESCE(m.lifecycle, '') NOT IN ('replaced', 'core', 'withdrawn', 'abandoned')") as $r) {
+            $lasts[$r['editor_id']][] = null !== $r['last_activity_at'] ? new \DateTimeImmutable($r['last_activity_at']) : null;
+        }
+        $usage = $db->fetchAllKeyValue("SELECT m.editor_id, SUM(COALESCE(s.downloads, s.installs, 0)) FROM module_stat s JOIN module m ON m.id = s.module_id WHERE m.editor_id IS NOT NULL AND $where AND s.period >= ? GROUP BY 1", [$now->modify('first day of this month -12 months')->format('Y-m-d')]);
+        $full = (int) \App\Account\AppSettings::value('editor_pop_full');
+        $out = [];
+        foreach ($db->fetchAllAssociative(<<<SQL
+            SELECT m.editor_id,
+                   COALESCE(SUM(CASE WHEN COALESCE(s.payload->>'fork', '') NOT IN ('1', 'true') THEN (s.payload->>'stars')::int END), 0) AS stars,
+                   COALESCE(SUM(CASE WHEN COALESCE(s.payload->>'fork', '') NOT IN ('1', 'true') THEN (s.payload->>'downloads')::int END), 0) AS downloads,
+                   COALESCE(SUM(CASE WHEN COALESCE(s.payload->>'fork', '') NOT IN ('1', 'true') THEN (s.payload->>'forks')::int END), 0) AS forks,
+                   COUNT(s.id) FILTER (WHERE COALESCE(s.payload->>'fork', '') IN ('1', 'true')) AS copies
+            FROM module m LEFT JOIN module_source s ON s.module_id = m.id AND s.type IN ('github', 'forge')
+            WHERE m.editor_id IS NOT NULL AND $where GROUP BY m.editor_id
+            SQL) as $r) {
+            $id = (int) $r['editor_id'];
+            $out[$id] = [
+                'maintenance' => self::maintenance($lasts[$id] ?? [], $now)[0],
+                'popularity' => self::popularity((int) $r['stars'], max((int) $r['forks'], (int) $r['copies']), (int) $r['downloads'] + (int) ($usage[$id] ?? 0), $full),
+            ];
+        }
+
+        return $out;
+    }
 }

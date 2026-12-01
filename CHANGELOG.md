@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-01 — version e92b6d6c4837 (recherche plein texte des classes de fonctionnalités)
+
 ### Modifié
 - Recherche des classes de fonctionnalités (liste des classes, suggestions de la recherche de modules, liste des fonctionnalités) : en plein texte, dans les libellés de la classe, ceux des formulations regroupées sous elle et leurs descriptions ; racines françaises (« factures » trouve « facturation »), sans accents, mots tapés pris comme débuts de mots, les plus pertinentes d'abord.
 

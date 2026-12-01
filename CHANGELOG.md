@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-01 — version 61a8c671500e (entretien et popularité des éditeurs jugés sur l'ensemble de leurs modules)
+
 ### Modifié
 - Entretien d'un éditeur (fiche éditeur, « critère par critère ») : chacun de ses modules non abandonnés compte selon l'âge de sa dernière mise à jour — 100 % dans l'année, 90 % à 3 ans, 50 % à 6 ans, 0 à 10 ans et plus, linéaire entre les deux —, en moyenne. La répartition par année est affichée.
 - Popularité d'un éditeur : ses étoiles, les forks de ses modules, ses téléchargements publics et chiffres d'usage (20 téléchargements valent une étoile), additionnés sur une échelle logarithmique ; tous les points à 200 (réglage `editor_pop_full`), la moitié vers 14.

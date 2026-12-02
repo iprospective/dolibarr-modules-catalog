@@ -1,5 +1,6 @@
 {% block c_name %}<a href="{{ path('person_show', {id: item[0].id}) }}">{{ item[0].name }}</a>{% endblock %}
 {% block c_login %}{% set p = item[0] %}{% if p.githubUrl %}<a href="{{ p.githubUrl }}" rel="noopener nofollow">@{{ p.login }}</a>{% else %}—{% endif %}{% endblock %}
+{% block c_editors %}{% for e in person_editors(item[0]) %}<a href="{{ path('editor_show', {slug: e.slug}) }}"{% if e.until %} class="muted" title="jusqu'en {{ e.until|slice(0, 7) }}"{% elseif e.since %} title="depuis {{ e.since|slice(0, 7) }}"{% endif %}>{{ e.name }}</a>{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}{% endblock %}
 {% block c_commits %}{{ item.commits ?: '' }}{% endblock %}
 {% block c_modules %}{{ item.modules ?: '' }}{% endblock %}
 {% block c_merged %}{{ item.merged ?: '' }}{% endblock %}

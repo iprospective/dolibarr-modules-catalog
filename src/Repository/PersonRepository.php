@@ -61,6 +61,10 @@ class PersonRepository extends ServiceEntityRepository
         if (null !== $v = $state->like('editor')) {
             $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\ModuleContribution ce JOIN ce.module cm JOIN cm.editor ced JOIN ce.person cep WHERE (cep = p OR cep.owner = p) AND LOWER(ced.name) LIKE :feditor)')->setParameter('feditor', $v);
         }
+        if (null !== $v = $state->like('member')) {
+            // a member of that editor (itself or one of its accounts)
+            $qb->andWhere('EXISTS (SELECT 1 FROM App\Entity\EditorMember em JOIN em.editor eme JOIN em.person emp WHERE (emp = p OR emp.owner = p) AND LOWER(eme.name) LIKE :fmember)')->setParameter('fmember', $v);
+        }
         match ($state->filter('role')) {
             'committer' => $qb->andWhere($modulesW.' > 0'),
             'core_pr' => $qb->andWhere($prsW.' > 0'),

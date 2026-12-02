@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Compatibilité Dolibarr lue source par source : le tableau des sources d'un module montre pour chacune ce qu'elle déclare (« 16 → 20 », ou « 18 et plus » quand seul le minimum est donné : un module qui exige Dolibarr N fonctionne avec) et sa dernière mise à jour (envoi sur le dépôt, sortie ou mise à jour en boutique). La fiche retient la plus récente de ses propres sources ; un minimum et un maximum contradictoires (« min 24, max 6 ») sont ignorés tous les deux. Quand un fork va plus loin que le module, la fiche le signale, sans le compter dans le score.
+
 ## 2026-12-02 — version 21d5099972a3 (éditeurs des contributeurs dans leur liste)
 
 ### Ajouté

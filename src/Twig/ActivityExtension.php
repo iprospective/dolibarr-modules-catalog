@@ -14,6 +14,8 @@ final class ActivityExtension extends AbstractExtension
         return [
             new TwigFunction('lifecycle_badge', fn (?string $s, ?string $why = null) => $this->badge(Activity::MODULE, $s, $why), ['is_safe' => ['html']]),
             new TwigFunction('activity_badge', fn (?string $s, ?string $why = null) => $this->badge(Activity::ACTOR, $s, $why), ['is_safe' => ['html']]),
+            new TwigFunction('source_compat', static fn (array $payload) => \App\Quality\Compatibility::ofSource($payload)),
+            new TwigFunction('source_updated', static fn (array $payload) => \App\Quality\Compatibility::sourceUpdatedAt($payload)),
             new TwigFunction('lifecycle_choices', static fn () => array_intersect_key(array_map(static fn ($d) => $d[0], Activity::MODULE), array_flip(Activity::MODULE_DECIDABLE))),
             new TwigFunction('activity_choices', static fn () => array_intersect_key(array_map(static fn ($d) => $d[0], Activity::ACTOR), array_flip(Activity::ACTOR_DECIDABLE))),
             new TwigFunction('lifecycle_all', static fn () => array_map(static fn ($d) => ['label' => $d[0], 'tone' => $d[1], 'why' => $d[2]], Activity::MODULE)),

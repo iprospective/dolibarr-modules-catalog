@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-02 — version 21d5099972a3 (éditeurs des contributeurs dans leur liste)
+
 ### Ajouté
 - Liste des contributeurs : colonne « Éditeurs », les sociétés dont la personne est membre (elle ou l'un de ses comptes), les actuelles d'abord, les anciennes en grisé avec leur date de fin ; filtre par éditeur.
 

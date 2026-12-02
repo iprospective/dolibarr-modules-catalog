@@ -1,8 +1,8 @@
 {% block c_source %}{% set p = item.payload %}<span class="tag src src-{{ item.type.value }}">{{ item.label }}</span>{% if best and p.version is defined and p.version == best and not item.fork %} <span class="tag" title="La version la plus récente : c'est elle qui décrit le module">fait foi</span>{% endif %}{% endblock %}
 {% block c_version %}{{ item.payload.version ?? '—' }}{% endblock %}
-{% block c_dolibarr %}{{ item.payload.dolibarrMin ?? '—' }}{% if item.payload.dolibarrMax ?? null %} → {{ item.payload.dolibarrMax }}{% endif %}{% endblock %}
+{% block c_dolibarr %}{% set c = source_compat(item.payload) %}{% if not c %}—{% elseif c.how == 'incoherent' %}<span class="muted" title="Maximum déclaré plus ancien que le minimum : ni l'un ni l'autre n'est pris en compte">{{ c.min }} → {{ c.max }} (incohérent)</span>{% elseif c.how == 'max' %}<span title="Maximum déclaré">{{ c.min ?? '…' }} → {{ c.max }}</span>{% else %}<span title="Pas de maximum déclaré : au moins le minimum (un module qui exige Dolibarr {{ c.min }} fonctionne avec)">{{ c.min }} et plus</span>{% endif %}{% endblock %}
 {% block c_editor %}{{ item.payload.editorName is defined and item.payload.editorName ? item.payload.editorName|striptags : '—' }}{% endblock %}
 {% block c_stars %}{{ item.payload.stars is defined and item.payload.stars ? item.payload.stars : '—' }}{% endblock %}
-{% block c_activity %}{{ item.payload.pushed_at is defined and item.payload.pushed_at ? item.payload.pushed_at|date('Y-m-d') : '—' }}{% endblock %}
+{% block c_activity %}{% set d = source_updated(item.payload) %}{{ d ? d|date('Y-m-d') : '—' }}{% endblock %}
 {% block c_link %}{% if item.publicUrl %}<a href="{{ item.publicUrl }}" rel="noopener nofollow">{{ item.publicUrl|replace({'https://': ''})|u.truncate(60, '…') }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ item.reference }}</span>{% else %}—{% endif %}{% endblock %}
 {% block c_fetched %}{{ item.fetchedAt|date('Y-m-d') }}{% endblock %}

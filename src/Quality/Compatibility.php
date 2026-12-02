@@ -77,4 +77,44 @@ final class Compatibility
 
         return $best;
     }
+
+    /**
+     * What one source says (RM4024): the most recent Dolibarr it supports, and how it is known.
+     *  - its declared maximum;
+     *  - else its declared minimum: a module that requires Dolibarr N runs on N;
+     *  - neither when they contradict each other (« min 24, max 6 »): major null, how « incoherent ».
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array{major: ?int, how: string, min: ?int, max: ?int}|null
+     */
+    public static function ofSource(array $payload): ?array
+    {
+        $min = QualityScorer::major(\is_scalar($payload['dolibarrMin'] ?? null) ? (string) $payload['dolibarrMin'] : null);
+        $max = QualityScorer::major(\is_scalar($payload['dolibarrMax'] ?? null) ? (string) $payload['dolibarrMax'] : null);
+        if (null !== $max && null !== $min && $max < $min) {
+            return ['major' => null, 'how' => 'incoherent', 'min' => $min, 'max' => $max];
+        }
+        if (null !== $max) {
+            return ['major' => $max, 'how' => 'max', 'min' => $min, 'max' => $max];
+        }
+        if (null !== $min) {
+            return ['major' => $min, 'how' => 'min', 'min' => $min, 'max' => $max];
+        }
+
+        return null;
+    }
+
+    /** The last update a source shows: a push on the repository, a release or an update on a store. */
+    public static function sourceUpdatedAt(array $payload): ?\DateTimeImmutable
+    {
+        $dates = [];
+        foreach (['pushed_at', 'releasedAt', 'updatedAt'] as $k) {
+            if (\is_string($payload[$k] ?? null) && false !== ($d = date_create_immutable($payload[$k]))) {
+                $dates[] = $d;
+            }
+        }
+
+        return [] === $dates ? null : max($dates);
+    }
 }

@@ -4,6 +4,11 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Liste des contributeurs : colonne « Éditeurs », les sociétés dont la personne est membre (elle ou l'un de ses comptes), les actuelles d'abord, les anciennes en grisé avec leur date de fin ; filtre par éditeur.
+
+## 2026-12-01 — version e92b6d6c4837 (recherche plein texte des classes de fonctionnalités)
+
 ### Modifié
 - Recherche des classes de fonctionnalités (liste des classes, suggestions de la recherche de modules, liste des fonctionnalités) : en plein texte, dans les libellés de la classe, ceux des formulations regroupées sous elle et leurs descriptions ; racines françaises (« factures » trouve « facturation »), sans accents, mots tapés pris comme débuts de mots, les plus pertinentes d'abord.
 

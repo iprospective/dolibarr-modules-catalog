@@ -8,9 +8,10 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Keeps the addresses that signed commits and their activity month by month, in each scope (a module,
- * the core) — RM4009. Gathered during a collection, written at its end: the scopes read are replaced,
- * the others kept. A scope reached through two repositories with the same history counts once (the
- * larger figure wins).
+ * the core) — RM4009. Gathered repository by repository, written after each: a scope read in this run is
+ * emptied the first time it is written (what an earlier collection counted there goes), the others are
+ * kept. A scope reached through several repositories with the same history counts once (the larger
+ * figure of each month wins).
  */
 final class CommitEmails
 {
@@ -18,6 +19,8 @@ final class CommitEmails
     private array $months = [];
     /** @var array<string, Person> email => person */
     private array $people = [];
+    /** @var array<string, true> the scopes already emptied in this run */
+    private array $cleared = [];
 
     public function __construct(private readonly Connection $db)
     {
@@ -50,6 +53,20 @@ final class CommitEmails
     public function flush(): int
     {
         $written = 0;
+        /** @var array<int, true> $stale the addresses that lost the months of a scope emptied */
+        $stale = [];
+        foreach ($this->months as $scopes) {
+            foreach (array_keys($scopes) as $scope) {
+                $scope = mb_substr((string) $scope, 0, 120);
+                if (!isset($this->cleared[$scope])) {
+                    $this->cleared[$scope] = true;
+                    foreach ($this->db->fetchFirstColumn('DELETE FROM person_email_month WHERE scope = ? RETURNING email_id', [$scope]) as $id) {
+                        $stale[(int) $id] = true;
+                    }
+                }
+            }
+        }
+        $ids = [];
         foreach ($this->months as $email => $scopes) {
             $person = $this->people[$email];
             $id = $this->db->fetchOne('SELECT id FROM person_email WHERE email = ?', [$email]);
@@ -63,14 +80,18 @@ final class CommitEmails
                 $this->db->executeStatement('UPDATE person_email SET person_id = ? WHERE id = ? AND person_id <> ?', [$person->getId(), $id, $person->getId()]);
             }
             foreach ($scopes as $scope => $months) {
-                $this->db->executeStatement('DELETE FROM person_email_month WHERE email_id = ? AND scope = ?', [$id, $scope]);
                 foreach ($months as $month => $n) {
-                    $this->db->insert('person_email_month', ['email_id' => $id, 'scope' => mb_substr($scope, 0, 120), 'month' => $month.'-01', 'commits' => $n]);
+                    $this->db->executeStatement('INSERT INTO person_email_month (email_id, scope, month, commits) VALUES (?, ?, ?, ?)
+                        ON CONFLICT (email_id, scope, month) DO UPDATE SET commits = GREATEST(person_email_month.commits, EXCLUDED.commits)',
+                        [$id, mb_substr((string) $scope, 0, 120), $month.'-01', $n]);
                     ++$written;
                 }
             }
-            // its totals: over all the scopes known
-            $this->db->executeStatement("UPDATE person_email e SET commits = s.n, first_at = s.f, last_at = (s.l + INTERVAL '1 month' - INTERVAL '1 day')::date
+            $ids[(int) $id] = true;
+        }
+        // the totals of each address: over all the scopes known
+        foreach (array_keys($ids + $stale) as $id) {
+            $this->db->executeStatement("UPDATE person_email e SET commits = COALESCE(s.n, 0), first_at = s.f, last_at = (s.l + INTERVAL '1 month' - INTERVAL '1 day')::date
                 FROM (SELECT SUM(commits) n, MIN(month) f, MAX(month) l FROM person_email_month WHERE email_id = ?) s WHERE e.id = ?", [$id, $id]);
         }
         $this->months = $this->people = [];

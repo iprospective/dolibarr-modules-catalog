@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Corrigé
+- Commits des contributeurs : une copie locale qui contient plusieurs modules (ou tout Dolibarr) n'est plus lue en entier pour chacun d'eux, seulement dans le dossier du module. Les chiffres comptés à tort par une collecte précédente sont retirés à la suivante ; quand un module est lu dans plusieurs dépôts, chaque mois garde le plus grand nombre, au lieu de celui du dernier dépôt lu.
+
 ## 2026-12-02 — version 32787b2ce339 (compatibilité Dolibarr par source)
 
 ### Modifié

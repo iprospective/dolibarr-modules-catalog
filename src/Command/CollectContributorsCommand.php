@@ -98,9 +98,12 @@ final class CollectContributorsCommand extends Command
                     $root = '' !== $descriptor ? \dirname($descriptor, 3) : '';
                     $repos[$url.'.git'][('.' === $root ? '' : $root)][] = $module;
                 } elseif (SourceType::Local === $source->getType()) {
+                    // the checkout may hold several modules (or be a whole Dolibarr): its history is read
+                    // from the top of the repository, restricted to the directory of the module
                     $root = \dirname($source->getReference(), 3);
                     if (is_dir($root)) {
-                        $repos[$root][''][] = $module;
+                        [$top, $path] = GitHistoryReader::splitLocal($root);
+                        $repos[$top][$path][] = $module;
                     }
                 }
             }
@@ -112,6 +115,10 @@ final class CollectContributorsCommand extends Command
         $stats = ['repos' => 0, 'errors' => 0, 'contributions' => 0, 'core' => 0];
         $contributions = [];
         $seen = [];
+        /** @var array<int, Module> $read the modules whose history was read; $failed those with a repository unread */
+        $read = $failed = [];
+        /** @var array<int, list<\App\Entity\Person>> $authors module id => the people found in this run */
+        $authors = [];
         $io->progressStart(count($repos));
         foreach ($repos as $repo => $paths) {
             $io->progressAdvance();
@@ -119,15 +126,24 @@ final class CollectContributorsCommand extends Command
                 $authorsByPath = $this->history->authors($repo, array_keys($paths));
             } catch (\Throwable $e) {
                 ++$stats['errors'];
+                foreach ($paths as $modules) {
+                    foreach ($modules as $module) {
+                        $failed[$module->getId()] = true;
+                    }
+                }
                 continue;
             } finally {
                 $this->history->cleanup();
             }
             ++$stats['repos'];
             foreach ($paths as $path => $modules) {
+                foreach ($modules as $module) {
+                    $read[$module->getId()] = $module;
+                }
                 foreach ($authorsByPath[$path] ?? [] as $a) {
                     $person = $this->person($a, $cache);
                     foreach (array_unique($modules, SORT_REGULAR) as $module) {
+                        $authors[$module->getId()][] = $person;
                         // a module may be reached through two repositories (local checkout + GitHub) with the
                         // same history: one contribution per person × module, the larger count wins
                         $key = spl_object_id($person).':'.spl_object_id($module);
@@ -151,6 +167,18 @@ final class CollectContributorsCommand extends Command
             $stats['months'] = ($stats['months'] ?? 0) + $this->emails->flush();
         }
         $io->progressFinish();
+        // what an earlier collection counted for someone no longer found in the history of a module goes
+        // (an history once read too wide: the whole repository instead of the directory of the module)
+        $stats['pruned'] = 0;
+        // (not on a partial run: a module may have a repository left out)
+        foreach (null !== $input->getOption('limit') ? [] : array_diff_key($read, $failed) as $id => $module) {
+            $keep = array_values(array_unique(array_map(static fn ($p) => (int) $p->getId(), $authors[$id] ?? [])));
+            $stats['pruned'] += $this->em->getConnection()->executeStatement(
+                'DELETE FROM module_contribution WHERE module_id = ?'.([] === $keep ? '' : ' AND person_id NOT IN (?)'),
+                [] === $keep ? [$id] : [$id, $keep],
+                [] === $keep ? [] : [\Doctrine\DBAL\ParameterType::INTEGER, \Doctrine\DBAL\ArrayParameterType::INTEGER]
+            );
+        }
         // 3. the history of the core (RM4009): who committed in Dolibarr itself, with which address
         if ($input->getOption('core-history')) {
             $io->writeln('Historique du cœur…');
@@ -171,6 +199,7 @@ final class CollectContributorsCommand extends Command
             ['Dépôts lus' => $stats['repos']],
             ['… en erreur' => $stats['errors']],
             ['Contributions (personne × module)' => $stats['contributions']],
+            ['… périmées, retirées' => $stats['pruned']],
             ['Personnes connues' => $this->people->count([])],
         );
         $io->success('Collecte des contributeurs terminée.');

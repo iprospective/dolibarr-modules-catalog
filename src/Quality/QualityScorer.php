@@ -466,7 +466,7 @@ class QualityScorer
         return null !== $v && preg_match('/^\s*v?(\d+)/i', $v, $m) && (int) $m[1] < 100 ? (int) $m[1] : null;
     }
 
-    /** The minimum declared by the most recent version that declares one (RM3982). */
+    /** The minimum declared by the most recent version that declares one (RM3982), else by its own sources. */
     private function declaredMin(Module $module): ?int
     {
         $best = null;
@@ -481,7 +481,19 @@ class QualityScorer
             }
         }
 
-        return $best[1] ?? null;
+        if (null !== $best) {
+            return $best[1];
+        }
+        // no version that says it reliably: what its own sources require (the highest minimum, RM4064)
+        $min = null;
+        foreach ($module->getSources() as $s) {
+            $c = $s->isFork() ? null : Compatibility::ofSource($s->getPayload());
+            if (null !== $c && null !== $c['major'] && null !== ($m = $c['min'])) {
+                $min = max($min ?? 0, $m);
+            }
+        }
+
+        return $min;
     }
 
     private static function age(float $months): string

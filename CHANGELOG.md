@@ -4,6 +4,17 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Code des modules : chaque dépôt d'un module (forks exceptés) est gardé chez nous à son dernier commit, en miroir git minimal mis à jour par `app:collect:code` (seul ce qui a changé est téléchargé ; seul le dossier du module quand le dépôt en contient plusieurs). Les membres connectés le consultent depuis la fiche (lien « Code ») : liste des fichiers, lecture de chacun, téléchargement du dossier en zip.
+
+### Modifié
+- Version minimale de Dolibarr de la fiche : quand aucune version publiée n'en déclare une fiable, elle est reprise des sources du module (le plus haut minimum exigé par ses dépôts et fiches, hors forks).
+
+### Corrigé
+- Commits des contributeurs : une copie locale qui contient plusieurs modules (ou tout Dolibarr) n'est plus lue en entier pour chacun d'eux, seulement dans le dossier du module. Les chiffres comptés à tort par une collecte précédente sont retirés à la suivante ; quand un module est lu dans plusieurs dépôts, chaque mois garde le plus grand nombre, au lieu de celui du dernier dépôt lu.
+
+## 2026-12-02 — version 32787b2ce339 (compatibilité Dolibarr par source)
+
 ### Modifié
 - Compatibilité Dolibarr lue source par source : le tableau des sources d'un module montre pour chacune ce qu'elle déclare (« 16 → 20 », ou « 18 et plus » quand seul le minimum est donné : un module qui exige Dolibarr N fonctionne avec) et sa dernière mise à jour (envoi sur le dépôt, sortie ou mise à jour en boutique). La fiche retient la plus récente de ses propres sources ; un minimum et un maximum contradictoires (« min 24, max 6 ») sont ignorés tous les deux. Quand un fork va plus loin que le module, la fiche le signale, sans le compter dans le score.
 

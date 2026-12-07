@@ -95,6 +95,25 @@ class GitHistoryReader
         $this->clones = [];
     }
 
+    /**
+     * A local directory → [top of its git repository, its path inside] ('' at the top, or outside git).
+     *
+     * @return array{string, string}
+     */
+    public static function splitLocal(string $dir): array
+    {
+        $top = new Process(['git', 'rev-parse', '--show-toplevel'], $dir);
+        $top->run();
+        if (!$top->isSuccessful()) {
+            return [$dir, ''];
+        }
+        $root = trim($top->getOutput());
+        $real = realpath($dir) ?: $dir;
+        $base = realpath($root) ?: $root;
+
+        return [$root, $real === $base ? '' : ltrim(substr($real, \strlen($base)), '/')];
+    }
+
     /** A local path is used as is; a URL is cloned (bare, commits and trees only). */
     private function localRepository(string $repository): string
     {

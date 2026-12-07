@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-07 — version 37b76d505d08 (code des modules, commits des copies locales, minimum Dolibarr des sources)
+
 ### Ajouté
 - Code des modules : chaque dépôt d'un module (forks exceptés) est gardé chez nous à son dernier commit, en miroir git minimal mis à jour par `app:collect:code` (seul ce qui a changé est téléchargé ; seul le dossier du module quand le dépôt en contient plusieurs). Les membres connectés le consultent depuis la fiche (lien « Code ») : liste des fichiers, lecture de chacun, téléchargement du dossier en zip.
 

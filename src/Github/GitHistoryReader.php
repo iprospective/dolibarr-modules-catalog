@@ -22,14 +22,18 @@ class GitHistoryReader
     /** @var array<string, string> clone URL => local bare clone */
     private array $clones = [];
 
+    public function __construct(private readonly ?\App\Code\CodeMirror $mirror = null)
+    {
+    }
+
     /**
      * @param list<string> $paths sub-directories to restrict to (one entry per module); [''] = whole repository
      *
      * @return array<string, list<array{login: ?string, name: string, commits: int, first: string, last: string, emails: array<string, array{commits: int, first: string, last: string, months: array<string, int>}>}>> path => authors
      */
-    public function authors(string $repository, array $paths = ['']): array
+    public function authors(string $repository, array $paths = [''], bool $mirrored = true): array
     {
-        $dir = $this->localRepository($repository);
+        $dir = $this->localRepository($repository, $mirrored);
         $out = [];
         foreach ($paths as $path) {
             $args = ['git', 'log', '--no-merges', '--format=%an%x09%ae%x09%as', 'HEAD'];
@@ -114,14 +118,23 @@ class GitHistoryReader
         return [$root, $real === $base ? '' : ltrim(substr($real, \strlen($base)), '/')];
     }
 
-    /** A local path is used as is; a URL is cloned (bare, commits and trees only). */
-    private function localRepository(string $repository): string
+    /**
+     * A local path is used as is; a URL is read in its local mirror (RM4067: given its history when it
+     * has none yet), else — not mirrored, or the core of Dolibarr, too big for a mirror — cloned in a
+     * temporary directory (bare, commits and trees only).
+     */
+    private function localRepository(string $repository, bool $mirrored = true): string
     {
         if (is_dir($repository)) {
             $top = new Process(['git', 'rev-parse', '--show-toplevel'], $repository);
             $top->run();
 
             return $top->isSuccessful() ? trim($top->getOutput()) : $repository;
+        }
+        if ($mirrored && null !== $this->mirror && null !== $this->mirror->dir($repository)) {
+            $this->mirror->ensure($repository);
+
+            return $this->mirror->localPath($repository);
         }
         if (!isset($this->clones[$repository])) {
             $dir = sys_get_temp_dir().'/dmc-history-'.bin2hex(random_bytes(6));

@@ -18,7 +18,7 @@ final class MediaStore
     public const USER_AGENT = 'DolibarrModulesCatalog/1.0 (+https://dolibarr-modules.iprospective.fr/sources)';
     private const MAX_BYTES = 6_000_000;
 
-    public function __construct(private readonly RawStore $raw, private readonly HttpClientInterface $http)
+    public function __construct(private readonly RawStore $raw, private readonly HttpClientInterface $http, private readonly ?\App\Code\CodeMirror $mirror = null)
     {
     }
 
@@ -43,6 +43,9 @@ final class MediaStore
         if (!preg_match('#^https?://#i', $url)) {
             return null;
         }
+        if (null !== ($image = $this->fromMirror($url))) {
+            return $image;
+        }
         try {
             $response = $this->http->request('GET', $url, ['timeout' => 20, 'max_redirects' => 5, 'headers' => ['User-Agent' => self::USER_AGENT, 'Accept' => 'image/*'] + $headers]);
             if (200 !== $response->getStatusCode()) {
@@ -62,6 +65,38 @@ final class MediaStore
         }
         $type = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes) ?: $declared;
         if (str_contains($type, 'svg') || (str_contains($declared, 'svg') && str_contains(substr($bytes, 0, 500), '<svg'))) {
+            $type = 'image/svg+xml';
+        }
+
+        return str_starts_with($type, 'image/') ? ['bytes' => $bytes, 'type' => $type] : null;
+    }
+
+    /**
+     * An image of a repository (raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>) read in its local
+     * mirror (RM4067) when it is there at the last commit: nothing asked to GitHub.
+     *
+     * @return array{bytes: string, type: string}|null
+     */
+    private function fromMirror(string $url): ?array
+    {
+        if (null === $this->mirror || !preg_match('#^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/[^/]+/(.+)$#', $url, $m)) {
+            return null;
+        }
+        $repo = 'https://github.com/'.$m[1].'/'.$m[2];
+        $path = rawurldecode($m[3]);
+        if (!$this->mirror->has($repo) || str_contains('/'.$path.'/', '/../')) {
+            return null;
+        }
+        try {
+            $bytes = $this->mirror->read($repo, [$path], self::MAX_BYTES)[$path] ?? null;
+        } catch (\Throwable) {
+            return null;
+        }
+        if (null === $bytes || '' === $bytes) {
+            return null;
+        }
+        $type = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes) ?: '';
+        if (str_ends_with(strtolower($path), '.svg') && str_contains(substr($bytes, 0, 500), '<svg')) {
             $type = 'image/svg+xml';
         }
 

@@ -34,3 +34,8 @@ details.doc .doc-body table { width:auto; }
 .help-table table { border:0; }
 .help-table td { padding:.15rem .3rem; border-top:1px solid #eef1f5; vertical-align:top; }
 .help-table td.nullable code { font-style:italic; color:var(--muted); }
+
+// the code of a module (RM4065)
+.code-view { background:#f4f6f9; padding:.6rem .8rem; border-radius:4px; overflow:auto; font-size:.82em; line-height:1.4; max-height:80vh; tab-size:4; }
+table.code-files td:first-child { font-family:monospace; word-break:break-all; }
+tr.current td { font-weight:600; }

@@ -53,6 +53,7 @@ bin/console app:collect:dolistore        # fiches Dolistore (cache disque, âge 
 bin/console app:collect:github           # recherche GitHub, comptes d'éditeurs, forks
 bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (config/catalog/forges.yaml)
 bin/console app:collect:woocommerce      # boutiques d'éditeurs
+bin/console app:collect:code             # code des modules : miroir git minimal (dernier commit) de chaque dépôt, mis à jour (CODE_DIR, défaut var/code)
 bin/console app:collect:docs --workers=8 # README, changelog, code PHP et SQL des modules : seuls les dépôts dont le commit a changé
 bin/console app:analyse:modules          # pipeline d'analyse : hooks, triggers, surface d'impact, bonnes pratiques du code
 bin/console app:collect:downloads        # téléchargements publics (versions GitHub, SourceForge)

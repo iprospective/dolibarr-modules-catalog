@@ -9,6 +9,8 @@
 parameters:
     # model used by app:classify:modules (override with the CLASSIFIER_MODEL env var)
     classifier_default_model: claude-opus-5-5
+    # where the mirrors of the code of the modules live (override with the CODE_DIR env var)
+    app.code_dir: '%kernel.project_dir%/var/code'
 
 services:
     # default configuration for services in *this* file
@@ -23,3 +25,7 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    App\Code\CodeMirror:
+        arguments:
+            $codeDir: '%env(default:app.code_dir:CODE_DIR)%'

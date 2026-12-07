@@ -3,7 +3,7 @@
 {% block title %}{{ module.name }} — {{ parent() }}{% endblock %}
 
 
-{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% if module.screenshots %}<a href="#captures">Captures</a>{% endif %}{% if module.readme or module.changelog %}<a href="#documentation">Documentation</a>{% endif %}<a href="#sources">Sources</a>{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
+{% block page_tools %}<a href="#qualite">Qualité</a><a href="#avis">Avis{{ review_summary.n ? ' (' ~ review_summary.n ~ ')' }}</a>{% if module.screenshots %}<a href="#captures">Captures</a>{% endif %}{% if module.readme or module.changelog %}<a href="#documentation">Documentation</a>{% endif %}<a href="#sources">Sources</a>{% if module_has_code(module) %}<a href="{{ path('module_code', {key: module.moduleKey}) }}">Code</a>{% endif %}{% if not module.core %}<a href="#cycle-de-vie">Cycle de vie</a>{% endif %}
 {% if is_granted('ROLE_ADMIN') and not module.core %}
 <form method="post" action="{{ path('admin_module_test', {key: module.moduleKey}) }}" class="admin">
     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">

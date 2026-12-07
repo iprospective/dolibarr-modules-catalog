@@ -1,0 +1,1 @@
+{% if bytes >= 1048576 %}{{ (bytes / 1048576)|number_format(1, ',', ' ') }} Mo{% elseif bytes >= 1024 %}{{ (bytes / 1024)|number_format(0, ',', ' ') }} Ko{% else %}{{ bytes }} o{% endif %}

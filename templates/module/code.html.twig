@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Code de {{ module.name }} — {{ parent() }}{% endblock %}
+
+{% block body %}
+<p class="muted"><a href="{{ path('module_show', {key: module.moduleKey}) }}">← {{ module.name }}</a></p>
+<h1>Code de {{ module.name }}</h1>
+<p class="muted">Le code tel que le dépôt le contient à son dernier commit, gardé chez nous et mis à jour régulièrement.{% if module.license %} Licence déclarée : {{ module.license }}.{% else %} Aucune licence déclarée : consultation seulement, le code reste à ses auteurs.{% endif %}</p>
+{% if codes is empty %}
+<p>Aucun code récupéré pour ce module : il n'a pas de dépôt GitHub à lui (forks exceptés), ou il n'a pas encore été lu.</p>
+{% else %}
+{% if codes|length > 1 %}
+<table><thead><tr><th>Source</th><th>Dernier commit</th><th>Fichiers</th><th>Taille</th></tr></thead><tbody>
+{% for c in codes %}
+<tr{% if current and c.id == current.id %} class="current"{% endif %}><td><a href="{{ path('module_code', {key: module.moduleKey, source: c.id}) }}">{{ c.repository|replace({'https://github.com/': ''}) }}{% if c.path %} — {{ c.path }}{% endif %}</a></td>
+<td>{% if c.commit %}{{ c.committedAt ? c.committedAt|date('d/m/Y') }} <code>{{ c.commit|slice(0, 8) }}</code>{% else %}<span class="muted">non récupéré{% if c.error %} : {{ c.error|slice(0, 120) }}{% endif %}</span>{% endif %}</td>
+<td>{{ c.files }}</td><td>{% include 'module/_code_size.html.twig' with {bytes: c.bytes} only %}</td></tr>
+{% endfor %}
+</tbody></table>
+{% endif %}
+{% if current %}
+<h2>{{ current.repository|replace({'https://github.com/': ''}) }}{% if current.path %} — {{ current.path }}{% endif %}</h2>
+<p>Dernier commit <code>{{ current.commit|slice(0, 8) }}</code>{% if current.committedAt %} du {{ current.committedAt|date('d/m/Y') }}{% endif %}, relu le {{ current.syncedAt|date('d/m/Y') }} — {{ current.files }} fichiers, {% include 'module/_code_size.html.twig' with {bytes: current.bytes} only %}.
+<a class="button" href="{{ path('module_code_zip', {key: module.moduleKey, id: current.id}) }}">Télécharger (zip)</a>
+<a href="{{ current.repository }}{% if current.path %}/tree/HEAD/{{ current.path }}{% endif %}" rel="noopener nofollow">Sur GitHub</a></p>
+{% if error %}<p class="notice">{{ error }}</p>{% endif %}
+<table class="code-files"><thead><tr><th>Fichier</th><th>Taille</th></tr></thead><tbody>
+{% for f in files %}
+<tr><td><a href="{{ path('module_code_file', {key: module.moduleKey, id: current.id, f: f.name}) }}">{{ f.name }}</a></td><td>{% include 'module/_code_size.html.twig' with {bytes: f.size} only %}</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}
+<p>Le code de ses sources n'a pas pu être récupéré.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

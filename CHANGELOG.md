@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Version minimale de Dolibarr de la fiche : quand aucune version publiée n'en déclare une fiable, elle est reprise des sources du module (le plus haut minimum exigé par ses dépôts et fiches, hors forks).
+
 ### Corrigé
 - Commits des contributeurs : une copie locale qui contient plusieurs modules (ou tout Dolibarr) n'est plus lue en entier pour chacun d'eux, seulement dans le dossier du module. Les chiffres comptés à tort par une collecte précédente sont retirés à la suivante ; quand un module est lu dans plusieurs dépôts, chaque mois garde le plus grand nombre, au lieu de celui du dernier dépôt lu.
 

@@ -5,6 +5,10 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # behind a reverse proxy, the address of the visitor (rate limit of the anonymous visitors) is the one
+    # the proxy gives: the proxies are listed in SYMFONY_TRUSTED_PROXIES (.env.local), never trusted otherwise
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-host']
+
     #esi: true
     #fragments: true
 

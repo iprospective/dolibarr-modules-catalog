@@ -5,6 +5,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Modifié
+- Fiche d'une fonctionnalité : son contexte devient une liste paginée (relation, fonctionnalité, nombre de modules, domaine), filtrable par type de relation et par libellé, triée par relation. Les fonctionnalités du même domaine ne sont plus énumérées : un lien mène à leur liste.
+
+### Modifié
 - Les collectes lisent les dépôts dans le miroir local du code au lieu de les cloner à chaque fois : documentation et code analysé, descripteurs des modules découverts, historique des contributeurs, images des README. Le miroir garde l'historique complet des commits (sans le contenu des anciennes versions) ; un dépôt trop lourd n'en garde que le dernier commit ; les branches sont notées à chaque mise à jour.
 
 ## 2026-12-07 — version 37b76d505d08 (code des modules, commits des copies locales, minimum Dolibarr des sources)

@@ -247,6 +247,30 @@ final class FeatureController extends AbstractController
             ]],
         ];
 
+        // its context (RM4116): every relation with another class, one row each, filterable and paginated
+        $relations = [];
+        foreach ($feature->getLinks() as $l) {
+            $relations[] = ['rel' => ['includes' => 'includes', 'depends_on' => 'depends_on', 'alternative_to' => 'alternative', 'overlaps' => 'overlaps'][$l->getType()->value], 'feature' => $l->getTarget()];
+        }
+        foreach ($this->features->incomingLinks($feature) as $l) {
+            $relations[] = ['rel' => ['includes' => 'part_of', 'depends_on' => 'needed_by', 'alternative_to' => 'alternative', 'overlaps' => 'overlaps'][$l->getType()->value], 'feature' => $l->getSource()];
+        }
+        $moduleCounts = $this->features->moduleCounts(array_map(static fn ($r) => $r['feature']->getId(), $relations));
+        $relations = array_map(static fn ($r) => $r + ['modules' => $moduleCounts[$r['feature']->getId()] ?? 0], $relations);
+        $order = array_flip(self::RELATIONS_ORDER);
+        $lists['context'] = ArrayList::build($request, 'ctx', $relations, [
+            'rel' => static fn ($r) => [$r['rel']],
+            'relation' => static fn ($r) => $order[$r['rel']],
+            'label' => static fn ($r) => $r['feature']->getLabelFr(),
+            'modules' => static fn ($r) => $r['modules'],
+            'domain' => static fn ($r) => (string) $r['feature']->getDomain(),
+        ], 'relation', 'asc', 15) + ['columns' => [
+            new Column('relation', 'Relation', true, Column::select('rel', self::RELATIONS)),
+            new Column('label', 'Fonctionnalité', true, Column::text('label', 'libellé…')),
+            new Column('modules', 'Modules', true, null, 'num'),
+            new Column('domain', 'Domaine', true, Column::text('domain', 'domaine…')),
+        ]];
+
         // hooks and triggers of Dolibarr that go with its class (RM3985)
         $db = $this->features->getEntityManager()->getConnection();
         $rep = $feature->getRepresentative()->getId();
@@ -266,13 +290,18 @@ final class FeatureController extends AbstractController
             'feature' => $feature,
             'incoming' => $this->features->incomingLinks($feature),
             'members' => $lists['members']['pager']->total > 0 || [] !== $lists['members']['state']->filters,
-            'siblings' => $this->features->siblings($feature),
+            'siblings' => $this->features->countSiblings($feature),
+            'relations' => [] !== $relations,
             'stats' => $this->features->coverageStats($feature),
             'lists' => $lists,
             'cited' => $proposals->byNumbers(array_merge(...array_map(static fn ($l) => $l->getItem()->getRefs(), $prLinks), ...[[]])),
             'leads' => [] !== $leads,
         ]);
     }
+
+    /** The relations of a class with another, as the list shows them (RM4116) */
+    private const RELATIONS = ['part_of' => 'fait partie de', 'includes' => 'inclut', 'depends_on' => 'dépend de', 'needed_by' => 'nécessaire à', 'alternative' => 'alternative', 'overlaps' => 'recoupe'];
+    private const RELATIONS_ORDER = ['part_of', 'includes', 'depends_on', 'needed_by', 'alternative', 'overlaps'];
 
     /**
      * Features grouped by their wording (same words, case and spaces aside).

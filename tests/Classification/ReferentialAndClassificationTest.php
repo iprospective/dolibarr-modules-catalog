@@ -189,14 +189,14 @@ final class ReferentialAndClassificationTest extends DatabaseTestCase
         self::assertSelectorTextContains('h1', 'Dates de péremption');
         $body = $client->getCrawler()->filter('body')->text();
         self::assertStringContainsString('Suivi par lot et numéro de série', $body, 'depends on');
-        self::assertStringContainsString('Emplacements', $body, 'same domain');
+        self::assertStringContainsString('Même domaine : ', $body, 'same domain: a link to the list'); // RM4116
         self::assertStringContainsString('1 module(s) de', $body);
         self::assertStringContainsString('classement auto · 80 %', $body);
         self::assertStringContainsString('AcmeBase', $body, 'announced');
         self::assertStringContainsString('4242', $body, 'matching core PR');
 
         $client->request('GET', '/features/stock.lot_serial');
-        self::assertStringContainsString('Nécessaire à', $client->getCrawler()->filter('body')->text());
+        self::assertStringContainsString('nécessaire à', $client->getCrawler()->filter('body')->text());
         self::assertSelectorTextContains('table', 'Dates de péremption');
 
         $client->request('GET', '/features/stock.logistics');

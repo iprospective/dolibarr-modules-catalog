@@ -118,7 +118,7 @@ final class FeatureGroupingTest extends DatabaseTestCase
         self::assertSelectorTextContains('body', 'Formulations regroupées dans cette classe');
         self::assertSelectorTextContains('body', 'Mode sombre de l\'interface');
         self::assertSelectorTextContains('body', 'Darkb'); // module implementing the class through its member
-        self::assertSelectorTextContains('body', 'Recoupe'); // regression: the overlaps relation crashed the page
+        self::assertSelectorTextContains('#feature-context, [data-list="feature-context"] tbody', 'recoupe'); // regression: the overlaps relation crashed the page
         $client->request('GET', '/features/x.darkb.dark');
         self::assertSelectorTextContains('body', 'Formulation regroupée dans la classe');
         self::assertSelectorTextContains('body', 'Fonctionnalités proches (similarité textuelle)');

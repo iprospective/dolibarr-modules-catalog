@@ -317,6 +317,40 @@ class FeatureRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /** How many classes share its domain (RM4116: shown as a link to them, no longer listed here). */
+    public function countSiblings(Feature $feature): int
+    {
+        if (null === $feature->getDomain()) {
+            return 0;
+        }
+
+        return (int) $this->createQueryBuilder('f')->select('COUNT(f.id)')
+            ->where('f.domain = :d')->andWhere('f != :f')->andWhere('f.sourceModule IS NULL')
+            ->setParameter('d', $feature->getDomain())->setParameter('f', $feature)
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * The modules that have each class (itself or one of its formulations).
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, int> class id => modules
+     */
+    public function moduleCounts(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+        $rows = $this->getEntityManager()->getConnection()->fetchAllKeyValue(
+            "SELECT c.id, COUNT(DISTINCT cv.module_id) FROM feature c JOIN feature f ON f.id = c.id OR f.canonical_id = c.id
+             JOIN coverage cv ON cv.feature_id = f.id WHERE c.id IN (?) GROUP BY c.id",
+            [array_values(array_unique($ids))], [\Doctrine\DBAL\ArrayParameterType::INTEGER]
+        );
+
+        return array_map('intval', $rows);
+    }
+
     /** @return list<string> */
     public function domains(): array
     {

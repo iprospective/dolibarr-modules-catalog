@@ -71,7 +71,7 @@ class ModuleCoreCompat
     public function record(array $r, int $indexedMin, int $indexedMax, int $files, int $parseErrors, string $source, ?string $commit): void
     {
         [$this->minMajor, $this->maxMajor, $this->symbols, $this->unknown] = [$r['min'], $r['max'], $r['symbols'], $r['unknown']];
-        $this->limits = ['min' => $r['limits_min'], 'max' => $r['limits_max']];
+        $this->limits = ['min' => $r['limits_min'], 'max' => $r['limits_max'], 'php8' => $r['php8'] ?? []];
         [$this->indexedMin, $this->indexedMax, $this->files, $this->parseErrors, $this->source, $this->commit] = [$indexedMin, $indexedMax, $files, $parseErrors, mb_substr($source, 0, 300), $commit];
         $this->computedAt = new \DateTimeImmutable();
     }

@@ -38,7 +38,8 @@ final class CoreCompatibility
 
     /**
      * @return array{min: ?int, max: ?int, symbols: int, limits_min: list<array{what: string, since: int}>,
-     *               limits_max: list<array{what: string, until: int, why: string}>, unknown: list<string>}
+     *               limits_max: list<array{what: string, until: int, why: string}>, unknown: list<string>,
+     *               php8: list<array{what: string, core: string, from: int, to: int}>}
      */
     public function compute(PhpSymbols $code): array
     {
@@ -47,6 +48,7 @@ final class CoreCompatibility
         $first = $last = [];   // what makes the range start or end: what => version
         $why = [];
         $unknown = [];
+        $php8 = [];
         $symbols = 0;
         $restrict = function (string $what, array $versions, string $reason = 'absent') use (&$allowed, &$first, &$last, &$why, &$symbols) {
             ++$symbols;
@@ -124,8 +126,11 @@ final class CoreCompatibility
                     $ok[] = $v;
                 }
             }
+            // fatal with PHP 8 only (a warning with PHP 7, which older versions of Dolibarr still run on):
+            // told apart, no version of Dolibarr is ruled out for it
             if ($seen && \count($ok) < \count($this->majors)) {
-                $restrict($class.'::'.$method.'() redéclarée', $ok, 'signature incompatible avec '.$core.'::'.$method.'()');
+                $bad = array_values(array_diff($this->majors, $ok));
+                $php8[] = ['what' => $class.'::'.$method.'()', 'core' => $core.'::'.$method.'()', 'from' => min($bad), 'to' => max($bad)];
             }
         }
         foreach (array_keys($code->files) as $file) {
@@ -156,10 +161,26 @@ final class CoreCompatibility
                 $limitsMax[] = ['what' => $what, 'until' => $v, 'why' => $why[$what]];
             }
         }
+        if ([] === $allowed && [] !== $first) {
+            // nothing in common: what appears last, and what is gone first
+            $latest = max($first);
+            $earliest = min($last);
+            foreach ($first as $what => $v) {
+                if ($v === $latest) {
+                    $limitsMin[] = ['what' => $what, 'since' => $v];
+                }
+            }
+            foreach ($last as $what => $v) {
+                if ($v === $earliest) {
+                    $limitsMax[] = ['what' => $what, 'until' => $v, 'why' => $why[$what]];
+                }
+            }
+        }
         sort($unknown);
 
         return ['min' => $min, 'max' => $max, 'symbols' => $symbols, 'limits_min' => \array_slice($limitsMin, 0, 8),
-            'limits_max' => \array_slice($limitsMax, 0, 8), 'unknown' => \array_slice(array_values(array_unique($unknown)), 0, 40)];
+            'limits_max' => \array_slice($limitsMax, 0, 8), 'unknown' => \array_slice(array_values(array_unique($unknown)), 0, 40),
+            'php8' => \array_slice($php8, 0, 20)];
     }
 
     /**

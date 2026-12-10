@@ -5,7 +5,9 @@ namespace App\Command;
 use App\Code\CodeMirror;
 use App\Docs\DocsFetcher;
 use App\Entity\Module;
+use App\Entity\ModuleCodeAudit;
 use App\Entity\ModuleCoreCompat;
+use App\Quality\Audit\CodeAudit;
 use App\Entity\SourceCode;
 use App\Quality\CoreApi\CoreCompatibility;
 use App\Quality\CoreApi\PhpSymbols;
@@ -20,9 +22,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * The compatibility of each module computed from its code (RM4122): all the PHP files of the
  * directory of the module in its own repository (the most recently updated one; not its libraries, nor
- * its tests), read in the mirror with a parser, confronted with the API of the core (app:core:index).
+ * its tests), read in the mirror with a parser, confronted with the API of the core (app:core:index);
+ * the same files audited (RM4123: App\Quality\Audit\CodeAudit).
  */
-#[AsCommand(name: 'app:analyse:compat', description: 'Compatibilité Dolibarr calculée depuis le code des modules (après app:core:index et app:collect:code).')]
+#[AsCommand(name: 'app:analyse:compat', description: 'Compatibilité Dolibarr calculée et audit du code des modules (après app:core:index et app:collect:code).')]
 final class AnalyseCompatCommand extends Command
 {
     private const MAX_BYTES = 30_000_000;
@@ -65,10 +68,7 @@ final class AnalyseCompatCommand extends Command
         if (null !== $input->getOption('limit')) {
             $best = \array_slice($best, 0, (int) $input->getOption('limit'), true);
         }
-        $existing = [];
-        foreach ($this->em->getRepository(ModuleCoreCompat::class)->findAll() as $r) {
-            $existing[$r->getModule()->getId()] = $r;
-        }
+        [$existing, $existingAudit] = $this->existing();
         $stats = ['modules' => 0, 'avec bornes' => 0, 'sans version commune' => 0, 'illisibles' => 0];
         $io->progressStart(\count($best));
         $n = 0;
@@ -80,14 +80,16 @@ final class AnalyseCompatCommand extends Command
                 $files = array_filter($this->mirror->files($url, $code->getPath()), static fn ($f) => str_ends_with(strtolower($f['path']), '.php')
                     && !preg_match(DocsFetcher::FOREIGN_DIR, '/'.substr($f['path'], \strlen($prefix))));
                 $symbols = new PhpSymbols();
+                $audit = new CodeAudit();
                 $bytes = 0;
                 $read = 0;
                 foreach (array_chunk(array_values($files), 200) as $chunk) {
-                    foreach ($this->mirror->read($url, array_column($chunk, 'path'), 2_000_000) as $content) {
+                    foreach ($this->mirror->read($url, array_column($chunk, 'path'), 2_000_000) as $path => $content) {
                         if (($bytes += \strlen($content)) > self::MAX_BYTES) {
                             break 2;
                         }
                         PhpSymbols::parse($content, $symbols);
+                        $audit->file(substr((string) $path, \strlen($prefix)), $content);
                         ++$read;
                     }
                 }
@@ -95,6 +97,13 @@ final class AnalyseCompatCommand extends Command
                 ++$stats['illisibles'];
                 continue;
             }
+            $audit->finish();
+            $a = $existingAudit[$id] ?? null;
+            if (null === $a) {
+                $a = new ModuleCodeAudit($this->em->getReference(Module::class, $id));
+                $this->em->persist($a);
+            }
+            $a->record($audit->scores(), $audit->checks, $audit->findings, $audit->publicPages, $audit->files, $audit->errors, $url, $code->getPath(), $code->getCommit());
             $result = $this->compat->compute($symbols);
             $row = $existing[$id] ?? null;
             if (null === $row) {
@@ -107,10 +116,7 @@ final class AnalyseCompatCommand extends Command
             if (0 === ++$n % 50) {
                 $this->em->flush();
                 $this->em->clear();
-                $existing = [];
-                foreach ($this->em->getRepository(ModuleCoreCompat::class)->findAll() as $r) {
-                    $existing[$r->getModule()->getId()] = $r;
-                }
+                [$existing, $existingAudit] = $this->existing();
             }
         }
         $this->em->flush();
@@ -119,5 +125,18 @@ final class AnalyseCompatCommand extends Command
         $io->success(sprintf('Compatibilité calculée (versions indexées %d à %d).', min($majors), max($majors)));
 
         return Command::SUCCESS;
+    }
+
+    /** @return array{array<int, ModuleCoreCompat>, array<int, ModuleCodeAudit>} by module id */
+    private function existing(): array
+    {
+        $out = [[], []];
+        foreach ([ModuleCoreCompat::class, ModuleCodeAudit::class] as $i => $class) {
+            foreach ($this->em->getRepository($class)->findAll() as $r) {
+                $out[$i][$r->getModule()->getId()] = $r;
+            }
+        }
+
+        return $out;
     }
 }

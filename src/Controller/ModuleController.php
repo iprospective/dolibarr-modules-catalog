@@ -226,6 +226,10 @@ final class ModuleController extends AbstractController
             'code_rules' => \App\Analysis\CodeRules::RULES,
             'divergence' => $divergence,
             'core_compat' => $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCoreCompat::class)->findOneBy(['module' => $module]),
+            'code_audit' => $audit = $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCodeAudit::class)->findOneBy(['module' => $module]),
+            'audit_rules' => \App\Quality\Audit\CodeAudit::RULES,
+            // the code read, for links to its lines (RM4123)
+            'audit_code_id' => null === $audit ? null : ($this->db->fetchOne('SELECT c.id FROM source_code c JOIN module_source s ON s.id = c.source_id WHERE s.module_id = ? AND c.repository = ? AND c.path = ? LIMIT 1', [$module->getId(), $audit->getSource(), $audit->getPath()]) ?: null),
             'lists' => $lists,
             'quality' => $this->scorer->score($module),
             'numbering' => $numbering->describe($module),

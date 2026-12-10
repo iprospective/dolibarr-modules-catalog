@@ -58,9 +58,10 @@ final class CoreCompatibilityTest extends DatabaseTestCase
     public function testRedeclaredMethodWithASignatureTheCoreOutgrows(): void
     {
         // fetch($id, $ref) : fine while the core has 2 parameters; 3 from 20, a return type from 22
+        // fatal with PHP 8 only: told apart, no version of Dolibarr ruled out
         $r = $this->compat()->compute(PhpSymbols::parse('<?php class MyObject extends CommonObject { public function fetch($id, $ref = "") { return 1; } }'));
-        self::assertSame([18, 19], [$r['min'], $r['max']]);
-        self::assertStringContainsString('incompatible', $r['limits_max'][0]['why']);
+        self::assertSame([18, 22], [$r['min'], $r['max']]);
+        self::assertSame([['what' => 'myobject::fetch()', 'core' => 'commonobject::fetch()', 'from' => 20, 'to' => 22]], $r['php8']);
         $ok = $this->compat()->compute(PhpSymbols::parse('<?php class MyObject extends CommonObject { public function fetch($id, $ref = "", $more = null): int { return 1; } }'));
         self::assertSame([18, 22], [$ok['min'], $ok['max']]);
     }

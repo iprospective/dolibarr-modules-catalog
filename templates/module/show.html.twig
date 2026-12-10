@@ -70,6 +70,7 @@
 {% if module.readme %}<details class="doc" open><summary>{{ module.docs.readme_path }}</summary><div class="doc-body">{{ module.readme|module_doc(module.docs, 'readme') }}</div></details>{% endif %}
 {% if module.changelog %}<details class="doc"><summary>{{ module.docs.changelog_path }}</summary><div class="doc-body">{{ module.changelog|module_doc(module.docs, 'changelog') }}</div></details>{% endif %}
 {% endif %}
+{% if core_compat %}{% include 'module/_core_compat.html.twig' with {cc: core_compat} only %}{% endif %}
 <h2>Versions</h2>
 {% include '_list.html.twig' with lists.versions|merge({id: 'module-versions', cells: 'module/cells/versions.html.twig', label: 'version(s)', empty: 'Version non déclarée'}) %}
 

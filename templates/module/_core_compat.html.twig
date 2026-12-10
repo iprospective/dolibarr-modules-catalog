@@ -1,0 +1,13 @@
+{# RM4122 : la compatibilité calculée depuis le code — `cc` (ModuleCoreCompat) #}
+<h2 id="compatibilite-calculee">Compatibilité calculée depuis le code</h2>
+<p class="muted">Ce que son code utilise du cœur de Dolibarr — fonctions, classes, méthodes, fichiers — confronté à chaque version, de la {{ cc.indexedMin }} à develop. Lu dans <code>{{ cc.source|replace({'https://github.com/': ''}) }}</code>{% if cc.commit %} au commit <code>{{ cc.commit|slice(0, 8) }}</code>{% endif %} : {{ cc.files }} fichier(s), {{ cc.symbols }} élément(s) du cœur{% if cc.parseErrors %}, {{ cc.parseErrors }} fichier(s) mal lus{% endif %}. Une analyse du code, pas un essai : un module peut casser pour d'autres raisons.</p>
+{% if cc.conflicting %}
+<p class="notice">Aucune version ne réunit tout ce qu'il utilise : il appelle des éléments retirés du cœur et d'autres apparus après.</p>
+{% elseif cc.minMajor is not null %}
+<p><strong>Dolibarr {{ cc.minMajor == cc.indexedMin ? cc.indexedMin ~ ' (ou avant)' : cc.minMajor }} → {{ cc.maxMajor == cc.indexedMax ? 'develop (' ~ cc.maxMajor ~ ')' : cc.maxMajor }}</strong>{% if cc.maxMajor == cc.indexedMax %} <span class="tag">jusqu'à la version en développement</span>{% endif %}</p>
+{% else %}
+<p class="muted">Rien du cœur n'y a été reconnu.</p>
+{% endif %}
+{% if cc.limits.min %}<p>Ne fonctionne pas avant la {{ cc.minMajor }} : {% for l in cc.limits.min %}<code>{{ l.what }}</code>{{ not loop.last ? ', ' }}{% endfor %} {{ cc.limits.min|length > 1 ? 'apparaissent' : 'apparaît' }} dans cette version.</p>{% endif %}
+{% if cc.limits.max %}<p>Ne fonctionne plus après la {{ cc.maxMajor }} :</p><ul>{% for l in cc.limits.max %}<li><code>{{ l.what }}</code> — {{ l.why == 'absent' ? 'retiré(e) du cœur en ' ~ (l.until + 1) : l.why ~ ' à partir de la ' ~ (l.until + 1) }}</li>{% endfor %}</ul>{% endif %}
+{% if cc.unknown %}<details><summary>{{ cc.unknown|length }} élément(s) introuvable(s) — ni dans le cœur, ni dans PHP, ni dans le module</summary><p class="muted">Un bug, une dépendance à un autre module ou à une extension PHP.</p><p>{% for u in cc.unknown %}<code>{{ u }}</code>{{ not loop.last ? ' · ' }}{% endfor %}</p></details>{% endif %}

@@ -225,6 +225,7 @@ final class ModuleController extends AbstractController
             'impact_kinds' => \App\Entity\ModuleImpact::KINDS,
             'code_rules' => \App\Analysis\CodeRules::RULES,
             'divergence' => $divergence,
+            'core_compat' => $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCoreCompat::class)->findOneBy(['module' => $module]),
             'lists' => $lists,
             'quality' => $this->scorer->score($module),
             'numbering' => $numbering->describe($module),

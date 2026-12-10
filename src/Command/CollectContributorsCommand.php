@@ -183,7 +183,7 @@ final class CollectContributorsCommand extends Command
         if ($input->getOption('core-history')) {
             $io->writeln('Historique du cœur…');
             try {
-                foreach ($this->history->authors(self::CORE_REPOSITORY)[''] ?? [] as $a) {
+                foreach ($this->history->authors(self::CORE_REPOSITORY, [''], false)[''] ?? [] as $a) {
                     $this->emails->add($this->person($a, $cache), $a['emails'], \App\Contributor\CommitEmails::CORE);
                     ++$stats['core'];
                 }

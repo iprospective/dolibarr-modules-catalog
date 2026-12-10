@@ -53,7 +53,7 @@ bin/console app:collect:dolistore        # fiches Dolistore (cache disque, âge 
 bin/console app:collect:github           # recherche GitHub, comptes d'éditeurs, forks
 bin/console app:collect:forges           # GitLab, Gitea, Gogs, Codeberg… (config/catalog/forges.yaml)
 bin/console app:collect:woocommerce      # boutiques d'éditeurs
-bin/console app:collect:code             # code des modules : miroir git minimal (dernier commit) de chaque dépôt, mis à jour (CODE_DIR, défaut var/code)
+bin/console app:collect:code             # code des modules : miroir git local de chaque dépôt (historique, contenu du dernier commit), mis à jour (CODE_DIR, défaut var/code)
 bin/console app:collect:docs --workers=8 # README, changelog, code PHP et SQL des modules : seuls les dépôts dont le commit a changé
 bin/console app:analyse:modules          # pipeline d'analyse : hooks, triggers, surface d'impact, bonnes pratiques du code
 bin/console app:collect:downloads        # téléchargements publics (versions GitHub, SourceForge)
@@ -67,6 +67,8 @@ bin/console app:quality:compute          # cycle de vie, scores, notes des édit
 ```
 
 Mise à jour de la production par lots (`push-data.sh` côté infra) : `app:data:export "libellé"` écrit le lot de ce qui a changé depuis le précédent dans `RAW_DIR/batches/`, `app:data:apply <dossier>` applique en prod les lots pas encore appliqués, chacun en une transaction.
+
+Le miroir du code (`CODE_DIR`) est la source des collectes qui lisent les dépôts (documentation, code, descripteurs, contributeurs, images des README) : chaque dépôt y est un clone git partiel, avec tout son historique de commits mais le contenu des seuls fichiers demandés au dernier commit ; une mise à jour ne télécharge que ce qui a changé. Seuls l'historique du cœur de Dolibarr et la recherche de secrets (qui lit le contenu de tout l'historique) clonent encore à part.
 
 Le magasin brut (`RAW_DIR`) garde les fichiers lus avec leur commit : `app:collect:docs --offline` retraite sans réseau. Les images (`RAW_DIR/media`) y sont gardées réencodées et nommées par leur contenu ; aucune n'est chargée chez un tiers par le navigateur des visiteurs. Les étapes confiées à des agents (classement, extraction et regroupement des fonctionnalités, domaines), les instantanés et la restauration sont décrits dans [`docs/DATA.md`](docs/DATA.md) ; les consignes données aux agents dans [`docs/agents/`](docs/agents/). Les données ne sont jamais dans git.
 

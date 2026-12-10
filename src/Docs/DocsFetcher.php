@@ -2,17 +2,24 @@
 
 namespace App\Docs;
 
+use App\Code\CodeMirror;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 /**
  * Reads the documentation files of a repository (README, changelog, history…) and the PHP code of its
- * module folders (for the analysis pipeline, RM3986) with git: the commit of HEAD first (`ls-remote`,
- * nothing downloaded), then, only when it changed, a partial clone (tree only) and just the wanted
- * files, downloaded in one go. Git protocol: no GitHub API quota. Nothing is ever executed.
+ * module folders (for the analysis pipeline, RM3986). From the local mirror of the repository (RM4067):
+ * its commit and branches as app:collect:code left them, the wanted files fetched into it only when they
+ * are not there yet. A repository the mirror does not take (not an https URL) is read as before: the
+ * commit of HEAD first (`ls-remote`), then, only when it changed, a partial clone (tree only) and just
+ * the wanted files. Nothing is ever executed.
  */
 final class DocsFetcher
 {
+    public function __construct(private readonly ?CodeMirror $mirror = null)
+    {
+    }
+
     /** README.md, readme-fr.md, CHANGELOG, ChangeLog.txt, HISTORY.md, NEWS… */
     public const DOC_FILE = '/^(readme|changelog|change_log|changes|history|news)([._-][a-z]{2}([_-][a-z]{2})?)?(\.(md|markdown|txt|rst))?$/i';
     /** class/actions_*.class.php (hooks) and core/triggers/interface_*.class.php (triggers) of a module folder */
@@ -37,6 +44,15 @@ final class DocsFetcher
      */
     public function refs(string $url): ?array
     {
+        if (null !== $this->mirror && null !== $this->mirror->dir($url)) {
+            try {
+                $this->mirror->sync($url, []); // what changed since the last update comes, nothing else
+            } catch (\Throwable) {
+                return null;
+            }
+
+            return ['head' => $this->mirror->head($url), 'branches' => $this->mirror->branches($url)];
+        }
         $out = $this->git(['ls-remote', $url, 'HEAD', 'refs/heads/*'], null, 60);
         if (null === $out) {
             return null;
@@ -61,6 +77,31 @@ final class DocsFetcher
      */
     public function fetch(string $url, array $roots): ?array
     {
+        if (null !== $this->mirror && null !== $this->mirror->dir($url)) {
+            try {
+                $this->mirror->ensure($url);
+                [$docs, $code] = $this->select($this->mirror->paths($url), $roots);
+                $read = $this->mirror->read($url, [...$docs, ...$code]);
+            } catch (\Throwable) {
+                return null;
+            }
+            $files = [];
+            foreach ($docs as $path) {
+                if (isset($read[$path])) {
+                    $files[$path] = substr($read[$path], 0, self::MAX_BYTES);
+                }
+            }
+            $bytes = 0;
+            foreach ($code as $path) {
+                if (!isset($read[$path]) || ($size = \strlen($read[$path])) > self::MAX_BYTES || $bytes + $size > self::MAX_CODE_BYTES) {
+                    continue;
+                }
+                $files[$path] = $read[$path];
+                $bytes += $size;
+            }
+
+            return ['commit' => (string) $this->mirror->head($url), 'files' => $files];
+        }
         $fs = new Filesystem();
         $dir = sys_get_temp_dir().'/dmc-docs-'.bin2hex(random_bytes(6));
         try {
@@ -68,21 +109,7 @@ final class DocsFetcher
                 return null;
             }
             $commit = trim((string) $this->git(['rev-parse', 'HEAD'], $dir));
-            $wanted = array_flip(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', [...$roots, '']));
-            // the code of the module folders only (the repository root when it is the module)
-            $codeRoots = array_values(array_unique(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', $roots ?: [''])));
-            $docs = [];
-            $code = [];
-            foreach (array_filter(explode("\n", (string) $this->git(['ls-tree', '-r', '--name-only', 'HEAD'], $dir))) as $path) {
-                $folder = str_contains($path, '/') ? substr($path, 0, strrpos($path, '/') + 1) : '';
-                if (isset($wanted[$folder]) && preg_match(self::DOC_FILE, basename($path)) && \count($docs) < self::MAX_FILES) {
-                    $docs[] = $path;
-                } elseif (null !== ($rank = self::codeRank($path, $codeRoots))) {
-                    $code[$path] = $rank;
-                }
-            }
-            asort($code); // the descriptor, hooks and triggers first, then pages, classes, libraries
-            $code = \array_slice(array_keys($code), 0, self::MAX_CODE_FILES);
+            [$docs, $code] = $this->select(array_filter(explode("\n", (string) $this->git(['ls-tree', '-r', '--name-only', 'HEAD'], $dir))), $roots);
             // the blobs of all the wanted files in one download (a partial clone fetches them on demand)
             $list = $dir.'/.dmc-wanted';
             file_put_contents($list, implode("\0", [...$docs, ...$code]));
@@ -108,6 +135,35 @@ final class DocsFetcher
         } finally {
             $fs->remove($dir);
         }
+    }
+
+    /**
+     * The files to read among the paths of the repository: its documentation (at the module folders and
+     * at the root), the code of its module folders, the most telling first.
+     *
+     * @param iterable<string> $paths
+     * @param list<string>     $roots
+     *
+     * @return array{list<string>, list<string>} documentation files, code files
+     */
+    private function select(iterable $paths, array $roots): array
+    {
+        $wanted = array_flip(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', [...$roots, '']));
+        // the code of the module folders only (the repository root when it is the module)
+        $codeRoots = array_values(array_unique(array_map(static fn ($r) => '' === trim($r, '/.') ? '' : trim($r, '/').'/', $roots ?: [''])));
+        $docs = [];
+        $code = [];
+        foreach ($paths as $path) {
+            $folder = str_contains($path, '/') ? substr($path, 0, strrpos($path, '/') + 1) : '';
+            if (isset($wanted[$folder]) && preg_match(self::DOC_FILE, basename($path)) && \count($docs) < self::MAX_FILES) {
+                $docs[] = $path;
+            } elseif (null !== ($rank = self::codeRank($path, $codeRoots))) {
+                $code[$path] = $rank;
+            }
+        }
+        asort($code); // the descriptor, hooks and triggers first, then pages, classes, libraries
+
+        return [$docs, \array_slice(array_keys($code), 0, self::MAX_CODE_FILES)];
     }
 
     /**

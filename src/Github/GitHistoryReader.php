@@ -34,9 +34,11 @@ class GitHistoryReader
     public function authors(string $repository, array $paths = [''], bool $mirrored = true): array
     {
         $dir = $this->localRepository($repository, $mirrored);
+        // a fork is read at its own last commit, in the mirror of its family (RM4121)
+        $ref = $mirrored && null !== $this->mirror && !is_dir($repository) && null !== $this->mirror->dir($repository) ? $this->mirror->ref($repository) : 'HEAD';
         $out = [];
         foreach ($paths as $path) {
-            $args = ['git', 'log', '--no-merges', '--format=%an%x09%ae%x09%as', 'HEAD'];
+            $args = ['git', 'log', '--no-merges', '--format=%an%x09%ae%x09%as', $ref];
             if ('' !== $path && '.' !== $path) {
                 array_push($args, '--', $path);
             }

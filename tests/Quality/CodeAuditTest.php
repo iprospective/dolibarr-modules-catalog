@@ -29,6 +29,7 @@ final class CodeAuditTest extends TestCase
         $a = $this->audit(['list.php' => '<?php
 require "../main.inc.php";
 if (!$user->hasRight("x", "read")) accessforbidden();
+llxHeader();
 $ref = GETPOST("ref", "alpha");
 $id = GETPOST("id", "int");
 $sql = "SELECT rowid FROM ".MAIN_DB_PREFIX."x WHERE fk = ".$id;
@@ -39,7 +40,7 @@ $resql = $db->query($sql2);
 $n = (int) $ref;
 $db->query("DELETE FROM t WHERE id = ".$n);
 ']);
-        self::assertSame(['sql_injection@list.php:10'], self::rules($a));
+        self::assertSame(['sql_injection@list.php:11'], self::rules($a));
         self::assertSame(['ok' => 2, 'ko' => 1], $a->checks['sql_injection']);
         self::assertSame(['ok' => 1, 'ko' => 0], $a->checks['rights']);
     }

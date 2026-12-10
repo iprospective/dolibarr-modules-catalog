@@ -76,6 +76,9 @@ final class CodeAudit
         $finder = new NodeFinder();
         $isPage = (!str_contains($rel, '/') || str_starts_with($rel, 'admin/') || str_starts_with($rel, 'public/')) && !preg_match('/^(config|conf)[^\/]*\.php$|\.inc\.php$|\.lib\.php$|\.class\.php$/i', basename($rel));
         $loadsMain = [] !== $finder->find($ast, static fn (Node $n) => $n instanceof Node\Expr\Include_ && str_contains(self::literal($n->expr), 'main.inc.php'));
+        // a page shows something (a file of configuration included by the pages does not)
+        $isPage = $isPage && [] !== $finder->find($ast, static fn (Node $n) => $n instanceof Node\Stmt\Echo_ || $n instanceof Node\Expr\Print_ || $n instanceof Node\Stmt\InlineHTML
+            || ($n instanceof Node\Expr\FuncCall && $n->name instanceof Node\Name && \in_array(strtolower($n->name->toString()), ['llxheader', 'top_htmlhead', 'top_httphead'], true)));
         $defines = [];
         foreach ($finder->find($ast, static fn (Node $n) => $n instanceof Node\Expr\FuncCall && $n->name instanceof Node\Name && 'define' === strtolower($n->name->toString())) as $d) {
             if (isset($d->args[0]) && $d->args[0] instanceof Node\Arg && $d->args[0]->value instanceof Node\Scalar\String_) {
@@ -178,7 +181,9 @@ final class CodeAudit
         // hooks return a value; runTrigger returns an integer on every path
         if (preg_match('#(^|/)class/actions_[^/]+\.class\.php$#i', $rel)) {
             foreach ($finder->findInstanceOf($ast, Node\Stmt\ClassMethod::class) as $m) {
-                if ($m->isPublic() && !str_starts_with($m->name->toString(), '__') && null !== $m->stmts && \count($m->params) >= 3) {
+                // a hook: ($parameters, &$object, &$action, $hookmanager)
+                $hook = \count($m->params) >= 3 && ('parameters' === ($m->params[0]->var instanceof Node\Expr\Variable ? $m->params[0]->var->name : '') || $m->params[2]->byRef);
+                if ($m->isPublic() && !str_starts_with($m->name->toString(), '__') && null !== $m->stmts && $hook) {
                     $this->check('hooks_return', $rel, $m, self::returnsValue($m), 'méthode de hook '.$m->name->toString().'() sans valeur de retour');
                 }
             }

@@ -70,6 +70,7 @@
 {% if module.readme %}<details class="doc" open><summary>{{ module.docs.readme_path }}</summary><div class="doc-body">{{ module.readme|module_doc(module.docs, 'readme') }}</div></details>{% endif %}
 {% if module.changelog %}<details class="doc"><summary>{{ module.docs.changelog_path }}</summary><div class="doc-body">{{ module.changelog|module_doc(module.docs, 'changelog') }}</div></details>{% endif %}
 {% endif %}
+{% if core_compat %}{% include 'module/_core_compat.html.twig' with {cc: core_compat} only %}{% endif %}
 <h2>Versions</h2>
 {% include '_list.html.twig' with lists.versions|merge({id: 'module-versions', cells: 'module/cells/versions.html.twig', label: 'version(s)', empty: 'Version non déclarée'}) %}
 
@@ -109,7 +110,9 @@
 {% endif %}
 {% endif %}
 {% set ca = module.codeAnalysis %}
-{% if ca %}
+{% if code_audit %}
+{% include 'module/_code_audit.html.twig' with {au: code_audit, rules: audit_rules, code_id: audit_code_id, module_key: module.moduleKey} only %}
+{% elseif ca %}
 <h3 id="analyse-code">Bonnes pratiques Dolibarr{% if ca.score is not null %} <span class="score {{ score_class(ca.score) }}" title="Part des règles respectées, pondérées">{{ ca.score }}</span>{% endif %}</h3>
 <p class="muted small">Contrôles automatiques sur le texte du code : chaque défaut est montré avec sa ligne, à juger par un humain. Une règle ne s'applique pas quand le module n'a rien de ce qu'elle regarde.</p>
 <table><thead><tr><th>Règle</th><th>Résultat</th><th>Où</th></tr></thead><tbody>

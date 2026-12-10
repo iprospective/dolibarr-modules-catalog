@@ -5,6 +5,10 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Compatibilité Dolibarr calculée depuis le code : l'interface du cœur est indexée version par version (fonctions, classes, traits, méthodes, fichiers) ; ce que chaque module en utilise donne la plage de versions où il peut tourner, ce qui la borne (« apparaît en 20 », « retiré du cœur en 23 ») et ce qu'il utilise d'introuvable. Les méthodes redéclarées avec une signature que PHP 8 refuse sont signalées à part. La note s'en sert : elle remplace les présomptions et abaisse une déclaration que le code dément.
+- Audit du code des modules par un analyseur PHP : les règles Dolibarr sur tout le code (et non plus par motifs sur 200 fichiers), et le suivi des valeurs de la requête jusqu'aux requêtes SQL, à l'affichage, aux inclusions et à unserialize() ; pages publiques repérées. Notes de sécurité et de robustesse ; le détail des points relevés, avec lien vers la ligne dans le code, est réservé aux membres connectés.
+
+### Ajouté
 - Forks regroupés par famille dans le miroir du code : le dépôt d'origine et tous ses forks dans un seul dépôt git, chaque fork une source à part identifiée par son chemin ; l'historique commun n'est gardé qu'une fois. L'avance et le retard de chaque fork sur son origine sont calculés en local et affichés dans le tableau des sources de la fiche module.
 
 ### Modifié

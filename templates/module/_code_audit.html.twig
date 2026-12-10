@@ -1,0 +1,20 @@
+{# RM4123 : l'audit du code — `au` (ModuleCodeAudit), `rules` (CodeAudit::RULES), `code_id` (SourceCode pour les liens) #}
+<h3 id="audit-code">Audit du code{% for family, s in au.scores %}{% if s is not null %} <span class="score {{ score_class(s) }}" title="{{ family }} : part des règles respectées, pondérées">{{ family }} {{ s }}</span>{% endif %}{% endfor %}</h3>
+<p class="muted small">Tout le code PHP du module lu avec un analyseur ({{ au.files }} fichier(s){% if au.parseErrors %}, dont {{ au.parseErrors }} mal lu(s){% endif %}{% if au.commit %}, commit <code>{{ au.commit|slice(0, 8) }}</code>{% endif %}) — jamais exécuté. Les valeurs venues de la requête sont suivies jusqu'aux requêtes SQL, à l'affichage, aux inclusions : chaque point est à juger par un humain.</p>
+<table><thead><tr><th>Règle</th><th>Famille</th><th>Gravité</th><th>Résultat</th></tr></thead><tbody>
+{% for rule, def in rules %}{% set c = au.checks[rule] ?? null %}
+<tr class="{{ not c ? 'muted' }}"><td>{{ def[0] }}</td><td>{{ def[1] }}</td><td>{{ def[2] }}</td>
+<td>{% if not c %}sans objet{% elseif c.ko == 0 %}<span class="status status-ok">✓ respectée</span> <span class="muted small">({{ c.ok }})</span>{% else %}<span class="status status-warn">{{ c.ko }} sur {{ c.ok + c.ko }}</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table>
+{% if au.publicPages %}<p><strong>Pages publiques</strong> (sans connexion) : {% for p in au.publicPages %}<code>{{ p }}</code>{{ not loop.last ? ', ' }}{% endfor %} — à regarder en premier.</p>{% endif %}
+{% if au.findings %}
+{% if is_granted('ROLE_USER') %}
+<details><summary>{{ au.findings|length }} point(s) relevé(s)</summary>
+<table class="code-findings"><thead><tr><th>Gravité</th><th>Règle</th><th>Où</th><th>Quoi</th></tr></thead><tbody>
+{% for f in au.findings|slice(0, 150) %}<tr><td><span class="tag{{ rules[f.rule][2] == 'critique' ? ' warn' }}">{{ rules[f.rule][2] }}</span></td><td>{{ rules[f.rule][0] }}</td>
+<td>{% if code_id %}<a href="{{ path('module_code_file', {key: module_key, id: code_id, f: f.file}) }}#L{{ f.line }}"><code>{{ f.file }}:{{ f.line }}</code></a>{% else %}<code>{{ f.file }}:{{ f.line }}</code>{% endif %}</td><td>{{ f.message }}</td></tr>
+{% endfor %}</tbody></table>{% if au.findings|length > 150 %}<p class="muted">… et {{ au.findings|length - 150 }} autre(s).</p>{% endif %}
+</details>
+{% else %}<p class="muted">{{ au.findings|length }} point(s) relevé(s) : le détail est réservé aux membres connectés.</p>{% endif %}
+{% endif %}

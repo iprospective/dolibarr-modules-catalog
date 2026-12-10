@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Forks regroupés par famille dans le miroir du code : le dépôt d'origine et tous ses forks dans un seul dépôt git, chaque fork une source à part identifiée par son chemin ; l'historique commun n'est gardé qu'une fois. L'avance et le retard de chaque fork sur son origine sont calculés en local et affichés dans le tableau des sources de la fiche module.
+
 ### Modifié
 - Fiche d'une fonctionnalité : son contexte devient une liste paginée (relation, fonctionnalité, nombre de modules, domaine), filtrable par type de relation et par libellé, triée par relation. Les fonctionnalités du même domaine ne sont plus énumérées : un lien mène à leur liste.
 

@@ -14,6 +14,12 @@ use Symfony\Component\Process\Process;
  * Updating fetches what changed. The names of the branches are noted at each update (a branch « 20.0 »
  * tells the version of Dolibarr a module is maintained for).
  *
+ * The forks of a repository live in the mirror of their family (RM4121): the repository they all come
+ * from, each fork one more remote of it, named after its path (« owner/repo »), its last commit kept as
+ * refs/forks/<owner>/<repo>. The history they share is stored once; how far a fork is ahead of or
+ * behind its origin is read locally (divergence()). Which family a fork belongs to is noted in
+ * forks.json at the top of the mirrors (written by app:collect:code).
+ *
  * Never `git archive` on a mirror: it fetches every blob of the repository. Files are read with
  * ls-tree and cat-file, which only touch what is asked.
  */
@@ -24,29 +30,62 @@ class CodeMirror
     public const MAX_HISTORY = 300 * 1024 * 1024; // beyond, the history is given up (last commit only)
     private const NO_HISTORY = 'dmc-no-history';
     private const BRANCHES = 'dmc-branches';
+    private const FAMILIES = 'forks.json';
+
+    /** @var array<string, string>|null fork URL (normalized) => URL of the repository of its family */
+    private ?array $families = null;
 
     public function __construct(private readonly string $codeDir)
     {
     }
 
-    /** The mirror of a repository (https URL of a forge), or null when the URL is not one. */
+    /** The mirror of a repository (https URL of a forge), or null when the URL is not one; a fork: its family's. */
     public function dir(string $url): ?string
     {
-        if (!preg_match('#^https://([a-z0-9.-]+\.[a-z]{2,})(?::\d+)?/((?:[A-Za-z0-9_.-]+/)+?[A-Za-z0-9_.-]+?)(?:\.git)?/?$#', $url, $m)) {
-            return null;
-        }
-        foreach (explode('/', $m[2]) as $part) {
-            if ('' === trim($part, '.')) {
-                return null; // « . », « .. »
-            }
-        }
+        return null !== ($loc = $this->loc($url)) ? $loc['dir'] : null;
+    }
 
-        return $this->codeDir.'/'.$m[1].'/'.strtolower($m[2]).'.git';
+    /** Where a repository is read: its own mirror (HEAD), or its family's for a fork (refs/forks/…). */
+    public function ref(string $url): string
+    {
+        return $this->loc($url)['ref'] ?? 'HEAD';
     }
 
     public function has(string $url): bool
     {
-        return null !== ($dir = $this->dir($url)) && is_dir($dir.'/objects');
+        $loc = $this->loc($url);
+        if (null === $loc || !is_dir($loc['dir'].'/objects')) {
+            return false;
+        }
+
+        return 'HEAD' === $loc['ref'] || $this->process(['git', 'rev-parse', '--verify', '-q', $loc['ref']], $loc['dir'])->run() === 0;
+    }
+
+    /**
+     * Notes the family of forks (fork URL => URL of the repository they come from) and saves it. A fork
+     * of a repository too big to be mirrored with its history (Dolibarr itself) keeps its own mirror.
+     *
+     * @param array<string, string> $families
+     */
+    public function setFamilies(array $families): void
+    {
+        $out = [];
+        foreach ($families as $fork => $root) {
+            if (null !== ($k = self::key($fork)) && null !== ($r = self::key($root)) && $k !== $r && 'github.com/dolibarr/dolibarr' !== $r) {
+                $out[$k] = $root;
+            }
+        }
+        ksort($out);
+        @mkdir($this->codeDir, 0775, true);
+        file_put_contents($this->codeDir.'/'.self::FAMILIES.'.tmp', json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        rename($this->codeDir.'/'.self::FAMILIES.'.tmp', $this->codeDir.'/'.self::FAMILIES);
+        $this->families = $out;
+    }
+
+    /** The repository a fork comes from (null: not a fork known as such). */
+    public function familyOf(string $url): ?string
+    {
+        return null !== ($k = self::key($url)) ? ($this->families()[$k] ?? null) : null;
     }
 
     /**
@@ -58,17 +97,19 @@ class CodeMirror
      */
     public function ensure(string $url, array $paths = [], bool $history = true): void
     {
-        $dir = $this->dir($url) ?? throw new \InvalidArgumentException('Dépôt non pris en charge : '.$url);
-        if (!is_dir($dir.'/objects') || ($history && $this->shallow($dir) && !is_file($dir.'/'.self::NO_HISTORY))) {
+        $loc = $this->loc($url) ?? throw new \InvalidArgumentException('Dépôt non pris en charge : '.$url);
+        $dir = $loc['dir'];
+        if (!$this->has($url) || ($history && $this->shallow($dir) && !is_file($dir.'/'.self::NO_HISTORY))) {
             $this->sync($url, $paths, $history);
 
             return;
         }
-        $this->fetchBlobs($dir, $paths);
+        $this->fetchBlobs($loc, $paths);
     }
 
     /**
-     * Clones or updates the mirror, then fetches the files of $paths that are not there yet.
+     * Clones or updates the mirror, then fetches the files of $paths that are not there yet. A fork is
+     * fetched into the mirror of its family (created first when missing).
      *
      * @param list<string> $paths directories whose files are wanted ('' = all the repository)
      *
@@ -76,7 +117,11 @@ class CodeMirror
      */
     public function sync(string $url, array $paths, bool $history = true): array
     {
-        $dir = $this->dir($url) ?? throw new \InvalidArgumentException('Dépôt non pris en charge : '.$url);
+        $loc = $this->loc($url) ?? throw new \InvalidArgumentException('Dépôt non pris en charge : '.$url);
+        if ('HEAD' !== $loc['ref']) {
+            return $this->syncFork($url, $loc, $paths, $history);
+        }
+        $dir = $loc['dir'];
         $history = $history && !is_file($dir.'/'.self::NO_HISTORY);
         $old = null;
         if (!is_dir($dir.'/objects')) {
@@ -93,7 +138,7 @@ class CodeMirror
             }
         } else {
             $old = trim($this->git(['git', 'rev-parse', 'HEAD'], $dir));
-            $this->partial($dir);
+            $this->partial($dir, 'origin');
             $head = trim($this->git(['git', 'symbolic-ref', 'HEAD'], $dir));
             $args = ['git', 'fetch', '--quiet', '--no-tags', '--filter=blob:none', 'origin', '+HEAD:'.$head];
             if ($this->shallow($dir)) {
@@ -105,30 +150,49 @@ class CodeMirror
         if ($history && $this->size($dir) > self::MAX_HISTORY) {
             // a copy of Dolibarr with all its history: the last commit is enough
             touch($dir.'/'.self::NO_HISTORY);
-            $history = false;
             $head = trim($this->git(['git', 'symbolic-ref', 'HEAD'], $dir));
             $this->git(['git', 'fetch', '--quiet', '--depth', '1', '--no-tags', '--filter=blob:none', 'origin', '+HEAD:'.$head], $dir, 1800);
             $this->git(['git', '-c', 'gc.reflogExpire=now', '-c', 'gc.reflogExpireUnreachable=now', 'gc', '--quiet', '--prune=now'], $dir, 1800);
         }
         $commit = trim($this->git(['git', 'rev-parse', 'HEAD'], $dir));
         $history = !$this->shallow($dir);
-        if (!$history && null !== $old && $old !== $commit) {
+        if (!$history && null !== $old && $old !== $commit && !$this->hasForks($dir)) {
             $this->git(['git', 'gc', '--quiet', '--prune=now'], $dir, 900); // the previous commit goes
         }
-        $this->noteBranches($dir);
-        $this->fetchBlobs($dir, $paths);
-        $date = trim($this->git(['git', 'log', '-1', '--format=%cI', 'HEAD'], $dir));
+        $this->noteBranches($dir, 'origin', $dir.'/'.self::BRANCHES);
+        $this->fetchBlobs($loc, $paths);
 
-        return ['commit' => $commit, 'committed_at' => '' !== $date ? new \DateTimeImmutable($date) : null, 'changed' => $old !== $commit, 'history' => $history];
+        return ['commit' => $commit, 'committed_at' => $this->date($dir, 'HEAD'), 'changed' => $old !== $commit, 'history' => $history];
     }
 
-    /** The commit of HEAD in the mirror (nothing asked to the forge), null without a mirror. */
+    /**
+     * How far a fork is from the repository it comes from, read in the mirror of their family.
+     *
+     * @return array{ahead: int, behind: int}|null null: not a fork in a family, or not fetched yet
+     */
+    public function divergence(string $url): ?array
+    {
+        $loc = $this->loc($url);
+        if (null === $loc || 'HEAD' === $loc['ref'] || !$this->has($url)) {
+            return null;
+        }
+        $p = $this->process(['git', 'rev-list', '--left-right', '--count', 'HEAD...'.$loc['ref']], $loc['dir'], 300);
+        $p->run();
+        if (!$p->isSuccessful() || !preg_match('/^(\d+)\s+(\d+)$/', trim($p->getOutput()), $m)) {
+            return null; // no common history (a shallow family)
+        }
+
+        return ['behind' => (int) $m[1], 'ahead' => (int) $m[2]];
+    }
+
+    /** The last commit of the repository in the mirror (nothing asked to the forge), null without a mirror. */
     public function head(string $url): ?string
     {
         if (!$this->has($url)) {
             return null;
         }
-        $p = $this->process(['git', 'rev-parse', '--verify', '-q', 'HEAD'], (string) $this->dir($url));
+        $loc = (array) $this->loc($url);
+        $p = $this->process(['git', 'rev-parse', '--verify', '-q', $loc['ref'].'^{commit}'], $loc['dir']);
         $p->run();
 
         return $p->isSuccessful() ? trim($p->getOutput()) : null;
@@ -137,21 +201,24 @@ class CodeMirror
     /** @return list<string> the branches of the repository at the last update of the mirror */
     public function branches(string $url): array
     {
-        $file = $this->dir($url).'/'.self::BRANCHES;
+        $loc = $this->loc($url);
+        $file = null === $loc ? '' : $loc['dir'].'/'.('HEAD' === $loc['ref'] ? self::BRANCHES : self::BRANCHES.'-'.str_replace('/', '--', (string) $loc['remote']));
 
         return is_file($file) ? array_values(array_filter(explode("\n", (string) file_get_contents($file)))) : [];
     }
 
-    /** The local bare repository, for reading it with git (its history, its trees). */
+    /** The local bare repository, for reading it with git (its history, its trees) — at ref(). */
     public function localPath(string $url): string
     {
-        return $this->existing($url);
+        return $this->existing($url)['dir'];
     }
 
     /** @return list<string> every file path of the repository at its last commit (trees are local) */
     public function paths(string $url): array
     {
-        return array_values(array_filter(explode("\0", $this->git(['git', 'ls-tree', '-r', '-z', '--name-only', 'HEAD'], $this->existing($url)))));
+        $loc = $this->existing($url);
+
+        return array_values(array_filter(explode("\0", $this->git(['git', 'ls-tree', '-r', '-z', '--name-only', $loc['ref']], $loc['dir']))));
     }
 
     /**
@@ -163,14 +230,14 @@ class CodeMirror
      */
     public function read(string $url, array $paths, int $maxBytes = PHP_INT_MAX): array
     {
-        $dir = $this->existing($url);
+        $loc = $this->existing($url);
         $paths = array_values(array_unique(array_filter($paths, static fn ($p) => '' !== $p)));
         if ([] === $paths) {
             return [];
         }
-        $this->fetchMissing($dir, $paths, false);
-        $batch = $this->process(['git', 'cat-file', '--batch'], $dir, 300);
-        $batch->setInput(implode("\n", array_map(static fn ($p) => 'HEAD:'.$p, $paths))."\n");
+        $this->fetchMissing($loc, $paths, false);
+        $batch = $this->process(['git', 'cat-file', '--batch'], $loc['dir'], 300);
+        $batch->setInput(implode("\n", array_map(static fn ($p) => $loc['ref'].':'.$p, $paths))."\n");
         $batch->run();
         $raw = $batch->getOutput();
         $out = [];
@@ -202,13 +269,13 @@ class CodeMirror
      */
     public function files(string $url, string $path): array
     {
-        $dir = $this->existing($url);
-        $args = ['git', 'ls-tree', '-r', '-l', '-z', 'HEAD'];
+        $loc = $this->existing($url);
+        $args = ['git', 'ls-tree', '-r', '-l', '-z', $loc['ref']];
         if ('' !== $path) {
             array_push($args, '--', $path.'/');
         }
         $out = [];
-        foreach (explode("\0", $this->git($args, $dir)) as $line) {
+        foreach (explode("\0", $this->git($args, $loc['dir'])) as $line) {
             // "<mode> blob <oid> <size>\t<path>" — submodules (commit) and links are left out
             if (preg_match('/^100\d{3} blob ([0-9a-f]{40,64})\s+(\d+)\t(.+)$/s', $line, $m)) {
                 $out[] = ['path' => $m[3], 'oid' => $m[1], 'size' => (int) $m[2]];
@@ -225,7 +292,7 @@ class CodeMirror
             throw new \InvalidArgumentException('Identifiant de fichier invalide.');
         }
 
-        return $this->git(['git', 'cat-file', 'blob', $oid], $this->existing($url));
+        return $this->git(['git', 'cat-file', 'blob', $oid], $this->existing($url)['dir']);
     }
 
     /**
@@ -242,7 +309,7 @@ class CodeMirror
         if (true !== $zip->open($target, \ZipArchive::CREATE | \ZipArchive::OVERWRITE)) {
             throw new \RuntimeException('Archive impossible à créer.');
         }
-        $dir = $this->existing($url);
+        $dir = $this->existing($url)['dir'];
         $prefix = '' === $path ? '' : $path.'/';
         // one cat-file for all the files: « <oid> blob <size>\n<contents>\n » each
         $batch = $this->process(['git', 'cat-file', '--batch'], $dir, 300);
@@ -263,32 +330,132 @@ class CodeMirror
         $zip->close();
     }
 
-    /** Deletes a mirror (a repository found to hold no module). */
+    /** Deletes a mirror (a repository found to hold no module); a fork leaves its family. */
     public function forget(string $url): void
     {
-        if (null !== ($dir = $this->dir($url))) {
-            $this->remove($dir);
+        $loc = $this->loc($url);
+        if (null === $loc) {
+            return;
+        }
+        if ('HEAD' === $loc['ref']) {
+            $this->remove($loc['dir']);
+
+            return;
+        }
+        if (is_dir($loc['dir'].'/objects')) {
+            $this->process(['git', 'update-ref', '-d', $loc['ref']], $loc['dir'])->run();
+            $this->process(['git', 'remote', 'remove', (string) $loc['remote']], $loc['dir'])->run();
         }
     }
 
-    /** The blobs of the directories that are not there yet, in one request. */
-    private function fetchBlobs(string $dir, array $paths): void
+    /** The mirror a fork had of its own, before it joined its family (to be removed once it has). */
+    public function ownDir(string $url): ?string
+    {
+        return null !== ($k = self::key($url)) ? $this->codeDir.'/'.$k.'.git' : null;
+    }
+
+    /** « host/owner/repo » (lower case), null when the URL is not an https URL of a forge */
+    private static function key(string $url): ?string
+    {
+        if (!preg_match('#^https://([a-z0-9.-]+\.[a-z]{2,})(?::\d+)?/((?:[A-Za-z0-9_.-]+/)+?[A-Za-z0-9_.-]+?)(?:\.git)?/?$#', $url, $m)) {
+            return null;
+        }
+        foreach (explode('/', $m[2]) as $part) {
+            if ('' === trim($part, '.')) {
+                return null; // « . », « .. »
+            }
+        }
+
+        return $m[1].'/'.strtolower($m[2]);
+    }
+
+    /** @return array{dir: string, ref: string, remote: ?string}|null */
+    private function loc(string $url): ?array
+    {
+        $key = self::key($url);
+        if (null === $key) {
+            return null;
+        }
+        $root = $this->families()[$key] ?? null;
+        if (null === $root || null === ($rootKey = self::key($root))) {
+            return ['dir' => $this->codeDir.'/'.$key.'.git', 'ref' => 'HEAD', 'remote' => 'origin'];
+        }
+        $name = substr($key, strpos($key, '/') + 1); // owner/repo
+
+        return ['dir' => $this->codeDir.'/'.$rootKey.'.git', 'ref' => 'refs/forks/'.$name, 'remote' => $name, 'root' => $root];
+    }
+
+    /** @return array<string, string> */
+    private function families(): array
+    {
+        if (null === $this->families) {
+            $file = $this->codeDir.'/'.self::FAMILIES;
+            $this->families = is_file($file) ? (array) json_decode((string) file_get_contents($file), true) : [];
+        }
+
+        return $this->families;
+    }
+
+    /**
+     * A fork into the mirror of its family: its own remote, its last commit as refs/forks/<owner>/<repo>;
+     * only what it does not share with the family comes.
+     *
+     * @param array{dir: string, ref: string, remote: ?string, root?: string} $loc
+     *
+     * @return array{commit: string, committed_at: ?\DateTimeImmutable, changed: bool, history: bool}
+     */
+    private function syncFork(string $url, array $loc, array $paths, bool $history): array
+    {
+        $dir = $loc['dir'];
+        if (!is_dir($dir.'/objects')) {
+            $this->sync((string) $loc['root'], [], $history); // the family first
+        }
+        $remote = (string) $loc['remote'];
+        $p = $this->process(['git', 'remote', 'get-url', $remote], $dir);
+        if (0 !== $p->run()) {
+            $this->git(['git', 'remote', 'add', '--no-tags', $remote, $url], $dir);
+        } elseif (trim($p->getOutput()) !== $url) {
+            $this->git(['git', 'remote', 'set-url', $remote, $url], $dir);
+        }
+        $this->partial($dir, $remote);
+        $old = $this->head($url);
+        $args = ['git', 'fetch', '--quiet', '--no-tags', '--filter=blob:none', $remote, '+HEAD:'.$loc['ref']];
+        if ($this->shallow($dir)) {
+            array_splice($args, 3, 0, ['--depth', '1']); // a family without history: its forks neither
+        }
+        $this->git($args, $dir, 1800);
+        $commit = (string) $this->head($url);
+        $this->noteBranches($dir, $remote, $dir.'/'.self::BRANCHES.'-'.str_replace('/', '--', $remote));
+        $this->fetchBlobs($loc, $paths);
+
+        return ['commit' => $commit, 'committed_at' => $this->date($dir, $loc['ref']), 'changed' => $old !== $commit, 'history' => !$this->shallow($dir)];
+    }
+
+    /** @param array{dir: string, ref: string, remote: ?string} $loc */
+    private function fetchBlobs(array $loc, array $paths): void
     {
         if ([] !== $paths) {
-            $this->fetchMissing($dir, \in_array('', $paths, true) ? [] : array_map(static fn ($p) => rtrim($p, '/').'/', $paths), true);
+            $this->fetchMissing($loc, \in_array('', $paths, true) ? [] : array_map(static fn ($p) => rtrim($p, '/').'/', $paths), true);
         }
     }
 
-    /** @param list<string> $pathspecs [] = the whole tree */
-    private function fetchMissing(string $dir, array $pathspecs, bool $all): void
+    /**
+     * The blobs of the last commit under the paths that are not there yet, in one request to the remote
+     * the commit comes from.
+     *
+     * @param array{dir: string, ref: string, remote: ?string} $loc
+     * @param list<string>                                     $pathspecs [] = the whole tree
+     */
+    private function fetchMissing(array $loc, array $pathspecs, bool $all): void
     {
         if ([] === $pathspecs && !$all) {
             return;
         }
-        // the blobs of the last commit under the paths (trees are local), minus those already there —
-        // listed without asking for any object, which would fetch it on demand, one by one
+        $dir = $loc['dir'];
+        // the blobs under the paths (trees are local), minus those already there — listed without asking
+        // for any object, which would fetch it on demand, one by one
         $wanted = [];
-        foreach (explode("\0", $this->git(array_merge(['git', 'ls-tree', '-r', '-z', 'HEAD'], [] === $pathspecs ? [] : ['--', ...$pathspecs]), $dir, 600)) as $line) {
+        foreach (explode("\0", $this->git(array_merge(['git', 'ls-tree', '-r', '-z', $loc['ref']], [] === $pathspecs ? [] : ['--', ...$pathspecs]), $dir, 600)) as $line) {
             if (preg_match('/^\d+ blob ([0-9a-f]{40,64})\t/', $line, $m)) {
                 $wanted[$m[1]] = true;
             }
@@ -306,27 +473,31 @@ class CodeMirror
             return;
         }
         // what git itself does to fetch missing objects of a partial clone, in one go
-        $fetch = $this->process(['git', '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '--quiet', 'origin', '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no', '--filter=blob:none', '--stdin'], $dir, 1800);
+        $fetch = $this->process(['git', '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '--quiet', (string) $loc['remote'], '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no', '--filter=blob:none', '--stdin'], $dir, 1800);
         $fetch->setInput(implode("\n", $missing)."\n");
         $fetch->mustRun();
     }
 
-    /** A mirror made before (complete, last commit) becomes partial: its history can come without the old contents. */
-    private function partial(string $dir): void
+    /** A remote of the mirror becomes partial: its history can come without the old contents. */
+    private function partial(string $dir, string $remote): void
     {
-        $p =$this->process(['git', 'config', '--get', 'remote.origin.promisor'], $dir);
+        $p = $this->process(['git', 'config', '--get', 'remote.'.$remote.'.promisor'], $dir);
         $p->run();
         if ('true' === trim($p->getOutput())) {
             return;
         }
-        foreach ([['core.repositoryformatversion', '1'], ['extensions.partialClone', 'origin'], ['remote.origin.promisor', 'true'], ['remote.origin.partialclonefilter', 'blob:none']] as [$k, $v]) {
+        $settings = [['remote.'.$remote.'.promisor', 'true'], ['remote.'.$remote.'.partialclonefilter', 'blob:none']];
+        if ('origin' === $remote) {
+            array_unshift($settings, ['core.repositoryformatversion', '1'], ['extensions.partialClone', 'origin']);
+        }
+        foreach ($settings as [$k, $v]) {
             $this->git(['git', 'config', $k, $v], $dir);
         }
     }
 
-    private function noteBranches(string $dir): void
+    private function noteBranches(string $dir, string $remote, string $file): void
     {
-        $p = $this->process(['git', 'ls-remote', '--heads', 'origin'], $dir, 120);
+        $p = $this->process(['git', 'ls-remote', '--heads', $remote], $dir, 120);
         $p->run();
         if (!$p->isSuccessful()) {
             return;
@@ -337,7 +508,19 @@ class CodeMirror
                 $names[] = $m[1];
             }
         }
-        file_put_contents($dir.'/'.self::BRANCHES, implode("\n", $names)."\n");
+        file_put_contents($file, implode("\n", $names)."\n");
+    }
+
+    private function date(string $dir, string $ref): ?\DateTimeImmutable
+    {
+        $date = trim($this->git(['git', 'log', '-1', '--format=%cI', $ref], $dir));
+
+        return '' !== $date ? new \DateTimeImmutable($date) : null;
+    }
+
+    private function hasForks(string $dir): bool
+    {
+        return '' !== trim($this->git(['git', 'for-each-ref', '--count=1', '--format=%(refname)', 'refs/forks/'], $dir));
     }
 
     private function shallow(string $dir): bool
@@ -355,14 +538,15 @@ class CodeMirror
         return $bytes;
     }
 
-    private function existing(string $url): string
+    /** @return array{dir: string, ref: string, remote: ?string} */
+    private function existing(string $url): array
     {
-        $dir = $this->dir($url);
-        if (null === $dir || !is_dir($dir.'/objects')) {
+        $loc = $this->loc($url);
+        if (null === $loc || !$this->has($url)) {
             throw new \RuntimeException('Code non récupéré pour ce dépôt.');
         }
 
-        return $dir;
+        return $loc;
     }
 
     private function git(array $args, ?string $cwd, int $timeout = 120): string

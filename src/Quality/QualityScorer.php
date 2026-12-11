@@ -382,15 +382,15 @@ class QualityScorer
      */
     private function practices(Module $module): array
     {
-        // the audit of its whole code (RM4123): security counts double
+        // the audit of its whole code (RM4123, RM4135): security counts double, package and upkeep half
         $audit = null !== $module->getId() ? ($this->audits()[$module->getId()] ?? null) : null;
         if (null !== $audit) {
-            [$sec, $rob] = [$audit['sécurité'] ?? null, $audit['robustesse'] ?? null];
-            $parts = array_filter([[$sec, 2], [$rob, 1]], static fn ($p) => null !== $p[0]);
+            $weights = ['sécurité' => 2, 'robustesse' => 1, 'compatibilité PHP' => 1, 'paquet' => 0.5, 'entretien' => 0.5];
+            $parts = array_filter(array_map(static fn ($f, $w) => [$audit[$f] ?? null, $w, $f], array_keys($weights), $weights), static fn ($p) => null !== $p[0]);
             if ([] !== $parts) {
                 $score = array_sum(array_map(static fn ($p) => $p[0] * $p[1], $parts)) / array_sum(array_column($parts, 1));
 
-                return $this->item('pratiques', $score / 10, sprintf('audit du code : sécurité %s, robustesse %s', null !== $sec ? $sec.'/100' : '—', null !== $rob ? $rob.'/100' : '—'));
+                return $this->item('pratiques', $score / 10, 'audit du code : '.implode(', ', array_map(static fn ($p) => $p[2].' '.$p[0].'/100', $parts)));
             }
         }
         $score = $module->getCodeAnalysis()['score'] ?? null;

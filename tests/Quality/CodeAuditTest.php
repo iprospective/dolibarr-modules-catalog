@@ -79,4 +79,25 @@ $action = GETPOST("action", "aZ09");
         self::assertSame(['ok' => 0, 'ko' => 1], $a->checks['langs']);
         self::assertSame(0, $a->scores()['robustesse']);
     }
+
+    public function testWhatPhpRemovedOrDeprecated(): void
+    {
+        $a = $this->audit(['lib/old.lib.php' => '<?php
+while (list($k, $v) = each($arr)) {}
+$f = create_function("$a", "return $a;");
+$s = utf8_encode($x);
+$t = (integer) $y;
+$d = (real) $z;
+function f(array $a = null, $b = 1, $c) {}
+function g(?array $a = null): void {}
+$ok = filter_var($x, FILTER_SANITIZE_STRING);
+']);
+        self::assertSame('8.0', $a->php['below']);
+        self::assertSame(['each()' => '8.0', 'create_function()' => '8.0', 'cast (real)' => '8.0'], $a->php['removed']);
+        $deprecated = array_keys($a->php['deprecated']);
+        sort($deprecated);
+        self::assertSame(['FILTER_SANITIZE_STRING', 'cast (integer)', 'paramètre implicitement nullable ($a)', 'paramètre optionnel avant un paramètre requis', 'utf8_encode()'], $deprecated);
+        self::assertSame(['ok' => 0, 'ko' => 1], $a->checks['php_removed']);
+        self::assertSame(0, $a->scores()['compatibilité PHP']);
+    }
 }

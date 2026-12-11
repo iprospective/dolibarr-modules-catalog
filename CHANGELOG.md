@@ -5,6 +5,11 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Audit du code, suite : compatibilité PHP (ce que PHP a retiré ou rendu obsolète de la 7 à la 8.5, et la première version de PHP où le module ne fonctionne plus) ; paquet (langues, textes sans traduction, tables sans préfixe llx_) ; librairies embarquées confrontées à la base de vulnérabilités OSV ; fichiers du cœur copiés tels quels ; tests, intégration continue et activité lue dans l'historique. La note des bonnes pratiques en tient compte.
+
+## 2026-12-11 — version 718dd641dbd8 (compatibilité calculée, audit du code, forks par famille, contexte en liste)
+
+### Ajouté
 - Compatibilité Dolibarr calculée depuis le code : l'interface du cœur est indexée version par version (fonctions, classes, traits, méthodes, fichiers) ; ce que chaque module en utilise donne la plage de versions où il peut tourner, ce qui la borne (« apparaît en 20 », « retiré du cœur en 23 ») et ce qu'il utilise d'introuvable. Les méthodes redéclarées avec une signature que PHP 8 refuse sont signalées à part. La note s'en sert : elle remplace les présomptions et abaisse une déclaration que le code dément.
 - Audit du code des modules par un analyseur PHP : les règles Dolibarr sur tout le code (et non plus par motifs sur 200 fichiers), et le suivi des valeurs de la requête jusqu'aux requêtes SQL, à l'affichage, aux inclusions et à unserialize() ; pages publiques repérées. Notes de sécurité et de robustesse ; le détail des points relevés, avec lien vers la ligne dans le code, est réservé aux membres connectés.
 

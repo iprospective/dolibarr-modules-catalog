@@ -37,7 +37,16 @@ final class CodeAudit
         'triggers_return' => ['Triggers qui renvoient un entier', 'robustesse', 'important', 2],
         'debug' => ['Pas de code de mise au point', 'robustesse', 'mineur', 1],
         'langs' => ['Traductions chargées', 'robustesse', 'mineur', 1],
+        'vulnerable_libs' => ['Librairies embarquées sans vulnérabilité connue', 'sécurité', 'critique', 4],
+        'sql_prefix' => ['Tables créées avec le préfixe llx_', 'paquet', 'important', 2],
+        'translations' => ['Textes traduits présents dans les fichiers de langue', 'paquet', 'mineur', 1],
+        'core_copies' => ['Pas de fichier du cœur copié tel quel', 'entretien', 'mineur', 1],
+        'php_removed' => ['Rien de ce que PHP a retiré', 'compatibilité PHP', 'critique', 4],
+        'php_deprecated' => ['Rien de ce que PHP rend obsolète', 'compatibilité PHP', 'mineur', 1],
     ];
+
+    /** rules counted by the share of places that respect them, not all or nothing */
+    private const RATIO = ['translations'];
 
     /** GETPOST filters that leave nothing dangerous for SQL (no quote) */
     private const SQL_SAFE_FILTERS = ['int', 'intcomma', 'az09', 'aZ', 'aZ09', 'aZ09arobase', 'aZ09comma'];
@@ -55,6 +64,10 @@ final class CodeAudit
     public array $publicPages = [];
     public int $files = 0;
     public int $errors = 0;
+    /** @var array<string, array{file: string, line: int}> the keys it translates ($langs->trans('Key')) => first place (RM4135) */
+    public array $transKeys = [];
+    /** @var array{below: ?string, removed: array<string, string>, deprecated: array<string, string>} what of PHP it needs gone (RM4135) */
+    public array $php = ['below' => null, 'removed' => [], 'deprecated' => []];
 
     private bool $translates = false;
     private bool $loadsLangs = false;
@@ -146,6 +159,20 @@ final class CodeAudit
         };
         (new NodeTraverser($taint))->traverse($ast);
 
+        // what PHP removed or deprecated (RM4135)
+        $php = PhpVersionCheck::check($ast);
+        foreach (['removed' => 'php_removed', 'deprecated' => 'php_deprecated'] as $kind => $rule) {
+            $these = array_values(array_filter($php, static fn ($p) => $kind === $p['kind']));
+            $this->checks[$rule] ??= ['ok' => 0, 'ko' => 0];
+            ++$this->checks[$rule][[] === $these ? 'ok' : 'ko'];
+            foreach ($these as $p) {
+                $this->php[$kind][$p['what']] = $p['version'];
+                if (\count($this->findings) < 300) {
+                    $this->findings[] = ['rule' => $rule, 'file' => $rel, 'line' => $p['line'], 'message' => sprintf('%s : %s en PHP %s%s', $p['what'], 'removed' === $kind ? 'retiré' : 'obsolète', $p['version'], '' !== $p['instead'] ? ' — '.$p['instead'] : '')];
+                }
+            }
+        }
+
         // the request read directly
         $super = $finder->find($ast, static fn (Node $n) => $n instanceof Node\Expr\ArrayDimFetch && $n->var instanceof Node\Expr\Variable && \in_array($n->var->name, ['_GET', '_POST', '_REQUEST'], true));
         $this->check('superglobals', $rel, $super[0] ?? null, [] === $super, 'paramètre lu dans $_GET/$_POST/$_REQUEST au lieu de GETPOST()');
@@ -199,6 +226,9 @@ final class CodeAudit
         // translations used, files of translation loaded
         foreach ($finder->find($ast, static fn (Node $n) => $n instanceof Node\Expr\MethodCall && $n->var instanceof Node\Expr\Variable && 'langs' === $n->var->name && $n->name instanceof Node\Identifier) as $call) {
             $name = strtolower($call->name->toString());
+            if (\in_array($name, ['trans', 'transnoentities', 'transnoentitiesnoconv'], true) && isset($call->args[0]) && $call->args[0] instanceof Node\Arg && $call->args[0]->value instanceof Node\Scalar\String_) {
+                $this->transKeys[$call->args[0]->value->value] ??= ['file' => $rel, 'line' => $call->getStartLine()];
+            }
             if ('trans' === $name && !$this->translates) {
                 $this->translates = true;
                 $this->firstTrans = ['file' => $rel, 'line' => $call->getStartLine()];
@@ -210,6 +240,8 @@ final class CodeAudit
     /** What is left once all the files are read. */
     public function finish(): void
     {
+        // the first version of PHP it cannot run on: the earliest that removed something it uses
+        $this->php['below'] = [] !== $this->php['removed'] ? array_reduce(array_values($this->php['removed']), static fn ($m, $v) => null === $m || version_compare($v, $m, '<') ? $v : $m) : null;
         if ($this->translates) {
             $this->checks['langs'] = $this->loadsLangs ? ['ok' => 1, 'ko' => 0] : ['ok' => 0, 'ko' => 1];
             if (!$this->loadsLangs && null !== $this->firstTrans) {
@@ -232,7 +264,8 @@ final class CodeAudit
                 continue;
             }
             $total[$family] = ($total[$family] ?? 0) + $weight;
-            $met[$family] = ($met[$family] ?? 0) + (0 === $this->checks[$rule]['ko'] ? $weight : 0);
+            $c = $this->checks[$rule];
+            $met[$family] = ($met[$family] ?? 0) + (\in_array($rule, self::RATIO, true) ? $weight * $c['ok'] / ($c['ok'] + $c['ko']) : (0 === $c['ko'] ? $weight : 0));
         }
         $out = [];
         foreach (array_unique(array_column(self::RULES, 1)) as $family) {
@@ -300,6 +333,15 @@ final class CodeAudit
                 return $none;
             default:
                 return $none;
+        }
+    }
+
+    /** A result found outside the PHP files (the package, the history: RM4135). */
+    public function external(string $rule, bool $ok, string $file = '', int $line = 1, string $message = ''): void
+    {
+        $this->check($rule, $file, null, $ok, $message);
+        if (!$ok && '' !== $file && $line > 1) {
+            $this->findings[\count($this->findings) - 1]['line'] = $line;
         }
     }
 

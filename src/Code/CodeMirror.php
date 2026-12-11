@@ -213,6 +213,29 @@ class CodeMirror
         return $this->existing($url)['dir'];
     }
 
+    /**
+     * The commits that touched a directory (all of it: ''), the most recent first, read in the mirror
+     * (RM4135): date and subject. Without history (a mirror kept at its last commit): that one only.
+     *
+     * @return list<array{0: int, 1: string}>
+     */
+    public function log(string $url, string $path, int $max = 3000): array
+    {
+        $loc = $this->existing($url);
+        $args = ['git', 'log', '-n', (string) $max, '--no-merges', '--format=%ct%x09%s', $loc['ref']];
+        if ('' !== $path) {
+            array_push($args, '--', $path.'/');
+        }
+        $out = [];
+        foreach (explode("\n", trim($this->git($args, $loc['dir'], 300))) as $line) {
+            if (preg_match('/^(\d+)\t(.*)$/', $line, $m)) {
+                $out[] = [(int) $m[1], $m[2]];
+            }
+        }
+
+        return $out;
+    }
+
     /** @return list<string> every file path of the repository at its last commit (trees are local) */
     public function paths(string $url): array
     {

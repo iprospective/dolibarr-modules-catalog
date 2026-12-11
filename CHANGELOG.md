@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Audit du code, suite : compatibilité PHP (ce que PHP a retiré ou rendu obsolète de la 7 à la 8.5, et la première version de PHP où le module ne fonctionne plus) ; paquet (langues, textes sans traduction, tables sans préfixe llx_) ; librairies embarquées confrontées à la base de vulnérabilités OSV ; fichiers du cœur copiés tels quels ; tests, intégration continue et activité lue dans l'historique. La note des bonnes pratiques en tient compte.
+
 ## 2026-12-11 — version 718dd641dbd8 (compatibilité calculée, audit du code, forks par famille, contexte en liste)
 
 ### Ajouté

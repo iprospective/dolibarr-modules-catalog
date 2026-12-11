@@ -29,3 +29,7 @@ services:
     App\Code\CodeMirror:
         arguments:
             $codeDir: '%env(default:app.code_dir:CODE_DIR)%'
+
+    App\Quality\Audit\OsvClient:
+        arguments:
+            $cacheFile: '%kernel.project_dir%/var/osv-cache.json'

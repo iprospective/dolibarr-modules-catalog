@@ -38,6 +38,13 @@ class SourceCode
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $error = null;
 
+    /** A fork (RM4121): its commits the repository it comes from has not, and those it lacks (null: not a fork) */
+    #[ORM\Column(nullable: true)]
+    private ?int $ahead = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $behind = null;
+
     public function __construct(
         #[ORM\OneToOne(targetEntity: ModuleSource::class)]
         #[ORM\JoinColumn(name: 'source_id', nullable: false, onDelete: 'CASCADE')]
@@ -57,6 +64,14 @@ class SourceCode
         $this->syncedAt = new \DateTimeImmutable();
     }
 
+    /** @param array{ahead: int, behind: int}|null $divergence */
+    public function setDivergence(?array $divergence): void
+    {
+        [$this->ahead, $this->behind] = [$divergence['ahead'] ?? null, $divergence['behind'] ?? null];
+    }
+
+    public function getAhead(): ?int { return $this->ahead; }
+    public function getBehind(): ?int { return $this->behind; }
     public function getId(): ?int { return $this->id; }
     public function getSource(): ModuleSource { return $this->source; }
     public function getRepository(): string { return $this->repository; }

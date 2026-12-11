@@ -6,3 +6,4 @@
 {% block c_activity %}{% set d = source_updated(item.payload) %}{{ d ? d|date('Y-m-d') : '—' }}{% endblock %}
 {% block c_link %}{% if item.publicUrl %}<a href="{{ item.publicUrl }}" rel="noopener nofollow">{{ item.publicUrl|replace({'https://': ''})|u.truncate(60, '…') }}</a>{% elseif is_granted('ROLE_ADMIN') %}<span class="muted">{{ item.reference }}</span>{% else %}—{% endif %}{% endblock %}
 {% block c_fetched %}{{ item.fetchedAt|date('Y-m-d') }}{% endblock %}
+{% block c_divergence %}{% set d = divergence[item.id] ?? null %}{% if d %}<span title="commits du fork absents du dépôt d'origine / commits du dépôt d'origine absents du fork">+{{ d.ahead }} / −{{ d.behind }}</span>{% if d.ahead == 0 and d.behind == 0 %} <span class="muted">identique</span>{% elseif d.ahead == 0 %} <span class="muted">en retard</span>{% elseif d.behind == 0 %} <span class="tag">en avance</span>{% else %} <span class="muted">divergé</span>{% endif %}{% else %}—{% endif %}{% endblock %}

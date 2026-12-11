@@ -39,3 +39,6 @@ details.doc .doc-body table { width:auto; }
 .code-view { background:#f4f6f9; padding:.6rem .8rem; border-radius:4px; overflow:auto; font-size:.82em; line-height:1.4; max-height:80vh; tab-size:4; }
 table.code-files td:first-child { font-family:monospace; word-break:break-all; }
 tr.current td { font-weight:600; }
+.code-view .ln { display:inline-block; min-width:3.2em; padding-right:.8em; color:#8a94a6; text-align:right; user-select:none; }
+.code-view .ln:target { background:#ffe58a; color:#000; }
+table.code-findings td:nth-child(3) { word-break:break-all; }

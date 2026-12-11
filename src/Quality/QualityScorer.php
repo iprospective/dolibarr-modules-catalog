@@ -18,6 +18,11 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class QualityScorer
 {
+    /** @var array<int, int>|null */
+    private ?array $codeCompat = null;
+    /** @var array<int, array<string, ?int>>|null */
+    private ?array $audits = null;
+
     public const CRITERIA = [
         'entretien' => ['Entretien', 25],
         'compatibilite' => ['Compatibilité Dolibarr', 20],
@@ -255,8 +260,32 @@ class QualityScorer
         if ($weak && null !== $last && Activity::months($last, new \DateTimeImmutable()) < 12 && (null === $best || $best['major'] < $current - 2)) {
             $best = ['major' => $current - 2, 'source' => sprintf('présumé : activité récente (%s)', $last->format('m/Y'))];
         }
+        // what its code shows (RM4122): it replaces a presumption, and lowers a declaration it proves wrong
+        // (something the module uses is gone from the core); it never raises what the author declared
+        $code = null !== $module->getId() ? ($this->codeCompat()[$module->getId()] ?? null) : null;
+        if (null !== $code) {
+            $codeMax = min($current, $code);
+            $presumed = null === $best || str_starts_with($best['source'], 'présumé') || str_starts_with($best['source'], 'minimum déclaré');
+            if ($presumed) {
+                $best = ['major' => $codeMax, 'source' => 'calculé depuis son code'];
+            } elseif (null !== $best && $codeMax < $best['major']) {
+                $best = ['major' => $codeMax, 'source' => sprintf('calculé depuis son code (déclaré %d, mais ce qu\'il utilise a quitté le cœur)', $best['major'])];
+            }
+        }
 
         return $best;
+    }
+
+    /** @return array<int, array<string, ?int>> module id => scores of the audit of its code by family (RM4123) */
+    private function audits(): array
+    {
+        return $this->audits ??= array_map(static fn ($j) => json_decode((string) $j, true) ?: [], $this->db->fetchAllKeyValue('SELECT module_id, scores FROM module_code_audit'));
+    }
+
+    /** @return array<int, int> module id => the last major version its code can run on (RM4122) */
+    private function codeCompat(): array
+    {
+        return $this->codeCompat ??= array_map('intval', $this->db->fetchAllKeyValue('SELECT module_id, max_major FROM module_core_compat WHERE max_major IS NOT NULL'));
     }
 
     /**
@@ -353,6 +382,17 @@ class QualityScorer
      */
     private function practices(Module $module): array
     {
+        // the audit of its whole code (RM4123): security counts double
+        $audit = null !== $module->getId() ? ($this->audits()[$module->getId()] ?? null) : null;
+        if (null !== $audit) {
+            [$sec, $rob] = [$audit['sécurité'] ?? null, $audit['robustesse'] ?? null];
+            $parts = array_filter([[$sec, 2], [$rob, 1]], static fn ($p) => null !== $p[0]);
+            if ([] !== $parts) {
+                $score = array_sum(array_map(static fn ($p) => $p[0] * $p[1], $parts)) / array_sum(array_column($parts, 1));
+
+                return $this->item('pratiques', $score / 10, sprintf('audit du code : sécurité %s, robustesse %s', null !== $sec ? $sec.'/100' : '—', null !== $rob ? $rob.'/100' : '—'));
+            }
+        }
         $score = $module->getCodeAnalysis()['score'] ?? null;
         if (null === $score) {
             return $this->item('pratiques', 5, 'code non analysé (pas de dépôt public lu)', false);

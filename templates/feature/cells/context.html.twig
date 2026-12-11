@@ -1,0 +1,4 @@
+{% block c_relation %}<span class="tag">{{ {part_of: 'fait partie de', includes: 'inclut', depends_on: 'dépend de', needed_by: 'nécessaire à', alternative: 'alternative', overlaps: 'recoupe'}[item.rel] }}</span>{% endblock %}
+{% block c_label %}<a href="{{ path('feature_show', {ref: item.feature.ref}) }}">{{ item.feature.labelFr }}</a>{% endblock %}
+{% block c_modules %}{{ item.modules }}{% endblock %}
+{% block c_domain %}{{ item.feature.domain ? domain_label(item.feature.domain, false) : '—' }}{% endblock %}

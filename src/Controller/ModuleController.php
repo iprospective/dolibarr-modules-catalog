@@ -122,6 +122,11 @@ final class ModuleController extends AbstractController
         $sources = array_values(array_filter($module->getSources()->toArray(), fn ($s) => 'local' !== $s->getType()->value || $this->isGranted('ROLE_ADMIN')));
         $lifecycles = array_map(static fn ($d) => $d[0], \App\Quality\Activity::MODULE);
 
+        // forks (RM4121): how far each one is ahead of or behind the repository it comes from
+        $divergence = [];
+        foreach ($this->db->fetchAllAssociative('SELECT c.source_id, c.ahead, c.behind FROM source_code c JOIN module_source s ON s.id = c.source_id WHERE s.module_id = ? AND c.ahead IS NOT NULL', [$module->getId()]) as $r) {
+            $divergence[(int) $r['source_id']] = ['ahead' => (int) $r['ahead'], 'behind' => (int) $r['behind']];
+        }
         $lists = [
             'versions' => ArrayList::build($request, 'versions', $module->getReleases()->toArray(), [
                 'version' => static fn ($r) => $r->getVersion(),
@@ -193,6 +198,7 @@ final class ModuleController extends AbstractController
                 'activity' => static fn ($s) => \App\Quality\Compatibility::sourceUpdatedAt($s->getPayload())?->format('Y-m-d'),
                 'fetched' => static fn ($s) => $s->getFetchedAt()->format('Y-m-d'),
                 'fork' => static fn ($s) => [$s->isFork() ? 'yes' : 'no'],
+                'divergence' => static fn ($s) => $divergence[$s->getId()]['ahead'] ?? null,
             ], 'source') + ['columns' => [
                 new Column('source', 'Source', true, Column::select('type', ['dolistore' => 'Dolistore', 'github' => 'GitHub', 'forge' => 'Autres forges', 'marketplace' => 'Autres places', 'local' => 'Dépôts locaux'])),
                 new Column('version', 'Version', true, Column::text('version', 'version…')),
@@ -200,6 +206,7 @@ final class ModuleController extends AbstractController
                 new Column('editor', 'Éditeur déclaré', true, Column::text('editor', 'éditeur…')),
                 new Column('stars', '★', true, null, 'num'),
                 new Column('activity', 'Dernière mise à jour', true, Column::select('fork', ['no' => 'dépôts propres', 'yes' => 'forks']), 'nowrap'),
+                new Column('divergence', 'Fork : avance / retard', true, null, 'nowrap'),
                 new Column('link', 'Lien'),
                 new Column('fetched', 'Collecté le', true, null, 'nowrap'),
             ]],
@@ -217,6 +224,12 @@ final class ModuleController extends AbstractController
             'impact' => $impacts->of($module, $hooks, $triggers),
             'impact_kinds' => \App\Entity\ModuleImpact::KINDS,
             'code_rules' => \App\Analysis\CodeRules::RULES,
+            'divergence' => $divergence,
+            'core_compat' => $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCoreCompat::class)->findOneBy(['module' => $module]),
+            'code_audit' => $audit = $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCodeAudit::class)->findOneBy(['module' => $module]),
+            'audit_rules' => \App\Quality\Audit\CodeAudit::RULES,
+            // the code read, for links to its lines (RM4123)
+            'audit_code_id' => null === $audit ? null : ($this->db->fetchOne('SELECT c.id FROM source_code c JOIN module_source s ON s.id = c.source_id WHERE s.module_id = ? AND c.repository = ? AND c.path = ? LIMIT 1', [$module->getId(), $audit->getSource(), $audit->getPath()]) ?: null),
             'lists' => $lists,
             'quality' => $this->scorer->score($module),
             'numbering' => $numbering->describe($module),

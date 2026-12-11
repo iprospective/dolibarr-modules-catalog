@@ -8,7 +8,8 @@
 <p class="muted">{% include 'module/_code_size.html.twig' with {bytes: file.size} only %} — commit <code>{{ current.commit|slice(0, 8) }}</code> de {{ current.repository|replace({'https://github.com/': ''}) }}.
 <a href="{{ path('module_code_file', {key: module.moduleKey, id: current.id, f: file.name, brut: 1}) }}">Télécharger</a></p>
 {% if text is not null %}
-<pre class="code-view"><code>{{ text }}</code></pre>
+<pre class="code-view"><code>{% for line in text|split("\n") %}<span class="ln" id="L{{ loop.index }}">{{ loop.index }}</span>{{ line }}
+{% endfor %}</code></pre>
 {% else %}
 <p>Pas d'affichage : {{ why }}. Utilisez le téléchargement.</p>
 {% endif %}

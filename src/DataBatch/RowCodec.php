@@ -47,6 +47,9 @@ final class RowCodec
         'devcamp_person' => ['devcamp_id', 'person_id'],
         'partner' => ['name'],
         'module_id_range' => ['start_id', 'end_id'],
+        // computed in dev from the code and the core (RM4122, RM4123): sent as they are
+        'module_core_compat' => ['module_id'],
+        'module_code_audit' => ['module_id'],
     ];
 
     /**

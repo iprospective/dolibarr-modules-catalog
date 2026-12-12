@@ -24,11 +24,15 @@ class EditorMember
     public const NAME = 'name';
     /** signs commits with an address of the editor's domain (RM4009) */
     public const EMAIL = 'email';
+    /** an account written « editor-person », found by app:people:company-accounts (RM4152) — kept apart from
+     * the links « name » that app:editors:commits rebuilds by GitHub login */
+    public const ACCOUNT = 'account';
     public const LABELS = [
         self::PUBLISHES => 'publie ses modules sous son compte',
         self::ORGANISATION => 'membre public de son organisation GitHub',
         self::NAME => 'son compte porte le nom de l\'éditeur',
         self::EMAIL => 'signe des commits avec une adresse de l\'éditeur',
+        self::ACCOUNT => 'un de ses comptes porte le nom de l\'éditeur',
     ];
 
     /** the period it was a member, as its commits show it (RM4009): null, open */

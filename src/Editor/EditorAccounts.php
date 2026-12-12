@@ -20,7 +20,8 @@ final class EditorAccounts
         'module', 'dolibarr', 'doli', 'extended', 'model', 'models', 'mail', 'templates', 'template', 'by', 'de', 'du', 'la', 'le', 'les', 'and', 'for', 'open', 'opensource',
         'erp', 'crm', 'pro', 'plus', 'app', 'apps', 'studio', 'lab', 'labs', 'cloud', 'services', 'service', 'agency', 'agence', 'creation', 'creations', 'networks',
         'network', 'business', 'management', 'gestion', 'innovation', 'partner', 'partners', 'team', 'com', 'www', 'my', 'easy', 'smart', 'global', 'international', 'sas',
-        'sarl', 'ltd', 'inc', 'gmbh', 'srl', 'sl', 'spa', 'bv', 'company', 'societe', 'office', 'store', 'shop', 'compta', 'expert', 'experts'];
+        'sarl', 'ltd', 'inc', 'gmbh', 'srl', 'sl', 'spa', 'bv', 'company', 'societe', 'office', 'store', 'shop', 'compta', 'expert', 'experts',
+        'soluciones', 'solucion', 'soluzioni', 'loesungen', 'losungen', 'computacionales', 'informatica', 'informatik', 'sistemas', 'sistemi', 'servicios', 'servizi'];
 
     /** what may follow the editor's name in one of its own accounts */
     private const ORG_SUFFIXES = ['archives', 'archive', 'dev', 'devs', 'modules', 'module', 'dolibarr', 'team', 'lab', 'labs', 'git', 'github', 'gitlab', 'official', 'org',
@@ -90,17 +91,34 @@ final class EditorAccounts
      */
     public function account(string $login): ?array
     {
-        $tokens = preg_split('/[^a-z0-9]+/', strtolower($login), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $split = $this->split($login);
+
+        return null === $split ? null : [$split['editor'], [] === $split['rest'] ? 'owner' : 'member'];
+    }
+
+    /**
+     * An account or a name that carries the name of an editor (RM4152): the editor, and what is left once
+     * its name and the words of an organisation are taken out — the person, when there is one
+     * (« pscoffoni-opendsi » → Opendsi, [pscoffoni] ; « John BOTELLA (ATM) » → ATM, [john, botella]).
+     *
+     * @return array{editor: int, rest: list<string>, word: string}|null
+     */
+    public function split(string $text): ?array
+    {
+        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', strtolower($text));
+        $tokens = preg_split('/[^a-z0-9]+/', false !== $ascii ? $ascii : strtolower($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $editor = null;
         $rest = [];
         foreach ($tokens as $i => $t) {
             if (null === $editor && isset($this->words[$t])) {
                 $editor = $this->words[$t];
+                $word = $t;
                 continue;
             }
             // two tokens that make the editor's name (« atm-consulting »)
             if (null === $editor && isset($tokens[$i + 1], $this->words[$t.$tokens[$i + 1]])) {
                 $editor = $this->words[$t.$tokens[$i + 1]];
+                $word = $t.$tokens[$i + 1];
                 $skip = $i + 1;
                 continue;
             }
@@ -112,9 +130,9 @@ final class EditorAccounts
         if (null === $editor) {
             return null;
         }
-        $rest = array_filter($rest, static fn ($t) => !\in_array($t, self::ORG_SUFFIXES, true) && !\in_array($t, self::COMMON, true));
+        $rest = array_values(array_filter($rest, static fn ($t) => !\in_array($t, self::ORG_SUFFIXES, true) && !\in_array($t, self::COMMON, true)));
 
-        return [$editor, [] === $rest ? 'owner' : 'member'];
+        return ['editor' => $editor, 'rest' => $rest, 'word' => $word ?? ''];
     }
 
     /** The editor whose domain signs an address, null: none (a public mailbox, an unknown domain). */

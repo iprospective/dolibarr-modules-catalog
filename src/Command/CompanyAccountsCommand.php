@@ -17,13 +17,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The accounts that carry the name of an editor (RM4152) — « pscoffoni-opendsi », « ATM john »,
- * « John BOTELLA (ATM) », « Pichinov-Jose » — in their login or their name. For each:
+ * The accounts that carry the name of an editor (RM4152) — « jdupont-acme », « ACME jean »,
+ * « Jean DUPONT (ACME) », « Acme-Marie » — in their login or their name. For each:
  *  - the editor: a member link to suggest when its person is not one yet (an administrator's refusal
  *    stands);
  *  - the person behind, by what is left once the name of the editor is taken out: another account of the
- *    same login (« pscoffoni »), a person whose name it is (initial and last name, or the whole name:
- *    « Philippe Scoffoni »), or — a first name alone — the only member of that editor with that first name.
+ *    same login (« jdupont »), a person whose name it is (initial and last name, or the whole name:
+ *    « Jean Dupont »), or — a first name alone — the only member of that editor with that first name.
  * Suggests by default; --apply writes the member links of the logins written « editor-person » or
  * « person-editor » (origin « account » ; a name shown stays a suggestion), --apply-links ties the people
  * found for sure (as an administrator's decision, noted). Run again after each collection: what is already
@@ -74,8 +74,8 @@ final class CompanyAccountsCommand extends Command
                 foreach ([implode('', $words), $first[0].$last, $last.$first, $first.$last, $first.'.'.$last] as $k) {
                     $byName[$k][$owner] = true;
                 }
-                // a first name as it is written in a real name (« Cedric GROSS »): not an acronym (« ATM john »),
-                // nor a login copied as a name (« atm-greg »)
+                // a first name as it is written in a real name (« Pierre MARTIN »): not an acronym (« ACME jean »),
+                // nor a login copied as a name (« acme-jean »)
                 $written = (string) strtok(trim(preg_replace('/\(.*?\)/', '', (string) $p['name']) ?? ''), " \t-_.");
                 if (preg_match('/\pL\s+\pL/u', (string) $p['name']) && !(ctype_upper($written) && \strlen($written) <= 5)) {
                     $firstNames[$first][$owner] = true;
@@ -96,11 +96,11 @@ final class CompanyAccountsCommand extends Command
                 $editor = $editors[$split['editor']];
                 // the editor's own account (nothing left once its name is out): no member to add — its
                 // accounts are known otherwise (GitHub owners); an editor named like a first name several
-                // people bear (« Cedric »): « Cedric GROSS » is not one of its members
-                // an account of a service (« Serveur ATM », « atm-server », « Support Open-DSI »): no person
+                // people bear (« Pierre »): « Pierre MARTIN » is not one of its members
+                // an account of a service (« Serveur ACME », « acme-server », « Support Acme »): no person
                 $service = static fn ($t) => (bool) preg_match('/^(serveur|server|srv\d*|support|bot|admin|ci|test|tests|deploy|build|noreply|contact|info|demo)$/', $t);
                 if ([] === $split['rest'] || [] === array_filter($split['rest'], static fn ($t) => !$service($t))
-                    // a first name several people bear (« Cedric »): not the name of an editor in theirs
+                    // a first name several people bear (« Pierre »): not the name of an editor in theirs
                     || \count($firstNames[$split['word']] ?? []) >= 2) {
                     continue;
                 }

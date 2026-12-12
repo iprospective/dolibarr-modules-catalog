@@ -122,7 +122,7 @@ final class CollectDevcampsCommand extends Command
                 if (null !== $editor = $this->editor($company, $editors)) {
                     $e[$editor] = true;
                 } elseif (null !== $person = $people[DevcampParser::nameKey($company)] ?? null) {
-                    $p[$person] = true; // an attendee on their own: « Company: Charlene BENKE »
+                    $p[$person] = true; // an attendee on their own: « Company: Jeanne MARTIN »
                     foreach ($members[$person] ?? [] as $editor) {
                         $e[$editor] = true;
                     }
@@ -161,7 +161,7 @@ final class CollectDevcampsCommand extends Command
     private function indexes(): array
     {
         $people = $seen = [];
-        // every account (its name may be on an account tied to a person: « Laurent Destailleur » → eldy)
+        // every account (its name may be on an account tied to a person: « Jean Dupont » → jdupont)
         foreach ($this->db->fetchAllAssociative('SELECT COALESCE(owner_id, id) AS id, name FROM person') as $r) {
             $k = DevcampParser::nameKey(preg_replace('/\(.*?\)/', '', (string) $r['name']));
             if (substr_count($k, ' ') < 1) {

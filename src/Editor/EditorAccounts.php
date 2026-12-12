@@ -5,7 +5,7 @@ namespace App\Editor;
 /**
  * Which editor an account or an address belongs to (RM4009), by its name only:
  *  - an account named after the editor (« ATM-Consulting », « atm-consulting-archives ») is the editor's
- *    own account; named after the editor and a person (« atm-greg », « nicolas-eoxia », « evarisk-theo »)
+ *    own account; named after the editor and a person (« acme-jean », « jean-acme », « acme-marie »)
  *    it is the account of one of its members;
  *  - an address of the domain of the editor's website signs commits made for the editor; the domains of
  *    public mailboxes say nothing.
@@ -53,14 +53,14 @@ final class EditorAccounts
             foreach ([$e['name'], ...$e['aliases'], ...(null !== $domain ? [(string) strtok($domain, '.')] : [])] as $name) {
                 $ws = self::words($name);
                 $distinct = array_values(array_filter($ws, static fn ($w) => \strlen($w) >= 3 && !\in_array($w, self::COMMON, true)));
-                // its one distinctive word (« ATM » of « ATM Consulting »), not the first name of « Kevin Seebach »
+                // its one distinctive word (« ATM » of « ATM Consulting »), not the first name of « Jean Dupont »
                 if (1 === \count($distinct)) {
                     $w = $distinct[0];
                     if (\strlen($w) >= 5 || [] !== array_filter($confirm, static fn ($c) => 1 === preg_match('/^'.preg_quote($w, '/').'([^a-z0-9]|$)/', $c))) {
                         $words[$w] = true;
                     }
                 }
-                // the whole name in one word (« kevinseebach »)
+                // the whole name in one word (« jeandupont »)
                 \strlen($compact = implode('', $ws)) >= 6 && \count($ws) > 1 && $words[$compact] = true;
             }
             null !== $domain && $byDomain[$domain][$e['id']] = true;
@@ -99,7 +99,7 @@ final class EditorAccounts
     /**
      * An account or a name that carries the name of an editor (RM4152): the editor, and what is left once
      * its name and the words of an organisation are taken out — the person, when there is one
-     * (« pscoffoni-opendsi » → Opendsi, [pscoffoni] ; « John BOTELLA (ATM) » → ATM, [john, botella]).
+     * (« jdupont-acme » → Acme, [jdupont] ; « Jean DUPONT (ACME) » → ACME, [jean, dupont]).
      *
      * @return array{editor: int, rest: list<string>, word: string}|null
      */

@@ -5,7 +5,7 @@
 {% block body %}
 <article class="info-page">
 <h1>Confidentialité et données personnelles</h1>
-<p class="lead">Le responsable du traitement est Mathieu Moulin (iProspective), éditeur du site (voir les <a href="{{ path('info_legal') }}">mentions légales</a>). Les données sont hébergées sur un serveur dédié loué chez OVH et administré par iProspective ; elles ne sont ni vendues ni cédées.</p>
+<p class="lead">Le responsable du traitement est {{ legal.publisher ?: 'iProspective' }}, éditeur du site (voir les <a href="{{ path('info_legal') }}">mentions légales</a>). Les données sont hébergées sur un serveur dédié loué chez OVH et administré par iProspective ; elles ne sont ni vendues ni cédées.</p>
 
 <h2>Ce que le site garde, et pourquoi</h2>
 <table>

@@ -20,7 +20,7 @@ class EditorMember
     public const PUBLISHES = 'publishes';
     /** public member of a GitHub organisation of the editor (app:editors:github-members) */
     public const ORGANISATION = 'organisation';
-    /** an account named after the editor and a person: « atm-greg », « nicolas-eoxia » (RM4009) */
+    /** an account named after the editor and a person: « acme-jean », « jean-acme » (RM4009) */
     public const NAME = 'name';
     /** signs commits with an address of the editor's domain (RM4009) */
     public const EMAIL = 'email';

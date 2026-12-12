@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * The commits made for each editor (RM4009), on its modules, on the modules of the others and on the
  * core of Dolibarr — each commit given to the editor it was made for, month by month:
  *  1. the address that signs it is of the editor's domain, or its account is named after the editor
- *     (« atm-greg »): the editor — whoever the person;
+ *     (« acme-jean »): the editor — whoever the person;
  *  2. else the period the person belonged to an editor, as 1 shows it (3 months more each side), or as an
  *     open membership when it is its only one: the editor, when exactly one covers the month;
  *  3. else no editor (the commit counts for the person only).
@@ -62,7 +62,7 @@ final class EditorsCommitsCommand extends Command
             null !== $p['login'] && $logins[(int) $p['id']] = $p['login'];
         }
 
-        // members named after the editor: « atm-greg », « nicolas-eoxia »
+        // members named after the editor: « acme-jean », « jean-acme »
         $named = []; // editor => login => true
         foreach ($logins as $id => $login) {
             if (null !== ($a = $accounts->account($login)) && 'member' === $a[1]) {

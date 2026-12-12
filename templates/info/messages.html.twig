@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Messages reçus — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Messages reçus par le formulaire de contact</h1>
+<table><thead><tr><th>Reçu</th><th>De</th><th>Sujet</th><th>Message</th><th>Mail</th><th></th></tr></thead><tbody>
+{% for m in messages %}
+<tr class="{{ m.handled ? 'muted' }}"><td class="nowrap">{{ m.createdAt|date('d/m/Y H:i') }}</td>
+<td>{{ m.name }}<br><a href="mailto:{{ m.email }}">{{ m.email }}</a>{% if m.user %} <span class="tag">membre</span>{% endif %}</td>
+<td>{{ m.subjectLabel }}{% if m.about %}<br><span class="muted">{{ m.about }}</span>{% endif %}</td>
+<td style="white-space:pre-wrap">{{ m.message }}</td>
+<td>{{ m.mailed ? 'envoyé' : 'non envoyé' }}</td>
+<td><form method="post"><input type="hidden" name="_token" value="{{ csrf_token('messages') }}"><input type="hidden" name="id" value="{{ m.id }}"><button type="submit">{{ m.handled ? 'Rouvrir' : 'Traité' }}</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="muted">Aucun message.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

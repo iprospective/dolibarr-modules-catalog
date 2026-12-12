@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Confidentialité — {{ parent() }}{% endblock %}
+
+{% block body %}
+<article class="info-page">
+<h1>Confidentialité et données personnelles</h1>
+<p class="lead">Le responsable du traitement est Mathieu Moulin (iProspective), éditeur du site (voir les <a href="{{ path('info_legal') }}">mentions légales</a>). Les données sont hébergées sur un serveur dédié loué chez OVH et administré par iProspective ; elles ne sont ni vendues ni cédées.</p>
+
+<h2>Ce que le site garde, et pourquoi</h2>
+<table>
+<thead><tr><th>Données</th><th>Pourquoi</th><th>Visibles par</th></tr></thead>
+<tbody>
+<tr><td><strong>Votre compte</strong> : e-mail, nom affiché, mot de passe (chiffré, jamais lisible), préférences, date de confirmation de l'e-mail</td><td>vous connecter, vous écrire au sujet de votre compte (confirmation, mot de passe oublié)</td><td>vous ; les administrateurs</td></tr>
+<tr><td><strong>Vos avis</strong> : note, critères, commentaire, version utilisée</td><td>les montrer aux autres membres, les compter dans les notes</td><td>les membres connectés (avec votre nom affiché) ; publiquement, sans votre nom</td></tr>
+<tr><td><strong>Vos messages</strong> envoyés par le formulaire de contact : nom, e-mail, sujet, message</td><td>vous répondre</td><td>l'équipe du site</td></tr>
+<tr><td><strong>Les auteurs des commits</strong> des dépôts publics des modules : nom, compte, adresse e-mail des commits, activité mois par mois</td><td>rattacher chaque contribution à la bonne personne et au bon éditeur</td><td>publiquement, l'adresse e-mail toujours <strong>masquée</strong> (« jd*****@ex*****.org »)</td></tr>
+<tr><td><strong>Les journaux du serveur</strong> : adresse IP, page demandée, navigateur</td><td>la sécurité et le bon fonctionnement du site ; limiter les robots</td><td>l'équipe du site</td></tr>
+</tbody>
+</table>
+<p>Les informations sur les auteurs de commits proviennent de l'historique public des dépôts, où elles sont publiées par leurs auteurs eux-mêmes ; le site ne les affiche jamais en clair. Elles sont gardées tant que le module figure au catalogue.</p>
+
+<h2>Cookies et services tiers</h2>
+<ul>
+<li>un seul cookie : celui de la <strong>session</strong>, nécessaire à la connexion et aux formulaires ; il disparaît à la fermeture de la session ;</li>
+<li>aucune mesure d'audience, aucune publicité, aucun traceur ;</li>
+<li>les images (logos, captures, avatars) sont gardées sur nos serveurs : votre navigateur ne contacte aucun autre site en consultant le catalogue. Seule exception, à votre choix : si vous l'activez dans votre compte, votre image <a href="https://gravatar.com" rel="noopener">Gravatar</a> est demandée à gravatar.com à partir d'une empreinte de votre e-mail, jamais l'adresse elle-même ;</li>
+<li>les liens vers d'autres sites (Dolistore, GitHub, sites des éditeurs) ne sont suivis que si vous cliquez dessus.</li>
+</ul>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez accéder à vos données, les faire corriger ou supprimer, vous opposer à leur traitement ou en demander une copie — y compris, si vous êtes l'auteur de commits, pour vos informations d'auteur. Écrivez-nous par le <a href="{{ path('info_contact') }}">formulaire de contact</a> ou à contact[at]iprospective[point]fr. Si la réponse ne vous satisfait pas, vous pouvez saisir la <a href="https://www.cnil.fr/" rel="noopener">CNIL</a>.</p>
+</article>
+{% endblock %}

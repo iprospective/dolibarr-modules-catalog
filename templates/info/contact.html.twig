@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contact — {{ parent() }}{% endblock %}
+
+{% block body %}
+<article class="info-page">
+<h1>Contact</h1>
+<p class="lead">Une question, une fiche à corriger, un module dont vous êtes l'auteur, une idée pour le catalogue : écrivez-nous, nous vous répondons par e-mail.</p>
+{% if errors %}<ul class="form-errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<form method="post" class="stacked contact-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('contact') }}">
+    <label>Votre nom <input type="text" name="name" value="{{ data.name }}" maxlength="100" required autocomplete="name"></label>
+    <label>Votre e-mail <input type="email" name="email" value="{{ data.email }}" maxlength="180" required autocomplete="email"></label>
+    <label>Sujet <select name="subject">{% for k, label in subjects %}<option value="{{ k }}" {{ data.subject == k ? 'selected' }}>{{ label }}</option>{% endfor %}</select></label>
+    <label>À propos de <span class="muted">(facultatif : un module, un éditeur, l'adresse d'une page)</span> <input type="text" name="about" value="{{ data.about }}" maxlength="300"></label>
+    <label>Votre message <textarea name="message" rows="8" minlength="10" maxlength="10000" required>{{ data.message }}</textarea></label>
+    {% if captcha %}
+    <fieldset class="captcha">
+        <legend>{{ captcha.question }}</legend>
+        <div class="dolibear">{{ captcha.svg|raw }}</div>
+        <p class="muted">{{ captcha.quip }}</p>
+        <label>Votre réponse (un nombre) <input type="text" name="captcha" inputmode="numeric" pattern="[0-9]+" maxlength="2" autocomplete="off" required style="width:5rem"></label>
+    </fieldset>
+    {% endif %}
+    <label class="hp" aria-hidden="true">Site web <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    <p class="muted small">Votre message est envoyé à l'équipe du catalogue et gardé pour y répondre (voir <a href="{{ path('info_privacy') }}">confidentialité</a>). Pour une faille de sécurité, décrivez-la ici plutôt que publiquement.</p>
+    <button type="submit">Envoyer</button>
+</form>
+</article>
+{% endblock %}

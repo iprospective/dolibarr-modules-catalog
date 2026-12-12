@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}À quoi sert l'outil — {{ parent() }}{% endblock %}
+
+{% block body %}
+<article class="info-page">
+<h1>À quoi sert l'outil</h1>
+<p class="lead">Le catalogue réunit en un seul endroit les modules de Dolibarr publiés un peu partout — Dolistore, GitHub et autres forges, boutiques d'éditeurs — et aide à choisir celui qu'il vous faut, en confiance.</p>
+
+<h2>Trouver un module</h2>
+<ul>
+<li>par <a href="{{ path('feature_index') }}">fonctionnalité</a> : ce que fait chaque module est décrit dans un vocabulaire commun, et l'on peut en combiner plusieurs ;</li>
+<li>par compatibilité avec votre version de Dolibarr, par éditeur, par prix, par note ;</li>
+<li>en partant d'un module que vous connaissez : ses modules similaires, ses forks, ses alternatives.</li>
+</ul>
+
+<h2>L'évaluer avant de l'installer</h2>
+<ul>
+<li>sa <strong>compatibilité</strong>, déclarée par ses sources et <strong>calculée depuis son code</strong> : ce qu'il utilise du cœur, confronté à chaque version de Dolibarr ;</li>
+<li>l'<strong>audit de son code</strong> : sécurité, robustesse, compatibilité PHP, librairies embarquées vulnérables — lu, jamais exécuté ;</li>
+<li>son <strong>entretien</strong> : dernières mises à jour, activité de son dépôt, forks plus vivants que lui ;</li>
+<li>sa <strong>note</strong>, dont <a href="{{ path('quality_help') }}">chaque critère est expliqué</a>, et les avis des membres.</li>
+</ul>
+
+<h2>Pour les éditeurs et les contributeurs</h2>
+<ul>
+<li>voir comment leurs modules sont perçus, et ce qu'ils peuvent corriger (le détail de l'audit leur est accessible) ;</li>
+<li>rattacher leurs comptes et leurs modules à leur fiche, transmettre leurs chiffres (téléchargements, ventes) ;</li>
+<li>repérer les fonctionnalités demandées que personne ne propose encore.</li>
+</ul>
+
+<h2>Pour la communauté</h2>
+<ul>
+<li>savoir qui a travaillé sur quoi, les <a href="{{ path('core_proposal_index') }}">demandes et propositions faites au cœur</a> ;</li>
+<li>les <a href="{{ path('community_partners') }}">partenaires</a>, les devcamps, les numéros de modules réservés.</li>
+</ul>
+
+<h2>Ce que l'outil ne fait pas</h2>
+<ul>
+<li>il n'exécute jamais le code d'un module : toutes ses analyses sont des lectures ;</li>
+<li>il ne vend rien : chaque module renvoie vers sa source (boutique, dépôt) ;</li>
+<li>sa note n'est pas une certification : elle combine des signaux publics, à lire avec discernement.</li>
+</ul>
+<p>Une erreur, une fiche à corriger, une idée ? <a href="{{ path('info_contact') }}">Écrivez-nous</a>.</p>
+</article>
+{% endblock %}

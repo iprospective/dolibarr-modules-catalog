@@ -4,6 +4,10 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Pied de page sur tout le site : l'outil (à quoi il sert, la note, l'aide, les nouveautés, le contact), la communauté Dolibarr (association Dolibarr, Dolistore, Dolibarr Partner Community, partenaires, devcamps) et les crédits.
+- Pages « À quoi sert l'outil », « À propos » (le projet, né dans la Dolibarr Partner Community, et l'idée d'un outil collaboratif), « Mentions légales », « Confidentialité » et « Contact » : un formulaire (captcha pour les visiteurs, champ piège, limite par adresse) dont les messages sont envoyés par e-mail et gardés pour l'administration (Admin › messages).
+
 ## 2026-12-11 — version de4e0bfbc075 (audit du code : PHP, paquet, librairies vulnérables, entretien)
 
 ### Ajouté

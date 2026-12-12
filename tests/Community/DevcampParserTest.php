@@ -40,20 +40,20 @@ final class DevcampParserTest extends TestCase
     public function testAttendees(): void
     {
         $wiki = <<<'WIKI'
-[[File:Maxime_Kohlhaas.png|40px]] + 3 from ATM Consulting (John, Léna and Florian)
-*Firstname Lastname: [[Maxime Kohlhaas]]
+[[File:Marie_Martin.png|40px]] + 3 from Acme Consulting (Jean, Léa and Paul)
+*Firstname Lastname: [[Marie Martin]]
 *Age: 34
 *Coming from (town, country): Valence (26000), France
 *Book hotel for me (yes/no): No
 *Contact email: someone@example.org
-*Lastname Firstname: Barrouillet Nicolas
+*Lastname Firstname: Durand Paul
 Participants :
-- John Botella (ATM) :: someone@example.org
-- Clémence Cros :: someone@example.org
+- Jean Dupont (ACME) :: someone@example.org
+- Claire Petit :: someone@example.org
 WIKI;
         $a = DevcampParser::attendees($wiki);
-        self::assertSame(['Maxime Kohlhaas', 'Barrouillet Nicolas', 'John Botella', 'Clémence Cros'], $a['people']);
-        self::assertSame(['ATM Consulting', 'ATM'], $a['companies']);
-        self::assertSame(DevcampParser::nameKey('Nicolas BARROUILLET'), DevcampParser::nameKey('Barrouillet Nicolas'));
+        self::assertSame(['Marie Martin', 'Durand Paul', 'Jean Dupont', 'Claire Petit'], $a['people']);
+        self::assertSame(['Acme Consulting', 'ACME'], $a['companies']);
+        self::assertSame(DevcampParser::nameKey('Paul DURAND'), DevcampParser::nameKey('Durand Paul'));
     }
 }

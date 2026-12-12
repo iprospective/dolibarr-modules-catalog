@@ -7,15 +7,19 @@
 <h1>Mentions légales</h1>
 
 <h2>Éditeur du site</h2>
-<p>Mathieu Moulin alias iProspective<br>
-Entreprise individuelle, régime auto-entrepreneur, assujettie à la TVA<br>
-SIRET : 501 647 705 00034 — SIREN : 501 647 705 — NAF/APE : 6202A — TVA : FR58501647705<br>
-30 allée des Charmilles, 26250 Livron-sur-Drôme, France<br>
-Téléphone : +33 (0)7 49 36 74 92 — E-mail : contact[at]iprospective[point]fr, ou le <a href="{{ path('info_contact') }}">formulaire de contact</a><br>
+{% if legal.publisher %}
+<p>{{ legal.publisher }}{% if legal.status %}<br>
+{{ legal.status }}{% endif %}{% if legal.ids %}<br>
+{{ legal.ids }}{% endif %}{% if legal.address %}<br>
+{{ legal.address }}{% endif %}<br>
+{% if legal.phone %}Téléphone : {{ legal.phone }} — {% endif %}{% if legal.email %}E-mail : {{ legal.email }}, ou le {% endif %}<a href="{{ path('info_contact') }}">formulaire de contact</a><br>
 Site : <a href="https://www.iprospective.fr/" rel="noopener">www.iprospective.fr</a> (<a href="https://www.iprospective.fr/mentions-legales/" rel="noopener">mentions légales</a>)</p>
+{% else %}
+<p>iProspective — voir les <a href="https://www.iprospective.fr/mentions-legales/" rel="noopener">mentions légales d'iprospective.fr</a>, ou le <a href="{{ path('info_contact') }}">formulaire de contact</a>.</p>
+{% endif %}
 
 <h2>Directeur de la publication</h2>
-<p>Mathieu Moulin.</p>
+<p>{{ legal.director ?: 'voir les mentions légales d\'iprospective.fr' }}.</p>
 
 <h2>Hébergement</h2>
 <p>Le site est hébergé par iProspective — mêmes coordonnées que l'éditeur ci-dessus — sur un serveur dédié loué auprès de :<br>

@@ -14,7 +14,7 @@ final class InfoPagesTest extends DatabaseTestCase
     {
         $client = static::createClient();
         $this->resetSchema();
-        foreach (['/a-quoi-sert' => 'À quoi sert', '/a-propos' => 'Dolibarr Partner Community', '/mentions-legales' => '501 647 705', '/confidentialite' => 'CNIL', '/contact' => 'Contact'] as $url => $text) {
+        foreach (['/a-quoi-sert' => 'À quoi sert', '/a-propos' => 'Dolibarr Partner Community', '/mentions-legales' => 'Directeur de la publication', '/confidentialite' => 'CNIL', '/contact' => 'Contact'] as $url => $text) {
             $client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertSelectorTextContains('main', $text);

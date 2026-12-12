@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-12 — version d9cf0101a7e7 (pied de page et pages générales, devcamps récents, comptes au nom d'une société)
+
 ### Ajouté
 - Comptes au nom d'une société (« pscoffoni-opendsi », « ATM john », « Charles Delachapelle Evarisk ») : une commande les repère dans les logins et les noms, suggère le lien de membre de l'éditeur et retrouve la même personne sous un autre compte (même login, même nom, ou prénom seul parmi les membres de l'éditeur). Les cas sûrs s'enregistrent d'eux-mêmes (--apply, --apply-links) ; les comptes de service, les sigles et les prénoms portés par plusieurs personnes sont écartés.
 

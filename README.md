@@ -63,6 +63,7 @@ bin/console app:collect:core-prs         # PR (et --kind=issue : tickets) du cœ
 bin/console app:collect:contributors     # contributeurs : committers des modules, auteurs du cœur (--core-history : historique git du cœur)
 bin/console app:contributors:email-accounts # compte GitHub de chaque adresse de commit
 bin/console app:editors:commits          # commits faits pour chaque éditeur, membres et périodes
+bin/console app:people:company-accounts  # comptes au nom d'une société : membres et même personne (suggestions ; --apply, --apply-links)
 bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et contributeurs
 ```
 

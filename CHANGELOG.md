@@ -5,6 +5,12 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Comptes au nom d'une société (« pscoffoni-opendsi », « ATM john », « Charles Delachapelle Evarisk ») : une commande les repère dans les logins et les noms, suggère le lien de membre de l'éditeur et retrouve la même personne sous un autre compte (même login, même nom, ou prénom seul parmi les membres de l'éditeur). Les cas sûrs s'enregistrent d'eux-mêmes (--apply, --apply-links) ; les comptes de service, les sigles et les prénoms portés par plusieurs personnes sont écartés.
+
+### Corrigé
+- Devcamps récents : les contributeurs présents apparaissent de nouveau. Le wiki ne les nomme plus depuis 2022 ; ils sont retrouvés par le début de l'adresse e-mail que la page d'inscription montre, rapproché des adresses de commits connues (parmi les membres de la société inscrite d'abord), quand une seule personne correspond. Seul le lien « présent à ce devcamp » est gardé, jamais l'adresse.
+
+### Ajouté
 - Pied de page sur tout le site : l'outil (à quoi il sert, la note, l'aide, les nouveautés, le contact), la communauté Dolibarr (association Dolibarr, Dolistore, Dolibarr Partner Community, partenaires, devcamps) et les crédits.
 - Pages « À quoi sert l'outil », « À propos » (le projet, né dans la Dolibarr Partner Community, et l'idée d'un outil collaboratif), « Mentions légales », « Confidentialité » et « Contact » : un formulaire (captcha pour les visiteurs, champ piège, limite par adresse) dont les messages sont envoyés par e-mail et gardés pour l'administration (Admin › messages).
 

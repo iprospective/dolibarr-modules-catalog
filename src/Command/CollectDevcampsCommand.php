@@ -17,7 +17,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * registration pages on dolibarr.org (found in its sitemap and on its home page; the companies of the validated attendees,
  * their date): the people registered are tied to the contributors of the catalogue (same name, in any order, when only one
  * matches), the companies to the editors (same name or alias); an editor whose member came was there
- * too. Only these ties are kept: never a name alone, nor anything else of a registration.
+ * too. Since the wiki no longer names them, the attendees of the registration pages are found by the beginning of
+ * their e-mail the page shows (« jon…@atm… », RM4151): the known contributor — among the members of the editor
+ * registered, else among all — whose commit address begins the same, when only one does. Only these ties are kept:
+ * never a name alone, an address, even cut, nor anything else of a registration.
  */
 #[AsCommand(name: 'app:collect:devcamps', description: 'DevCamps de Dolibarr (wiki) : éditeurs et contributeurs présents.')]
 final class CollectDevcampsCommand extends Command
@@ -86,9 +89,11 @@ final class CollectDevcampsCommand extends Command
             $camps[$t['slug']]['page'] = $url;
             $camps[$t['slug']]['starts'] = $e['starts']?->format('Y-m-d') ?? $camps[$t['slug']]['starts'];
             $camps[$t['slug']]['companies'] = array_merge($camps[$t['slug']]['companies'], $e['companies']);
+            $camps[$t['slug']]['attendees'] = array_merge($camps[$t['slug']]['attendees'] ?? [], $e['attendees']);
         }
 
         [$people, $editors, $members] = $this->indexes();
+        [$addresses, $staff] = $this->addresses();
         $rows = [];
         $unknown = [];
         foreach ($camps as $slug => $c) {
@@ -123,16 +128,28 @@ final class CollectDevcampsCommand extends Command
                     }
                 }
             }
+            // the attendees of the registration page, by the beginning of their e-mail (RM4151)
+            $byAddress = 0;
+            foreach ($c['cancelled'] ? [] : ($c['attendees'] ?? []) as $a) {
+                $person = $this->byAddress($a, $this->editor($a['company'], $editors), $addresses, $staff);
+                if (null !== $person && !isset($p[$person])) {
+                    $p[$person] = true;
+                    ++$byAddress;
+                    foreach ($members[$person] ?? [] as $editor) {
+                        $e[$editor] = true;
+                    }
+                }
+            }
             $this->sync('devcamp_person', 'person_id', (int) $id, array_keys($p));
             $this->sync('devcamp_editor', 'editor_id', (int) $id, array_keys($e));
-            $rows[] = [$c['name'].($c['cancelled'] ? ' (annulé)' : ''), $c['starts'] ?? '—', null !== $c['page'] ? 'oui' : '', \count(array_unique($c['people'])), \count($p), \count($e)];
+            $rows[] = [$c['name'].($c['cancelled'] ? ' (annulé)' : ''), $c['starts'] ?? '—', null !== $c['page'] ? 'oui' : '', \count(array_unique($c['people'])), \count($c['attendees'] ?? []), \count($p), $byAddress, \count($e)];
         }
         // DevCamps no longer found under this name (a title read better since)
         if ($camps) {
             $this->db->executeStatement('DELETE FROM devcamp WHERE slug NOT IN (?)', [array_keys($camps)], [\Doctrine\DBAL\ArrayParameterType::STRING]);
         }
         usort($rows, static fn ($a, $b) => strcmp($a[0], $b[0]));
-        $io->table(['DevCamp', 'début', 'page', 'inscrits nommés', 'contributeurs reconnus', 'éditeurs'], $rows);
+        $io->table(['DevCamp', 'début', 'page', 'inscrits nommés', 'inscrits validés', 'contributeurs reconnus', 'dont par l\'adresse', 'éditeurs'], $rows);
         if ($output->isVerbose() && $unknown) {
             $io->writeln('Non rapprochés (pas de contributeur connu de ce nom) : '.implode(', ', array_keys($unknown)));
         }
@@ -169,6 +186,53 @@ final class CollectDevcampsCommand extends Command
         }
 
         return [array_filter($people), array_filter($editors), $members];
+    }
+
+    /**
+     * The commit addresses known, by person (the person they belong to, accounts gathered), and the
+     * people of each editor (RM4151): in memory for the time of the collection.
+     *
+     * @return array{list<array{0: string, 1: string, 2: int}>, array<int, array<int, true>>} [local part, domain, person], editor => people
+     */
+    private function addresses(): array
+    {
+        $addresses = [];
+        foreach ($this->db->fetchAllAssociative('SELECT e.email, COALESCE(p.owner_id, p.id) AS person FROM person_email e JOIN person p ON p.id = e.person_id') as $r) {
+            $at = strrpos((string) $r['email'], '@');
+            if (false !== $at && !str_contains((string) $r['email'], 'noreply')) {
+                $addresses[] = [mb_strtolower(substr((string) $r['email'], 0, $at)), mb_strtolower(substr((string) $r['email'], $at + 1)), (int) $r['person']];
+            }
+        }
+        $staff = [];
+        foreach ($this->db->fetchAllAssociative('SELECT m.editor_id, COALESCE(p.owner_id, p.id) AS person FROM editor_member m JOIN person p ON p.id = m.person_id') as $r) {
+            $staff[(int) $r['editor_id']][(int) $r['person']] = true;
+        }
+
+        return [$addresses, $staff];
+    }
+
+    /**
+     * The known contributor an attendee is (RM4151): one whose commit address begins as the cut one of
+     * the registration — among the people of the editor registered first, else among all; null unless
+     * exactly one person matches.
+     *
+     * @param array{local: string, domain: string, company: string}      $a
+     * @param list<array{0: string, 1: string, 2: int}>                   $addresses
+     * @param array<int, array<int, true>>                                $staff
+     */
+    private function byAddress(array $a, ?int $editor, array $addresses, array $staff): ?int
+    {
+        $matching = [];
+        foreach ($addresses as [$local, $domain, $person]) {
+            if (str_starts_with($local, $a['local']) && str_starts_with($domain, $a['domain'])) {
+                $matching[$person] = true;
+            }
+        }
+        if (null !== $editor && [] !== ($inEditor = array_intersect_key($matching, $staff[$editor] ?? []))) {
+            $matching = $inEditor;
+        }
+
+        return 1 === \count($matching) ? (int) array_key_first($matching) : null;
     }
 
     /** @param array<string, int> $editors */

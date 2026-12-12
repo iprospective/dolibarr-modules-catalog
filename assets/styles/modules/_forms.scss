@@ -11,7 +11,7 @@ form.auth fieldset.captcha { border:1px solid var(--line); border-radius:8px; ba
 form.auth fieldset.captcha legend { font-weight:600; }
 form.auth .dolibear svg { width:100%; height:auto; display:block; }
 form.auth fieldset.captcha input { width:5rem; }
-form.auth .hp { position:absolute; left:-9999px; }
+form.auth .hp, .contact-form .hp { position:absolute; left:-9999px; }
 form.inline { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
 button.secondary { background:#fff; color:var(--fg); border:1px solid var(--line); }
 button.secondary:hover { border-color:#b54848; color:#b54848; background:#fff; }

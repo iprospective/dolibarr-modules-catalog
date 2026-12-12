@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mentions légales — {{ parent() }}{% endblock %}
+
+{% block body %}
+<article class="info-page">
+<h1>Mentions légales</h1>
+
+<h2>Éditeur du site</h2>
+<p>Mathieu Moulin alias iProspective<br>
+Entreprise individuelle, régime auto-entrepreneur, assujettie à la TVA<br>
+SIRET : 501 647 705 00034 — SIREN : 501 647 705 — NAF/APE : 6202A — TVA : FR58501647705<br>
+30 allée des Charmilles, 26250 Livron-sur-Drôme, France<br>
+Téléphone : +33 (0)7 49 36 74 92 — E-mail : contact[at]iprospective[point]fr, ou le <a href="{{ path('info_contact') }}">formulaire de contact</a><br>
+Site : <a href="https://www.iprospective.fr/" rel="noopener">www.iprospective.fr</a> (<a href="https://www.iprospective.fr/mentions-legales/" rel="noopener">mentions légales</a>)</p>
+
+<h2>Directeur de la publication</h2>
+<p>Mathieu Moulin.</p>
+
+<h2>Hébergement</h2>
+<p>Le site est hébergé par iProspective — mêmes coordonnées que l'éditeur ci-dessus — sur un serveur dédié loué auprès de :<br>
+OVH SAS, 2 rue Kellermann, 59100 Roubaix, France — SAS au capital de 50 000 000 €, RCS Lille Métropole 424 761 419 00045 — téléphone : 1007 — <a href="https://www.ovhcloud.com/" rel="noopener">www.ovhcloud.com</a>.<br>
+L'administration du serveur, les sauvegardes et la supervision sont assurées par iProspective.</p>
+
+<h2>Contenus et propriété intellectuelle</h2>
+<p>Les fiches des modules sont établies à partir d'informations publiques : descriptions publiées par leurs auteurs (Dolistore, dépôts de code, boutiques), code source public, historique des dépôts. Le code et les textes des modules restent la propriété de leurs auteurs, sous leurs licences respectives ; les marques citées appartiennent à leurs titulaires. Dolibarr® est une marque de l'<a href="https://www.dolibarr.org/" rel="noopener">association Dolibarr</a> ; ce site n'en est pas un site officiel.</p>
+<p>Les notes, la compatibilité calculée et l'audit du code sont produits automatiquement par l'analyse de ces informations : ils sont donnés à titre indicatif, sans garantie, et ne constituent ni une certification ni un conseil.</p>
+<p>Le code de l'outil est libre, sous licence GPL : <a href="https://github.com/iprospective/dolibarr-modules-catalog" rel="noopener">github.com/iprospective/dolibarr-modules-catalog</a>.</p>
+
+<h2>Signaler un contenu</h2>
+<p>Une information inexacte, un contenu à retirer, une faille de sécurité : utilisez le <a href="{{ path('info_contact') }}">formulaire de contact</a>.</p>
+
+<h2>Données personnelles</h2>
+<p>Leur traitement est décrit sur la page <a href="{{ path('info_privacy') }}">confidentialité</a>.</p>
+</article>
+{% endblock %}

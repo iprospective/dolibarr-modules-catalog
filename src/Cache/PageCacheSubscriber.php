@@ -44,7 +44,26 @@ final class PageCacheSubscriber implements EventSubscriberInterface
         #[Target('cache.pages')] private readonly CacheItemPoolInterface $cache,
         private readonly Stamps $stamps,
         private readonly Security $security,
+        #[\Symfony\Component\DependencyInjection\Attribute\Autowire('%kernel.debug%')] private readonly bool $debug = false,
+        #[\Symfony\Component\DependencyInjection\Attribute\Autowire('%kernel.project_dir%')] private readonly string $projectDir = '',
     ) {
+    }
+
+    /**
+     * In development, the templates change under the same cache (in production each release has its own):
+     * the date of the one changed last is part of the key (RM4138).
+     */
+    private function templatesStamp(): string
+    {
+        if (!$this->debug || !is_dir($this->projectDir.'/templates')) {
+            return '';
+        }
+        $last = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->projectDir.'/templates', \FilesystemIterator::SKIP_DOTS)) as $f) {
+            $last = max($last, $f->getMTime());
+        }
+
+        return (string) $last;
     }
 
     public static function getSubscribedEvents(): array
@@ -90,7 +109,7 @@ final class PageCacheSubscriber implements EventSubscriberInterface
         $user = $this->security->getUser();
         $who = null === $user ? 'anon' : hash('xxh128', $user->getUserIdentifier().'|'.implode(',', $user->getRoles()));
 
-        return 'page.'.hash('xxh128', implode("\n", [$request->attributes->get('_route'), http_build_query($query), $request->isXmlHttpRequest() ? 'xhr' : 'full', $who, $this->stamps->key([...$tables, 'setting'])])); // the settings change what pages show
+        return 'page.'.hash('xxh128', implode("\n", [$request->attributes->get('_route'), http_build_query($query), $request->isXmlHttpRequest() ? 'xhr' : 'full', $who, $this->stamps->key([...$tables, 'setting']), $this->templatesStamp()])); // the settings change what pages show
     }
 
     private function hasFlashes(Request $request): bool

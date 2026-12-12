@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}À propos — {{ parent() }}{% endblock %}
+
+{% block body %}
+<article class="info-page">
+<h1>À propos</h1>
+<p class="lead">Le catalogue des modules Dolibarr est né au sein de la <a href="https://www.dolibarr-partner-community.org/" rel="noopener">Dolibarr Partner Community</a>, la communauté des partenaires et intégrateurs de Dolibarr, d'un constat simple : il est difficile de savoir quels modules existent, lesquels sont maintenus, et lesquels on peut installer sans risque.</p>
+
+<h2>Le projet</h2>
+<p>Des milliers de modules sont publiés — sur le <a href="https://www.dolistore.com/" rel="noopener">Dolistore</a>, sur GitHub et d'autres forges, sur les boutiques des éditeurs. Le catalogue les rassemble, les décrit dans un vocabulaire commun de fonctionnalités, et les évalue sur des faits : leur compatibilité calculée depuis leur code, l'audit de ce code, leur entretien, les avis de ceux qui les utilisent.</p>
+<p>Il est conçu et hébergé par <a href="https://www.iprospective.fr/" rel="noopener">iProspective</a>, intégrateur et éditeur de modules Dolibarr. Les étapes d'analyse confiées à l'intelligence artificielle (extraction et regroupement des fonctionnalités, classement des modules) s'appuient sur les outils présentés sur <a href="https://ia.iprospective.fr/" rel="noopener">ia.iprospective.fr</a>.</p>
+
+<h2>Un outil collaboratif</h2>
+<p>Le catalogue n'a pas vocation à rester l'œuvre d'une seule entreprise. L'idée est d'en faire un outil de la communauté :</p>
+<ul>
+<li>les <strong>membres</strong> donnent leur avis, corrigent les fiches, rapprochent les comptes d'une même personne ou d'un même éditeur ;</li>
+<li>les <strong>éditeurs</strong> revendiquent leurs modules, transmettent leurs chiffres, voient le détail de l'audit pour améliorer leur code ;</li>
+<li>les <strong>développeurs</strong> peuvent contribuer au code de l'outil lui-même, libre sous licence GPL : <a href="https://github.com/iprospective/dolibarr-modules-catalog" rel="noopener">github.com/iprospective/dolibarr-modules-catalog</a>.</li>
+</ul>
+<p>La suite est déjà tracée : inscription libre des éditeurs, recherche par intelligence artificielle dans les descriptions et le code, accès au catalogue depuis un assistant (MCP), publication par les éditeurs de la description de leurs fonctionnalités. Elle se construira avec ceux qui s'en serviront.</p>
+
+<h2>Dolibarr</h2>
+<p>Dolibarr est un logiciel libre de gestion d'entreprise (ERP et CRM), porté par l'<a href="https://www.dolibarr.org/" rel="noopener">association Dolibarr</a>. Dolibarr® est une marque de l'association Dolibarr ; ce catalogue est une initiative indépendante, il n'est pas un site officiel du projet.</p>
+
+<p>Envie d'y participer, une remarque ? <a href="{{ path('info_contact', {sujet: 'partnership'}) }}">Écrivez-nous</a>.</p>
+</article>
+{% endblock %}

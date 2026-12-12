@@ -5,6 +5,12 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Pied de page sur tout le site : l'outil (à quoi il sert, la note, l'aide, les nouveautés, le contact), la communauté Dolibarr (association Dolibarr, Dolistore, Dolibarr Partner Community, partenaires, devcamps) et les crédits.
+- Pages « À quoi sert l'outil », « À propos » (le projet, né dans la Dolibarr Partner Community, et l'idée d'un outil collaboratif), « Mentions légales », « Confidentialité » et « Contact » : un formulaire (captcha pour les visiteurs, champ piège, limite par adresse) dont les messages sont envoyés par e-mail et gardés pour l'administration (Admin › messages).
+
+## 2026-12-11 — version de4e0bfbc075 (audit du code : PHP, paquet, librairies vulnérables, entretien)
+
+### Ajouté
 - Audit du code, suite : compatibilité PHP (ce que PHP a retiré ou rendu obsolète de la 7 à la 8.5, et la première version de PHP où le module ne fonctionne plus) ; paquet (langues, textes sans traduction, tables sans préfixe llx_) ; librairies embarquées confrontées à la base de vulnérabilités OSV ; fichiers du cœur copiés tels quels ; tests, intégration continue et activité lue dans l'historique. La note des bonnes pratiques en tient compte.
 
 ## 2026-12-11 — version 718dd641dbd8 (compatibilité calculée, audit du code, forks par famille, contexte en liste)

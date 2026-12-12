@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Message envoyé — {{ parent() }}{% endblock %}
+
+{% block body %}
+<article class="info-page">
+<h1>Message envoyé</h1>
+<p>Merci ! Votre message est bien arrivé : nous vous répondrons par e-mail.</p>
+<p><a href="{{ path('home') }}">Retour au catalogue</a></p>
+</article>
+{% endblock %}

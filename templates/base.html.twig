@@ -52,5 +52,31 @@
     {% block body %}{% endblock %}
 </main>
 
+<footer class="site-footer">
+    <div class="footer-cols">
+        <nav aria-label="L'outil"><h2>L'outil</h2>
+            <a href="{{ path('info_purpose') }}">À quoi sert l'outil</a>
+            <a href="{{ path('quality_help') }}">Comment est calculée la note</a>
+            <a href="{{ path('help_index') }}">Aide</a>
+            <a href="{{ path('help_doc', {doc: 'changelog'}) }}">Nouveautés</a>
+            <a href="{{ path('info_contact') }}">Contact</a>
+        </nav>
+        <nav aria-label="Communauté Dolibarr"><h2>Communauté Dolibarr</h2>
+            <a href="https://www.dolibarr.org/" rel="noopener">Association Dolibarr</a>
+            <a href="https://www.dolistore.com/" rel="noopener">Dolistore</a>
+            <a href="https://www.dolibarr-partner-community.org/" rel="noopener">Dolibarr Partner Community</a>
+            <a href="{{ path('community_partners') }}">Partenaires</a>
+            <a href="{{ path('community_devcamps') }}">Devcamps</a>
+        </nav>
+        <div><h2>Crédits</h2>
+            <p>Conçu et hébergé par <a href="https://www.iprospective.fr/" rel="noopener">iProspective</a>.</p>
+            <p>Analyses par intelligence artificielle : <a href="https://ia.iprospective.fr/" rel="noopener">ia.iprospective.fr</a>.</p>
+            <p>Données : Dolistore, dépôts publics (GitHub et autres forges), boutiques des éditeurs, wiki Dolibarr. Code de l'outil <a href="https://github.com/iprospective/dolibarr-modules-catalog" rel="noopener">libre (GPL)</a>.</p>
+        </div>
+    </div>
+    <p class="footer-bottom">© {{ 'now'|date('Y') }} iProspective · <a href="{{ path('info_legal') }}">Mentions légales</a> · <a href="{{ path('info_privacy') }}">Confidentialité</a> · <a href="{{ path('info_about') }}">À propos</a><br>
+    <span class="muted">Dolibarr® est une marque de l'association Dolibarr. Ce catalogue est une initiative indépendante, pas un site officiel du projet.</span></p>
+</footer>
+
 </body>
 </html>

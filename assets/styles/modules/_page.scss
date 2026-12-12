@@ -22,3 +22,15 @@ nav.tabs .aside { margin-left:auto; }
 .flash-success { border-color:#9bc8a8; background:#eef7f0; }
 .flash-warning { border-color:#e3c48d; background:#fbf4e6; }
 .flash-error { border-color:#e0a0a0; background:#fbeeee; }
+
+// the footer and the general pages (RM4138)
+.site-footer { margin-top: 3rem; padding: 1.5rem 1rem 1rem; border-top: 1px solid var(--line); font-size: .9em; }
+.site-footer .footer-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; max-width: 72rem; margin: 0 auto; }
+.site-footer h2 { font-size: 1em; margin: 0 0 .5rem; }
+.site-footer nav a { display: block; padding: .15rem 0; }
+.site-footer p { margin: 0 0 .4rem; }
+.site-footer .footer-bottom { max-width: 72rem; margin: 1.2rem auto 0; padding-top: .8rem; border-top: 1px solid var(--line); text-align: center; }
+.info-page { max-width: 48rem; }
+.info-page .lead { font-size: 1.1em; }
+.contact-form label { display: block; margin-bottom: .8rem; }
+.contact-form input[type=text], .contact-form input[type=email], .contact-form select, .contact-form textarea { width: 100%; max-width: 40rem; }

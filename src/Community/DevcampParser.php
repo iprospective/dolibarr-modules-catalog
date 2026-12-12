@@ -124,10 +124,11 @@ final class DevcampParser
     }
 
     /**
-     * The registration page of a DevCamp on dolibarr.org: its first day and the companies of the
-     * attendees whose registration was validated (their e-mail, partly hidden on the page, is never read).
+     * The registration page of a DevCamp on dolibarr.org: its first day, the companies of the attendees
+     * whose registration was validated, and (RM4151) the beginning of their e-mail as the page shows it,
+     * cut (« jon…@atm… »): only to find which known contributor came, never kept.
      *
-     * @return array{starts: ?\DateTimeImmutable, companies: list<string>}
+     * @return array{starts: ?\DateTimeImmutable, companies: list<string>, attendees: list<array{local: string, domain: string, company: string}>}
      */
     public static function eventPage(string $html, int $year): array
     {
@@ -139,12 +140,23 @@ final class DevcampParser
                 '' !== trim($c) && $companies[trim($c)] = true;
             }
         }
+        $attendees = [];
+        if (preg_match_all('/^\s*E-?mail\s*:\s*([^@\s]+)@(\S+)\s*\n\s*(?:Company|Soci[ée]t[ée])\s*:\s*(.+?)\s*$/imu', $text, $m, PREG_SET_ORDER)) {
+            foreach ($m as [, $local, $domain, $company]) {
+                // what the page shows of the address, without its ellipsis
+                $local = mb_strtolower(rtrim($local, '…. '));
+                $domain = mb_strtolower(rtrim($domain, '…. '));
+                if (mb_strlen($local) >= 2 && mb_strlen($domain) >= 2) {
+                    $attendees[] = ['local' => $local, 'domain' => $domain, 'company' => trim($company)];
+                }
+            }
+        }
         $starts = null;
         if (preg_match('/\b(?:from|du|thursday|friday|jeudi|vendredi)\b(.{0,120})/isu', $text, $m)) {
             $starts = self::dateIn($m[0], $year);
         }
 
-        return ['starts' => $starts, 'companies' => array_keys($companies)];
+        return ['starts' => $starts, 'companies' => array_keys($companies), 'attendees' => $attendees];
     }
 
     /** A DevCamp cancelled, as its page says. */

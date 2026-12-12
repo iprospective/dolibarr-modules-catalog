@@ -31,6 +31,10 @@ final class DevcampParserTest extends TestCase
         self::assertSame('2023-11-16', DevcampParser::dateIn('Thursday 16 - Sunday 19 November 2023', 2023)?->format('Y-m-d'));
         $page = DevcampParser::eventPage("<p>from</p><p>Thursday 8 to Sunday 11 June 2023</p><div>Email</div><div>: x…@y…</div><div>Company</div><div>: EOXIA</div><div>Company</div><div>: Code 42</div>", 2023);
         self::assertSame(['2023-06-08', ['EOXIA', 'Code 42']], [$page['starts']?->format('Y-m-d'), $page['companies']]);
+        // the cut e-mail and the company of each validated attendee (RM4151); too short to tell: left out
+        self::assertSame([], $page['attendees']);
+        $page = DevcampParser::eventPage('<div>Email</div><div>: jon…@atm…</div><div>Company</div><div>: ATM CONSULTING SERVICES</div><div>Status</div><div>: Registered - Paid</div><div>Email</div><div>: Oce…@Gma…</div><div>Company</div><div>: Eoxia</div>', 2025);
+        self::assertSame([['local' => 'jon', 'domain' => 'atm', 'company' => 'ATM CONSULTING SERVICES'], ['local' => 'oce', 'domain' => 'gma', 'company' => 'Eoxia']], $page['attendees']);
     }
 
     public function testAttendees(): void

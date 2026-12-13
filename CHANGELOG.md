@@ -5,6 +5,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Copies privées des dépôts des modules tiers et de leurs forks (ceux qui apportent quelque chose) dans GitLab, rangées par propriétaire d'origine : importées par GitLab lui-même depuis la forge, sans intégration continue (le code tiers n'est jamais exécuté), tickets ni demandes de fusion ; suivies en base, la commande se relance sans refaire ce qui est fait.
+
+### Ajouté
 - Graphe des dépendances entre les modules du cœur (Cœur › graphe) : dessiné par Graphviz, groupé par famille, chaque module menant à sa fiche, sa taille selon le nombre de modules tiers qui en dépendent, les conflits en pointillé. Sur la fiche d'un module du cœur, son voisinage : ce dont il dépend, ce qu'il entraîne par ricochet, ce qui dépend de lui.
 
 ### Modifié

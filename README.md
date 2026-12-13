@@ -71,6 +71,7 @@ bin/console app:collect:contributors     # contributeurs : committers des module
 bin/console app:contributors:email-accounts # compte GitHub de chaque adresse de commit
 bin/console app:editors:commits          # commits faits pour chaque éditeur, membres et périodes
 bin/console app:people:company-accounts  # comptes au nom d'une société : membres et même personne (suggestions ; --apply, --apply-links)
+bin/console app:code:gitlab-copies       # copies privées des dépôts des modules et de leurs forks dans GitLab (GITLAB_URL, GITLAB_THIRDPARTY_GROUP, GITLAB_THIRDPARTY_TOKEN)
 bin/console app:core:index               # interface du cœur de Dolibarr par version (fonctions, classes, méthodes, fichiers), depuis un clone local
 bin/console app:analyse:compat           # compatibilité calculée depuis le code et audit du code des modules (après app:core:index et app:collect:code)
 bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et contributeurs

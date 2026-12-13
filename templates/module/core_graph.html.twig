@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Graphe du cœur — {{ parent() }}{% endblock %}
+
+{% block page_tools %}<a href="{{ path('module_graph') }}">Toutes les dépendances déclarées</a>{% endblock %}
+
+{% block body %}
+<h1>Les dépendances entre les modules du cœur</h1>
+<p class="muted">Les {{ nodes }} modules du cœur de Dolibarr et leurs {{ edges }} liens, tels que leurs descripteurs les déclarent, groupés par famille. Une flèche va d'un module vers celui dont il dépend ; un trait rouge en pointillé relie deux modules en conflit. La taille d'un module dit combien de modules tiers en dépendent. Cliquez sur un module pour sa fiche.</p>
+<form method="get" class="filters">
+    <label>Sens <select name="sens" onchange="this.form.submit()"><option value="LR" {{ rankdir == 'LR' ? 'selected' }}>de gauche à droite</option><option value="TB" {{ rankdir == 'TB' ? 'selected' }}>de haut en bas</option></select></label>
+    <label><input type="checkbox" name="tous" value="1" {{ all ? 'checked' }} onchange="this.form.submit()"> montrer aussi les modules sans lien</label>
+</form>
+{% if svg %}
+<div class="core-graph-wrap">{{ svg|raw }}</div>
+{% else %}
+<p class="notice">Le graphe n'a pas pu être dessiné (Graphviz absent du serveur).</p>
+{% endif %}
+{% endblock %}

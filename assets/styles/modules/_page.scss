@@ -34,3 +34,9 @@ nav.tabs .aside { margin-left:auto; }
 .info-page .lead { font-size: 1.1em; }
 .contact-form label { display: block; margin-bottom: .8rem; }
 .contact-form input[type=text], .contact-form input[type=email], .contact-form select, .contact-form textarea { width: 100%; max-width: 40rem; }
+
+// the graph of the core (RM4161)
+.core-graph-wrap { overflow:auto; border:1px solid var(--line); border-radius:6px; padding:.5rem; background:#fff; }
+.core-graph-wrap svg { max-width:100%; height:auto; }
+.core-graph-small svg { max-height:28rem; }
+.core-graph-wrap a:hover polygon, .core-graph-wrap a:hover path { stroke:#1a73e8; stroke-width:2; }

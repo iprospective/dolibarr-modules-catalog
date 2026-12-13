@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Ajouté
+- Graphe des dépendances entre les modules du cœur (Cœur › graphe) : dessiné par Graphviz, groupé par famille, chaque module menant à sa fiche, sa taille selon le nombre de modules tiers qui en dépendent, les conflits en pointillé. Sur la fiche d'un module du cœur, son voisinage : ce dont il dépend, ce qu'il entraîne par ricochet, ce qui dépend de lui.
+
 ### Modifié
 - Les coordonnées de l'éditeur du site (mentions légales, confidentialité) sont lues dans la configuration de chaque environnement (`LEGAL_*`), et non plus écrites dans les gabarits. Les exemples du code et des tests n'utilisent plus que des noms fictifs.
 

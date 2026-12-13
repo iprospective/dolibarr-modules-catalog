@@ -74,6 +74,7 @@
 <h2>Versions</h2>
 {% include '_list.html.twig' with lists.versions|merge({id: 'module-versions', cells: 'module/cells/versions.html.twig', label: 'version(s)', empty: 'Version non déclarée'}) %}
 
+{% if core_around %}{% include 'module/_core_around.html.twig' with {around: core_around} only %}{% endif %}
 <h2>Relations déclarées</h2>
 <p class="muted">Ce que déclare son descripteur (dépendances, conflits…) et, dans l'autre sens, les modules qui en dépendent ou le déclarent en conflit.</p>
 {% include '_list.html.twig' with lists.relations|merge({id: 'module-relations', cells: 'module/cells/relations.html.twig', label: 'relation(s)', empty: 'Aucune relation déclarée'}) %}

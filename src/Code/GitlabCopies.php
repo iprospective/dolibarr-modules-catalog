@@ -112,10 +112,11 @@ final class GitlabCopies
         return ['status' => $status, 'body' => json_decode($r->getContent(false), true) ?: []];
     }
 
-    /** a GitLab path: letters, digits, « _ . - », not starting nor ending with a sign, nor « .git » */
+    /** a GitLab path: letters, digits, « _ . - », never two signs in a row, not starting nor ending with one, nor « .git » */
     public static function slug(string $s): string
     {
         $s = strtolower(preg_replace('/[^A-Za-z0-9_.-]+/', '-', $s) ?? $s);
+        $s = preg_replace('/[-_.]{2,}/', '-', $s) ?? $s; // no two signs in a row (« dolibarr--signature »)
         $s = trim(preg_replace('/\.(git|atom)$/', '', $s) ?? $s, '-_.');
 
         return '' !== $s ? $s : 'x';

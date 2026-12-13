@@ -11,13 +11,13 @@ final class EditorAccountsSplitTest extends TestCase
     public function testSplit(): void
     {
         $a = new EditorAccounts([
-            ['id' => 1, 'name' => 'Opendsi', 'aliases' => ['Open-DSI'], 'website' => 'https://www.open-dsi.fr', 'owners' => ['OPEN-DSI']],
-            ['id' => 2, 'name' => 'ATM-Consulting', 'aliases' => [], 'website' => 'https://www.atm-consulting.fr', 'owners' => ['ATM-Consulting']],
+            ['id' => 1, 'name' => 'Opensoft', 'aliases' => ['Open-Soft'], 'website' => 'https://www.opensoft.example', 'owners' => ['OPENSOFT']],
+            ['id' => 2, 'name' => 'ACME-Consulting', 'aliases' => [], 'website' => 'https://www.acme-consulting.example', 'owners' => ['ACME-Consulting']],
         ]);
-        self::assertSame(['editor' => 1, 'rest' => ['pscoffoni'], 'word' => 'opendsi'], $a->split('pscoffoni-opendsi'));
-        self::assertSame(['editor' => 2, 'rest' => ['john', 'botella'], 'word' => 'atm'], $a->split('John BOTELLA (ATM)'));
-        self::assertSame([], $a->split('ATM-Consulting-archives')['rest']); // its own account
-        self::assertSame([2, 'member'], $a->account('atm-greg'));
-        self::assertNull($a->split('Philippe Scoffoni'));
+        self::assertSame(['editor' => 1, 'rest' => ['jdupont'], 'word' => 'opensoft'], $a->split('jdupont-opensoft'));
+        self::assertSame(['editor' => 2, 'rest' => ['jean', 'dupont'], 'word' => 'acme'], $a->split('Jean DUPONT (ACME)'));
+        self::assertSame([], $a->split('ACME-Consulting-archives')['rest']); // its own account
+        self::assertSame([2, 'member'], $a->account('acme-jean'));
+        self::assertNull($a->split('Jean Dupont'));
     }
 }

@@ -1,0 +1,6 @@
+{# RM4161 : le voisinage d'un module du cœur — `around` (CoreGraph::around) #}
+{% if around.svg %}
+<h2 id="dependances-coeur">Dans le graphe du cœur</h2>
+<p class="muted">{% if around.needs %}Il dépend de {{ around.needs|length }} module(s) du cœur{% if around.induced %}, et l'activer en entraîne {{ around.induced|length }} autre(s) par ricochet{% endif %}. {% endif %}{% if around.needed_by %}{{ around.needed_by|length }} module(s) du cœur dépendent de lui. {% endif %}<a href="{{ path('core_graph') }}">Tout le graphe du cœur</a></p>
+<div class="core-graph-wrap core-graph-small">{{ around.svg|raw }}</div>
+{% endif %}

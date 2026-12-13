@@ -55,7 +55,7 @@ final class DevcampParser
             return preg_match('/^\p{Lu}?[\p{L}\'-]+(?:\s+[\p{L}\'.-]+){1,3}$/u', $s) && !preg_match('/\b(Lastname|Firstname|Name|Nom|Prénom|TBD)\b/iu', $s) ? $s : null;
         };
         foreach (preg_split('/\R/', $wikitext) as $line) {
-            // *Lastname Firstname: Laurent Magnin — *Firstname Lastname:[[John Botella]] — *Nom Prénom : …
+            // *Lastname Firstname: Martin Marie — *Firstname Lastname:[[Jean Dupont]] — *Nom Prénom : …
             if (preg_match('/^\*+\s*(?:Last ?name\s*First ?name|First ?name\s*Last ?name|Nom\s*Pr[ée]nom|Pr[ée]nom\s*Nom|Name|Nom)\s*:\s*(.+)$/iu', $line, $m)) {
                 null !== ($n = $name($m[1])) && $people[$n] = true;
                 continue;
@@ -70,7 +70,7 @@ final class DevcampParser
             if (preg_match('/\+\s*\d+\s+(?:from|de)\s+([^(\n]+?)\s*(?:\(|$)/iu', $line, $m)) {
                 $companies[trim($m[1])] = true;
             }
-            // - John Botella (ATM) :: … — in the lists of the round tables (dashes: not the fields of a registration)
+            // - Jean Dupont (ACME) :: … — in the lists of the round tables (dashes: not the fields of a registration)
             if (preg_match('/^\s*-\s*([^():@]+?)\s*\(([^()@]{2,60})\)/u', $line, $m) && null !== ($n = $name($m[1]))) {
                 $people[$n] = true;
                 $companies[trim($m[2])] = true;
@@ -165,7 +165,7 @@ final class DevcampParser
         return (bool) preg_match('/\b(event\s+cancell?ed|annul[ée]e?)\b/iu', $wikitext);
     }
 
-    /** A name in any order: « Botella John » = « John Botella ». */
+    /** A name in any order: « Dupont Jean » = « Jean Dupont ». */
     public static function nameKey(string $name): string
     {
         $ascii = (string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', mb_strtolower($name));

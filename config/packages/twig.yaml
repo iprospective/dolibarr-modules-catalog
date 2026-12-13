@@ -1,5 +1,15 @@
 twig:
     file_name_pattern: '*.twig'
+    # the publisher of the site, for the legal notice and the privacy page (RM4152): from .env.local, never in git
+    globals:
+        legal:
+            publisher: '%env(default::LEGAL_PUBLISHER)%'
+            status: '%env(default::LEGAL_STATUS)%'
+            ids: '%env(default::LEGAL_IDS)%'
+            address: '%env(default::LEGAL_ADDRESS)%'
+            phone: '%env(default::LEGAL_PHONE)%'
+            email: '%env(default::LEGAL_EMAIL)%'
+            director: '%env(default::LEGAL_DIRECTOR)%'
 
 when@test:
     twig:

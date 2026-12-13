@@ -97,7 +97,7 @@ final class EditorsBuildCommand extends Command
             }
         }
 
-        // an account named after the editor and a person (« atm-greg ») is a member, not the editor (RM4009)
+        // an account named after the editor and a person (« acme-jean ») is a member, not the editor (RM4009)
         $accounts = new \App\Editor\EditorAccounts(array_map(static fn (array $e) => ['id' => (int) $e['id'], 'name' => $e['name'], 'aliases' => json_decode((string) $e['aliases'], true) ?: [], 'website' => $e['website'], 'owners' => json_decode((string) $e['github_owners'], true) ?: []],
             $this->em->getConnection()->fetchAllAssociative('SELECT id, name, aliases, website, github_owners FROM editor')));
 

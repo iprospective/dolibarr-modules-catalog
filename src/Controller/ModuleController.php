@@ -169,7 +169,7 @@ final class ModuleController extends AbstractController
                 new Column('editor', 'Éditeur', true, Column::text('editor', 'éditeur…')),
                 new Column('category', 'Catégorie', true, Column::text('category', 'catégorie…')),
                 new Column('score', 'Similarité', true, null, 'num'),
-                new Column('terms', 'Termes communs'),
+                new Column('terms', 'Points communs (fonctionnalités, sinon mots)'),
                 new Column('quality', 'Qualité', true, null, 'num', true),
                 new Column('lifecycle', 'Cycle de vie', false, Column::select('lifecycle', $lifecycles), '', true),
             ]],

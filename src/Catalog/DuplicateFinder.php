@@ -305,7 +305,7 @@ final class DuplicateFinder
     private function similarityScores(): array
     {
         $out = [];
-        foreach ($this->em->getConnection()->fetchAllNumeric('SELECT LEAST(module_id, similar_id), GREATEST(module_id, similar_id), MAX(score) FROM module_similarity GROUP BY 1, 2') as [$a, $b, $score]) {
+        foreach ($this->em->getConnection()->fetchAllNumeric('SELECT LEAST(module_id, similar_id), GREATEST(module_id, similar_id), MAX(COALESCE(text_score, score)) FROM module_similarity GROUP BY 1, 2') as [$a, $b, $score]) {
             $out[$a.'-'.$b] = (float) $score;
         }
 

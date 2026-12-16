@@ -13,6 +13,8 @@
     {% if contexts %}<dt>Contextes</dt><dd>{% for c, n in contexts|slice(0, 30, true) %}<a class="tag" href="{{ path('feature_context_show', {name: c}) }}" title="{{ n }} module(s)">{{ c }} · {{ n }}</a>{% endfor %}</dd>{% endif %}
 </dl>
 
+{% include 'hook/_core_calls.html.twig' %}
+
 <h2>Fonctionnalités qu'il sert</h2>
 {% if classes %}
 <table><thead><tr><th>Classe de fonctionnalités</th><th>Pourquoi</th></tr></thead><tbody>

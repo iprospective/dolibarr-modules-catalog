@@ -74,6 +74,7 @@ bin/console app:people:company-accounts  # comptes au nom d'une société : memb
 bin/console app:code:gitlab-copies       # copies privées des dépôts des modules et de leurs forks dans GitLab (GITLAB_URL, GITLAB_THIRDPARTY_GROUP, GITLAB_THIRDPARTY_TOKEN)
 bin/console app:core:index               # interface du cœur de Dolibarr par version (fonctions, classes, méthodes, fichiers), depuis un clone local
 bin/console app:core:modules-index       # modules du cœur et leurs dépendances par version (graphe du cœur), depuis le même clone
+bin/console app:core:calls-index         # où le cœur appelle chaque hook, ouvre chaque contexte, déclenche chaque trigger (dernière version publiée)
 bin/console app:analyse:compat           # compatibilité calculée depuis le code et audit du code des modules (après app:core:index et app:collect:code)
 bin/console app:quality:compute          # cycle de vie, scores, notes des éditeurs et contributeurs
 ```

@@ -25,9 +25,10 @@ final class PublicAccessTest extends DatabaseTestCase
         $em->flush();
     }
 
-    public function testThePagesArePublicAndNeverIndexed(): void
+    public function testThePagesArePublicAndTheCatalogueIsNotIndexed(): void
     {
-        foreach (['/', '/modules', '/modules/acmestock', '/editors', '/editors/acme', '/people', '/features/classes', '/partenaires', '/numeros', '/forges', '/sources', '/qualite', '/login'] as $url) {
+        // the home page and the general pages are indexable (RobotsTest), never the catalogue itself
+        foreach (['/modules', '/modules/acmestock', '/editors', '/editors/acme', '/people', '/features/classes', '/partenaires', '/numeros', '/forges', '/sources', '/qualite', '/login'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow', $url);

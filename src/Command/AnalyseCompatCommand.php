@@ -234,7 +234,14 @@ final class AnalyseCompatCommand extends Command
         $out['core_copies'] = \count($copies);
 
         // tests, continuous integration (at the top of the repository), activity
-        $out['tests'] = [] !== array_filter($paths, static fn ($p) => (bool) preg_match('#(^|/)(tests?/|phpunit\.xml)#i', $p));
+        // the tests the ModuleBuilder generates, left as they are, are not tests of the module
+        $testFiles = array_values(array_filter($paths, static fn ($p) => (bool) preg_match('#(^|/)tests?/.*\.php$#i', $p)));
+        $kinds = [];
+        foreach ($this->mirror->read($url, \array_slice($testFiles, 0, 40), 1_000_000) as $content) {
+            $kinds[] = PackageCheck::testKind($content);
+        }
+        $out['tests'] = \in_array('real', $kinds, true);
+        $out['tests_skeleton'] = !$out['tests'] && \in_array('skeleton', $kinds, true);
         $out['ci'] = array_values(array_unique(array_filter(array_map(static fn ($p) => preg_match('#^(\.github/workflows/|\.gitlab-ci\.yml$|\.travis\.yml$|\.circleci/|Jenkinsfile$)#', $p, $m) ? rtrim($m[1], '/') : null, $this->mirror->paths($url)))));
         $now = time();
         $log = $this->mirror->log($url, $path);

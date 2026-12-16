@@ -7,6 +7,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ### Ajouté
 - Copies privées des dépôts des modules tiers et de leurs forks (ceux qui apportent quelque chose) dans GitLab, rangées par propriétaire d'origine : importées par GitLab lui-même depuis la forge, sans intégration continue (le code tiers n'est jamais exécuté), tickets ni demandes de fusion ; suivies en base, la commande se relance sans refaire ce qui est fait.
 
+### Modifié
+- Modules similaires : calculés d'abord sur ce que font les modules (les fonctionnalités couvertes, pondérées par leur rareté, deux fonctionnalités proches comptant pour leur proximité), le texte du nom et de la description n'étant plus qu'un complément, ou le seul critère quand un module n'a pas encore de fonctionnalités. La fiche montre les fonctionnalités en commun (« A ≈ B ») et, au survol du score, sa part fonctionnelle et sa part textuelle. La recherche des doublons continue de lire la seule similarité du texte.
+
 ## 2026-12-13 — version 5c738370e997 (graphe du cœur, mentions légales dans la configuration)
 
 ### Ajouté

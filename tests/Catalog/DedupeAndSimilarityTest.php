@@ -133,7 +133,7 @@ final class DedupeAndSimilarityTest extends DatabaseTestCase
         $this->exec('app:collect:dolistore');
         $this->exec('app:collect:descriptors', ['paths' => [__DIR__.'/../fixtures/workspace/custom']]);
         $display = $this->exec('app:compute:similarity', ['--min-score' => '0.05']);
-        self::assertMatchesRegularExpression('/\d+ module\(s\) comparés, [1-9]\d* avec des modules similaires/', $display);
+        self::assertMatchesRegularExpression('/comparés \(\d+ avec des fonctionnalités\),\s+[1-9]\d*\s+avec\s+des\s+modules\s+similaires/', $display);
 
         $modules = static::getContainer()->get(ModuleRepository::class);
         $similar = $modules->similarTo($modules->findOneByKey('dolistore-101'));

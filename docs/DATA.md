@@ -76,6 +76,7 @@ bin/console app:classify:core-export <dir>   ; bin/console app:classify:core-imp
 bin/console app:collect:docs --workers=8   # README et changelog (dépôts dont le commit a changé)
 bin/console app:features:extract-export <dir>; bin/console app:features:extract-import <dir>/result-*.json --source …
 bin/console app:features:block-export <dir>  ; bin/console app:features:group-import <dir>/result-*.json
+bin/console app:core:calls-index ; bin/console app:features:hooks-export <dir> ; bin/console app:features:hooks-import <dir>/result-hooks-*.json
 
 bin/console app:compute:similarity
 bin/console app:snapshot:export <DATA_DIR>/snapshots

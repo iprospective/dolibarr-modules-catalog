@@ -17,7 +17,7 @@
 <li>Langues : {% for l in pk.languages ?? [] %}<code>{{ l }}</code>{{ not loop.last ? ' ' }}{% else %}<span class="muted">aucun fichier de langue</span>{% endfor %}{% if pk.missing_translations ?? 0 %} — <span class="status status-warn">{{ pk.missing_translations }} texte(s) sans traduction</span>{% endif %}</li>
 {% if pk.libraries ?? [] %}<li>Librairies embarquées : {% for l in pk.libraries %}<code>{{ l.name }} {{ l.version }}</code>{% if l.vulnerabilities %} <span class="tag warn" title="{{ l.vulnerabilities|join(', ') }}">{{ l.vulnerabilities|length }} vulnérabilité(s)</span>{% endif %}{{ not loop.last ? ', ' }}{% endfor %}</li>{% endif %}
 {% if pk.core_copies ?? 0 %}<li><span class="status status-warn">{{ pk.core_copies }} fichier(s) copié(s) du cœur tels quels</span> : ils ne suivront pas les corrections de Dolibarr.</li>{% endif %}
-<li>Tests : {{ (pk.tests ?? false) ? 'oui' : 'aucun' }} · intégration continue : {% for c in pk.ci ?? [] %}<code>{{ c }}</code>{{ not loop.last ? ', ' }}{% else %}aucune{% endfor %}</li>
+<li>Tests : {{ (pk.tests ?? false) ? 'oui' : ((pk.tests_skeleton ?? false) ? 'seulement ceux générés par le ModuleBuilder, non complétés' : 'aucun') }} · intégration continue : {% for c in pk.ci ?? [] %}<code>{{ c }}</code>{{ not loop.last ? ', ' }}{% else %}aucune{% endfor %}</li>
 {% set h = pk.history ?? null %}{% if h and h.commits %}<li>Historique : {{ h.commits }} commit(s){% if h.first %} depuis {{ h.first|date('m/Y') }}{% endif %} — {{ h.commits_12m }} sur 12 mois, {{ h.commits_24m }} sur 24 mois dont {{ h.fixes_24m }} correctif(s){% if h.last %} ; dernier le {{ h.last|date('d/m/Y') }}{% endif %}</li>{% endif %}
 </ul>
 {% endif %}

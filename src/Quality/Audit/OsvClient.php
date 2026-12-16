@@ -6,15 +6,18 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * The known vulnerabilities of a version of a library, from the public database OSV (osv.dev, RM4135):
- * only the name and the version of the library are sent. Answers are kept (a version of a library does
- * not change; a new advisory is caught when the cache is emptied).
+ * only the name and the version of the library are sent. Answers are kept for a while: a version of a
+ * library does not change, but new advisories are published — an answer older than the time to live is
+ * asked again.
  */
 final class OsvClient
 {
-    /** @var array<string, list<array{id: string, summary: string}>>|null */
+    public const TTL = 30 * 86400;
+
+    /** @var array<string, array{at: int, v: list<array{id: string, summary: string}>}>|null */
     private ?array $cache = null;
 
-    public function __construct(private readonly HttpClientInterface $http, private readonly string $cacheFile)
+    public function __construct(private readonly HttpClientInterface $http, private readonly string $cacheFile, private readonly int $ttl = self::TTL)
     {
     }
 
@@ -29,7 +32,7 @@ final class OsvClient
         $todo = [];
         foreach ($libs as $l) {
             $k = $l['ecosystem'].':'.$l['name'].'@'.$l['version'];
-            if (!isset($this->cache[$k])) {
+            if (!isset($this->cache[$k]['at']) || $this->cache[$k]['at'] < time() - $this->ttl) {
                 $todo[$k] = $l;
             }
         }
@@ -41,14 +44,14 @@ final class OsvClient
                 continue; // not this time: asked again next time
             }
             foreach (array_keys($chunk) as $i => $k) {
-                $this->cache[$k] = array_map(static fn ($v) => ['id' => (string) ($v['id'] ?? ''), 'summary' => ''], $r['results'][$i]['vulns'] ?? []);
+                $this->cache[$k] = ['at' => time(), 'v' => array_map(static fn ($v) => ['id' => (string) ($v['id'] ?? ''), 'summary' => ''], $r['results'][$i]['vulns'] ?? [])];
             }
         }
         $this->save();
         $out = [];
         foreach ($libs as $l) {
             $k = $l['ecosystem'].':'.$l['name'].'@'.$l['version'];
-            $out[$k] = $this->cache[$k] ?? [];
+            $out[$k] = $this->cache[$k]['v'] ?? [];
         }
 
         return $out;
@@ -56,7 +59,12 @@ final class OsvClient
 
     private function load(): void
     {
-        $this->cache ??= is_file($this->cacheFile) ? (json_decode((string) file_get_contents($this->cacheFile), true) ?: []) : [];
+        if (null !== $this->cache) {
+            return;
+        }
+        $read = is_file($this->cacheFile) ? (json_decode((string) file_get_contents($this->cacheFile), true) ?: []) : [];
+        // an answer without its date (first format of the cache) is asked again
+        $this->cache = array_filter($read, static fn ($e) => \is_array($e) && isset($e['at'], $e['v']));
     }
 
     private function save(): void

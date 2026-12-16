@@ -16,9 +16,14 @@ final class CoreGraphController extends AbstractController
     {
         $all = $request->query->getBoolean('tous');
         $rankdir = \in_array($request->query->getString('sens'), ['LR', 'TB'], true) ? $request->query->getString('sens') : 'LR';
-        $data = $graph->data();
+        // one version of Dolibarr (RM4204), or today's descriptors
+        $versions = $graph->versions();
+        $v = $request->query->getString('version');
+        $major = ctype_digit($v) && \in_array((int) $v, $versions, true) ? (int) $v : null;
+        $data = null === $major ? $graph->data() : $graph->versionData($major);
 
-        return $this->render('module/core_graph.html.twig', ['svg' => $graph->svg($all, $rankdir), 'all' => $all, 'rankdir' => $rankdir,
-            'nodes' => \count($data['nodes']), 'edges' => \count($data['edges']), 'families' => CoreGraph::FAMILIES]);
+        return $this->render('module/core_graph.html.twig', ['svg' => $graph->svg($all, $rankdir, $major), 'all' => $all, 'rankdir' => $rankdir,
+            'nodes' => \count($data['nodes']), 'edges' => \count($data['edges']), 'families' => CoreGraph::FAMILIES,
+            'versions' => $versions, 'major' => $major, 'develop' => [] !== $versions ? max($versions) : null, 'changes' => null !== $major ? $graph->changes($major) : null]);
     }
 }

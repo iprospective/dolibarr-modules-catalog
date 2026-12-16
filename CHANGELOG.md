@@ -5,6 +5,20 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Hooks et triggers reliés aux classes de fonctionnalités qu'ils servent, avec pourquoi : décidé par le rôle de chacun (sa documentation, où le cœur l'appelle, dans quels contextes), jamais par des comptes — les modules qui les utilisent ne font que proposer des classes à examiner. Un hook générique n'est relié qu'aux fonctionnalités qui sont ce mécanisme ; un lien posé à la main n'est jamais remplacé.
+- Indexation par les moteurs de recherche ouverte aux seules pages générales et à l'accueil (à quoi sert l'outil, à propos, mentions légales, confidentialité, contact, aide), listées dans `/sitemap.xml` et `/robots.txt` ; le reste du catalogue reste exclu le temps de l'affiner, et aucun lien n'est suivi (« nofollow » partout).
+- Hooks, contextes et triggers : où le cœur les appelle, lu dans le code de sa dernière version publiée — pour un hook, les fichiers et fonctions qui l'exécutent avec les contextes que chaque fichier ouvre ; pour un contexte, la page qui l'ouvre et les hooks qu'elle appelle ; pour un trigger, la méthode qui le déclenche (Facture::validate() pour BILL_VALIDATE). Un hook ou un contexte que le cœur n'appelle pas est signalé comme propre à un module tiers, retiré ou calculé.
+- Graphe du cœur version par version, de la 4 à develop : les modules et les dépendances que déclarait chaque version (lus dans ses descripteurs, au clone local de Dolibarr), ce qui est apparu depuis la version précédente en vert, et la liste des changements — modules ajoutés ou retirés, dépendances et conflits gagnés ou perdus.
+- Copies privées des dépôts des modules tiers et de leurs forks (ceux qui apportent quelque chose) dans GitLab, rangées par propriétaire d'origine : importées par GitLab lui-même depuis la forge, sans intégration continue (le code tiers n'est jamais exécuté), tickets ni demandes de fusion ; suivies en base, la commande se relance sans refaire ce qui est fait.
+
+### Modifié
+- Modules similaires : calculés d'abord sur ce que font les modules (les fonctionnalités couvertes, pondérées par leur rareté, deux fonctionnalités proches comptant pour leur proximité), le texte du nom et de la description n'étant plus qu'un complément, ou le seul critère quand un module n'a pas encore de fonctionnalités. La fiche montre les fonctionnalités en commun (« A ≈ B ») et, au survol du score, sa part fonctionnelle et sa part textuelle. La recherche des doublons continue de lire la seule similarité du texte.
+- Audit du code : le descripteur du module est contrôlé — numéro laissé à 500000 par le ModuleBuilder, init() et remove() redéfinies sans appeler _init() / _remove() (ce qui crée puis retire menus, droits, constantes et tables) ou sans en renvoyer le résultat. Les tests générés par le ModuleBuilder et laissés tels quels ne comptent plus comme des tests du module.
+- Vulnérabilités connues des librairies : les réponses de la base OSV gardées en cache sont redemandées après 30 jours, pour suivre les nouveaux avis.
+
+## 2026-12-13 — version 5c738370e997 (graphe du cœur, mentions légales dans la configuration)
+
+### Ajouté
 - Graphe des dépendances entre les modules du cœur (Cœur › graphe) : dessiné par Graphviz, groupé par famille, chaque module menant à sa fiche, sa taille selon le nombre de modules tiers qui en dépendent, les conflits en pointillé. Sur la fiche d'un module du cœur, son voisinage : ce dont il dépend, ce qu'il entraîne par ricochet, ce qui dépend de lui.
 
 ### Modifié

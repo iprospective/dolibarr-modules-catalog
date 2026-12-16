@@ -36,26 +36,13 @@ final class CoreIndexCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $repo = (string) $input->getOption('repository');
-        if (str_starts_with($repo, '%kernel.project_dir%')) {
-            $repo = \dirname(__DIR__, 2).substr($repo, \strlen('%kernel.project_dir%'));
-        }
+        $repo = self::repository((string) $input->getOption('repository'));
         if (!is_dir($repo)) {
             $io->error('Clone de Dolibarr introuvable : '.$repo);
 
             return Command::FAILURE;
         }
-        // the last release of each major version
-        $releases = [];
-        foreach (explode("\n", trim($this->git($repo, ['tag', '-l']))) as $tag) {
-            if (preg_match('/^(\d+)\.0\.(\d+)$/', $tag, $m) && (int) $m[1] >= (int) $input->getOption('from')) {
-                if (!isset($releases[(int) $m[1]]) || version_compare($tag, $releases[(int) $m[1]], '>')) {
-                    $releases[(int) $m[1]] = $tag;
-                }
-            }
-        }
-        ksort($releases);
-        $releases[max(array_keys($releases)) + 1] = (string) $input->getOption('develop');
+        $releases = self::releases($repo, (int) $input->getOption('from'), (string) $input->getOption('develop'));
 
         /** @var array<string, array<string, array<int, string>>> $all kind => name => major => detail */
         $all = [];
@@ -113,6 +100,37 @@ final class CoreIndexCommand extends Command
         $io->success(sprintf('%d symboles du cœur indexés, versions %d à %d (develop).', $n, min(array_keys($releases)), max(array_keys($releases))));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * The last release of each major version from $from, and the development branch as the next one.
+     *
+     * @return array<int, string> major => tag (or branch)
+     */
+    public static function releases(string $repo, int $from, string $develop = 'develop'): array
+    {
+        $p = new Process(['git', '-C', $repo, 'tag', '-l']);
+        $p->mustRun();
+        $releases = [];
+        foreach (explode("\n", trim($p->getOutput())) as $tag) {
+            if (preg_match('/^(\d+)\.0\.(\d+)$/', $tag, $m) && (int) $m[1] >= $from) {
+                if (!isset($releases[(int) $m[1]]) || version_compare($tag, $releases[(int) $m[1]], '>')) {
+                    $releases[(int) $m[1]] = $tag;
+                }
+            }
+        }
+        ksort($releases);
+        if ([] !== $releases) {
+            $releases[max(array_keys($releases)) + 1] = $develop;
+        }
+
+        return $releases;
+    }
+
+    /** The path of the clone given as option, %kernel.project_dir% resolved. */
+    public static function repository(string $option): string
+    {
+        return str_starts_with($option, '%kernel.project_dir%') ? \dirname(__DIR__, 2).substr($option, \strlen('%kernel.project_dir%')) : $option;
     }
 
     private function git(string $repo, array $args): string

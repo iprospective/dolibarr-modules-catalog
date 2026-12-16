@@ -1,0 +1,17 @@
+{# Where the core calls a hook, opens a context or starts a trigger (RM4205): read in its code. #}
+{% set verb = {hook: "l'appelle", context: "l'ouvre", trigger: 'le déclenche'}[kind] %}
+<h2>Où le cœur {{ verb }}</h2>
+{% if calls %}
+<p class="muted">Lu dans le code de Dolibarr {{ calls[0].version }}{% if kind == 'hook' %} ; les contextes sont ceux que le fichier ouvre (<code>initHooks</code>) : un module y implémente ce hook pour agir à cet endroit{% endif %}.</p>
+{% if calls|length > 15 %}<details><summary>{{ calls|length }} endroits</summary>{% endif %}
+<table><thead><tr><th>Fichier</th><th>{{ kind == 'trigger' ? 'Méthode' : 'Fonction' }}</th>{% if kind == 'hook' %}<th>Contextes du fichier</th>{% endif %}</tr></thead><tbody>
+{% for c in calls %}<tr>
+    <td><a href="https://github.com/Dolibarr/dolibarr/blob/{{ c.version }}/htdocs/{{ c.file }}#L{{ c.line }}" rel="noopener nofollow"><code>{{ c.file }}</code></a>{% if c.count > 1 %} <span class="muted">×{{ c.count }}</span>{% endif %}</td>
+    <td>{{ c.function ? ('<code>' ~ c.function|e ~ '()</code>')|raw : '<span class="muted">page</span>' }}</td>
+    {% if kind == 'hook' %}<td>{% for x in c.contexts %}<a class="tag" href="{{ path('feature_context_show', {name: x}) }}">{{ x }}</a>{% else %}<span class="muted">aucun dans ce fichier (celui de la page qui l'inclut)</span>{% endfor %}</td>{% endif %}
+</tr>{% endfor %}
+</tbody></table>
+{% if calls|length > 15 %}</details>{% endif %}
+{% else %}
+<p class="muted">Le cœur ne {{ kind == 'hook' ? "l'appelle" : (kind == 'context' ? "l'ouvre" : 'le déclenche') }} nulle part avec ce nom écrit en clair dans sa dernière version : {{ kind == 'hook' ? "hook d'un module tiers, retiré du cœur, ou appelé sous un nom calculé" : (kind == 'context' ? 'contexte propre à un module tiers, retiré, ou ouvert sous un nom calculé' : "code d'un module tiers, retiré du cœur, ou calculé (OBJET_CREATE…)") }}.</p>
+{% endif %}

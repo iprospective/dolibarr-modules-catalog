@@ -11,6 +11,29 @@ final class PackageCheck
     /** a JavaScript library shipped as a file named after its version: « jquery-3.4.1.min.js » */
     private const JS_LIB = '#(?:^|/)(jquery|jquery-ui|bootstrap|moment|chart|select2|datatables|tinymce|ckeditor|handlebars|lodash|underscore|vue|angular|dompurify)[.-]v?(\d+\.\d+(?:\.\d+)?)(?:[.-]min)?\.js$#i';
 
+    /** test methods of the files the ModuleBuilder generates (test/phpunit/MyObjectTest.php, functional/MyModuleFunctionalTest.php) */
+    private const BUILDER_TESTS = ['testsomething', 'testenabledevelopermode', 'testmoduleenabled', 'testconfigurationpage', 'testaboutpage', 'testaboutpagerendersmarkdownreadme', 'testboxdeclared', 'testtriggerdeclared', 'testtriggerenabled'];
+
+    /**
+     * What a file of tests holds: null when no test method, 'skeleton' when only the methods the
+     * ModuleBuilder generates (testSomething, test<Object>Create/Delete, the functional ones), 'real' otherwise.
+     */
+    public static function testKind(string $content): ?string
+    {
+        if (!preg_match_all('/function\s+(test\w+)\s*\(/i', $content, $m)) {
+            return null;
+        }
+        $builder = str_contains($content, 'testSomething') || str_contains($content, 'testEnableDeveloperMode');
+        foreach ($m[1] as $name) {
+            $name = strtolower($name);
+            if (!$builder || (!\in_array($name, self::BUILDER_TESTS, true) && !preg_match('/^test\w+(create|delete)$/', $name))) {
+                return 'real';
+            }
+        }
+
+        return 'skeleton';
+    }
+
     /** @return list<string> the keys of a .lang file (« Key=Value » lines) */
     public static function langKeys(string $content): array
     {

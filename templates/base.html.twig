@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta name="robots" content="noindex, nofollow">
+    <meta name="robots" content="{{ app.request.attributes.get('_robots', 'noindex, nofollow') }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Catalogue des modules Dolibarr{% endblock %}</title>

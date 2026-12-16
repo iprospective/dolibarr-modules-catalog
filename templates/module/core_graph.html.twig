@@ -5,12 +5,29 @@
 {% block page_tools %}<a href="{{ path('module_graph') }}">Toutes les dépendances déclarées</a>{% endblock %}
 
 {% block body %}
-<h1>Les dépendances entre les modules du cœur</h1>
-<p class="muted">Les {{ nodes }} modules du cœur de Dolibarr et leurs {{ edges }} liens, tels que leurs descripteurs les déclarent, groupés par famille. Une flèche va d'un module vers celui dont il dépend ; un trait rouge en pointillé relie deux modules en conflit. La taille d'un module dit combien de modules tiers en dépendent. Cliquez sur un module pour sa fiche.</p>
+{% macro vlabel(v, develop) %}{{ v == develop ? 'develop (' ~ v ~ ')' : v }}{% endmacro %}
+<h1>Les dépendances entre les modules du cœur{% if major %} — version {{ _self.vlabel(major, develop) }}{% endif %}</h1>
+<p class="muted">Les {{ nodes }} modules du cœur de Dolibarr et leurs {{ edges }} liens, tels que leurs descripteurs les déclarent{% if major %} dans la dernière publication de la version {{ major }}{% if major == develop %} (branche develop){% endif %} ; en vert, ce qui est apparu depuis la version précédente{% endif %}, groupés par famille. Une flèche va d'un module vers celui dont il dépend ; un trait rouge en pointillé relie deux modules en conflit. La taille d'un module dit combien de modules tiers en dépendent. Cliquez sur un module pour sa fiche.</p>
 <form method="get" class="filters">
+    {% if versions is not empty %}<label>Version <select name="version" onchange="this.form.submit()"><option value="">aujourd'hui (fiches du catalogue)</option>{% for v in versions|reverse %}<option value="{{ v }}" {{ major == v ? 'selected' }}>{{ _self.vlabel(v, develop) }}</option>{% endfor %}</select></label>{% endif %}
     <label>Sens <select name="sens" onchange="this.form.submit()"><option value="LR" {{ rankdir == 'LR' ? 'selected' }}>de gauche à droite</option><option value="TB" {{ rankdir == 'TB' ? 'selected' }}>de haut en bas</option></select></label>
     <label><input type="checkbox" name="tous" value="1" {{ all ? 'checked' }} onchange="this.form.submit()"> montrer aussi les modules sans lien</label>
 </form>
+{% if changes and changes.previous %}
+{% set c = changes %}
+<details class="core-graph-changes" open>
+    <summary>Depuis la version {{ c.previous }} : {{ c.added|length }} module(s) ajouté(s), {{ c.removed|length }} retiré(s), {{ c.depends_added|length }} dépendance(s) ajoutée(s), {{ c.depends_removed|length }} retirée(s){% if c.conflicts_added or c.conflicts_removed %}, conflits {{ c.conflicts_added|length }} + / {{ c.conflicts_removed|length }} −{% endif %}</summary>
+    <ul>
+        {% if c.added %}<li>Modules ajoutés : {{ c.added|join(', ') }}</li>{% endif %}
+        {% if c.removed %}<li>Modules retirés : {{ c.removed|join(', ') }}</li>{% endif %}
+        {% for e in c.depends_added %}<li>{{ e[0] }} dépend désormais de {{ e[1] }}</li>{% endfor %}
+        {% for e in c.depends_removed %}<li>{{ e[0] }} ne dépend plus de {{ e[1] }}</li>{% endfor %}
+        {% for e in c.conflicts_added %}<li>{{ e[0] }} et {{ e[1] }} sont désormais en conflit</li>{% endfor %}
+        {% for e in c.conflicts_removed %}<li>{{ e[0] }} et {{ e[1] }} ne sont plus en conflit</li>{% endfor %}
+        {% if not (c.added or c.removed or c.depends_added or c.depends_removed or c.conflicts_added or c.conflicts_removed) %}<li>Aucun changement.</li>{% endif %}
+    </ul>
+</details>
+{% endif %}
 {% if svg %}
 <div class="core-graph-wrap">{{ svg|raw }}</div>
 {% else %}

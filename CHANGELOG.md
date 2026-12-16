@@ -5,6 +5,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Graphe du cœur version par version, de la 4 à develop : les modules et les dépendances que déclarait chaque version (lus dans ses descripteurs, au clone local de Dolibarr), ce qui est apparu depuis la version précédente en vert, et la liste des changements — modules ajoutés ou retirés, dépendances et conflits gagnés ou perdus.
 - Copies privées des dépôts des modules tiers et de leurs forks (ceux qui apportent quelque chose) dans GitLab, rangées par propriétaire d'origine : importées par GitLab lui-même depuis la forge, sans intégration continue (le code tiers n'est jamais exécuté), tickets ni demandes de fusion ; suivies en base, la commande se relance sans refaire ce qui est fait.
 
 ### Modifié

@@ -276,7 +276,9 @@ final class CodeAudit
                 if (null === $m || null === $m->stmts) {
                     continue; // the method of DolibarrModules: nothing to say
                 }
-                $calls = null !== $finder->findFirst($m->stmts, static fn (Node $n) => $n instanceof Node\Expr\MethodCall && $n->name instanceof Node\Identifier && $inner === strtolower($n->name->toString()));
+                // $this->_init(…), or parent::init(…) which calls it
+                $calls = null !== $finder->findFirst($m->stmts, static fn (Node $n) => ($n instanceof Node\Expr\MethodCall && $n->name instanceof Node\Identifier && $inner === strtolower($n->name->toString()))
+                    || ($n instanceof Node\Expr\StaticCall && $n->class instanceof Node\Name && 'parent' === strtolower($n->class->toString()) && $n->name instanceof Node\Identifier && \in_array(strtolower($n->name->toString()), [$method, $inner], true)));
                 $this->check($rule, $rel, $m, $calls && self::returnsValue($m), $calls
                     ? $method.'() ne renvoie pas le résultat de '.$inner.'()'
                     : $method.'() n\'appelle pas '.$inner.'() : '.('init' === $method ? 'menus, droits, constantes et tables déclarés ne sont pas créés' : 'menus, droits et constantes restent après la désactivation'));

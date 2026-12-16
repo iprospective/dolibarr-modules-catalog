@@ -108,7 +108,7 @@ $ok = filter_var($x, FILTER_SANITIZE_STRING);
 class modGood extends DolibarrModules {
     public function __construct($db) { $this->numero = 436100; }
     public function init($options = "") { $sql = []; return $this->_init($sql, $options); }
-    public function remove($options = "") { return $this->_remove([], $options); }
+    public function remove($options = "") { return parent::remove($options); }
 }',
             'other/core/modules/modBad.class.php' => '<?php
 class modBad extends DolibarrModules {

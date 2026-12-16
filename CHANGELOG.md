@@ -5,6 +5,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
+- Hooks, contextes et triggers : où le cœur les appelle, lu dans le code de sa dernière version publiée — pour un hook, les fichiers et fonctions qui l'exécutent avec les contextes que chaque fichier ouvre ; pour un contexte, la page qui l'ouvre et les hooks qu'elle appelle ; pour un trigger, la méthode qui le déclenche (Facture::validate() pour BILL_VALIDATE). Un hook ou un contexte que le cœur n'appelle pas est signalé comme propre à un module tiers, retiré ou calculé.
 - Graphe du cœur version par version, de la 4 à develop : les modules et les dépendances que déclarait chaque version (lus dans ses descripteurs, au clone local de Dolibarr), ce qui est apparu depuis la version précédente en vert, et la liste des changements — modules ajoutés ou retirés, dépendances et conflits gagnés ou perdus.
 - Copies privées des dépôts des modules tiers et de leurs forks (ceux qui apportent quelque chose) dans GitLab, rangées par propriétaire d'origine : importées par GitLab lui-même depuis la forge, sans intégration continue (le code tiers n'est jamais exécuté), tickets ni demandes de fusion ; suivies en base, la commande se relance sans refaire ce qui est fait.
 

@@ -80,7 +80,11 @@ final class HookTriggerController extends AbstractController
             new Column('score', 'Score', true, null, 'num'),
         ]];
 
-        return $this->render('hook/context.html.twig', ['item' => $item, 'list' => $list, 'hooks' => $hooks]);
+        // where the core opens it, and the hooks it calls there (RM4205)
+        $calls = $this->calls('context', $name);
+        $coreHooks = $this->db->fetchAllKeyValue("SELECT name, SUM(count) FROM core_call WHERE kind = 'hook' AND jsonb_exists(contexts::jsonb, ?) GROUP BY name ORDER BY 2 DESC, 1", [$name]);
+
+        return $this->render('hook/context.html.twig', ['item' => $item, 'list' => $list, 'hooks' => $hooks, 'calls' => $calls, 'core_hooks' => $coreHooks]);
     }
 
     #[Route('/features/hooks/{method}', name: 'feature_hook_show', priority: 10, requirements: ['method' => '[A-Za-z0-9_]+'])]
@@ -98,7 +102,7 @@ final class HookTriggerController extends AbstractController
         }
         arsort($contexts);
 
-        return $this->show('hook', $item, $modules, $this->classes('feature_hook', 'hook_id', $item['id']), $request, $contexts);
+        return $this->show('hook', $item, $modules, $this->classes('feature_hook', 'hook_id', $item['id']), $request, $contexts, $this->calls('hook', $method));
     }
 
     #[Route('/features/triggers/{code}', name: 'feature_trigger_show', priority: 10, requirements: ['code' => '[A-Z0-9_]+'])]
@@ -109,10 +113,23 @@ final class HookTriggerController extends AbstractController
         $modules = $this->db->fetchAllAssociative('SELECT m.module_key, m.name, COALESCE(e.name, m.editor_name) AS editor, m.quality_score AS score, mt.evidence
             FROM module_trigger mt JOIN module m ON m.id = mt.module_id LEFT JOIN editor e ON e.id = m.editor_id WHERE mt.trigger_id = ?', [$item['id']]);
 
-        return $this->show('trigger', $item, $modules, $this->classes('feature_trigger', 'trigger_id', $item['id']), $request, []);
+        return $this->show('trigger', $item, $modules, $this->classes('feature_trigger', 'trigger_id', $item['id']), $request, [], $this->calls('trigger', $code));
     }
 
-    private function show(string $kind, array $item, array $modules, array $classes, Request $request, array $contexts): Response
+    /**
+     * Where the core calls a hook, opens a context or starts a trigger (RM4205), read in its code; hooks
+     * are compared without case, as PHP compares the names of methods.
+     *
+     * @return list<array{file: string, function: string, line: int, count: int, contexts: list<string>, version: string}>
+     */
+    private function calls(string $kind, string $name): array
+    {
+        $rows = $this->db->fetchAllAssociative('SELECT file, function, line, count, contexts, version FROM core_call WHERE kind = ? AND '.('hook' === $kind ? 'lower(name) = lower(?)' : 'name = ?').' ORDER BY file, line', [$kind, $name]);
+
+        return array_map(static fn ($r) => ['contexts' => json_decode((string) $r['contexts'], true) ?: []] + $r, $rows);
+    }
+
+    private function show(string $kind, array $item, array $modules, array $classes, Request $request, array $contexts, array $calls = []): Response
     {
         $list = ArrayList::build($request, 'modules', $modules, [
             'module' => static fn ($m) => $m['name'].' '.$m['module_key'],
@@ -127,7 +144,7 @@ final class HookTriggerController extends AbstractController
             new Column('evidence', 'Dans le code'),
         ]))];
 
-        return $this->render('hook/show.html.twig', ['kind' => $kind, 'item' => $item, 'list' => $list, 'classes' => $classes, 'contexts' => $contexts]);
+        return $this->render('hook/show.html.twig', ['kind' => $kind, 'item' => $item, 'list' => $list, 'classes' => $classes, 'contexts' => $contexts, 'calls' => $calls]);
     }
 
     /** @return list<array{ref: string, label: string, note: ?string, origin: string}> */

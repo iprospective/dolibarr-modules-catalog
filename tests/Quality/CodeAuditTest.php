@@ -100,4 +100,37 @@ $ok = filter_var($x, FILTER_SANITIZE_STRING);
         self::assertSame(['ok' => 0, 'ko' => 1], $a->checks['php_removed']);
         self::assertSame(0, $a->scores()['compatibilité PHP']);
     }
+
+    public function testDescriptorNumberInstallAndRemove(): void
+    {
+        $a = $this->audit([
+            'core/modules/modGood.class.php' => '<?php
+class modGood extends DolibarrModules {
+    public function __construct($db) { $this->numero = 436100; }
+    public function init($options = "") { $sql = []; return $this->_init($sql, $options); }
+    public function remove($options = "") { return $this->_remove([], $options); }
+}',
+            'other/core/modules/modBad.class.php' => '<?php
+class modBad extends DolibarrModules {
+    public function __construct($db) { $this->numero = 500000; }
+    public function init($options = "") { $this->_init([], $options); }
+    public function remove($options = "") { return 1; }
+}',
+        ]);
+        $rules = self::rules($a);
+        self::assertContains('module_number@other/core/modules/modBad.class.php:3', $rules);
+        self::assertContains('module_install@other/core/modules/modBad.class.php:4', $rules);
+        self::assertContains('module_remove@other/core/modules/modBad.class.php:5', $rules);
+        self::assertSame(['ok' => 1, 'ko' => 1], $a->checks['module_number']);
+        self::assertSame(['ok' => 1, 'ko' => 1], $a->checks['module_remove']);
+    }
+
+    public function testTestsGeneratedByTheModuleBuilderAreNotTests(): void
+    {
+        $skeleton = '<?php class MyObjectTest extends TestCase { public function testSomething() {} public function testMyObjectCreate() {} public function testMyObjectDelete($id) {} }';
+        self::assertSame('skeleton', \App\Quality\Audit\PackageCheck::testKind($skeleton));
+        self::assertSame('real', \App\Quality\Audit\PackageCheck::testKind(str_replace('testMyObjectDelete', 'testInvoiceTotals', $skeleton)));
+        self::assertSame('real', \App\Quality\Audit\PackageCheck::testKind('<?php class T { function testInvoiceCreate() {} }'));
+        self::assertNull(\App\Quality\Audit\PackageCheck::testKind('<?php class Helper {}'));
+    }
 }

@@ -36,6 +36,9 @@ final class CodeAudit
         'hooks_return' => ['Hooks qui renvoient une valeur', 'robustesse', 'important', 2],
         'triggers_return' => ['Triggers qui renvoient un entier', 'robustesse', 'important', 2],
         'debug' => ['Pas de code de mise au point', 'robustesse', 'mineur', 1],
+        'module_number' => ['Numéro de module choisi (pas celui du ModuleBuilder)', 'robustesse', 'important', 2],
+        'module_install' => ['Activation qui crée ce que le module déclare (init() appelle _init())', 'robustesse', 'important', 2],
+        'module_remove' => ['Désactivation qui nettoie (remove() appelle _remove())', 'robustesse', 'important', 2],
         'langs' => ['Traductions chargées', 'robustesse', 'mineur', 1],
         'vulnerable_libs' => ['Librairies embarquées sans vulnérabilité connue', 'sécurité', 'critique', 4],
         'sql_prefix' => ['Tables créées avec le préfixe llx_', 'paquet', 'important', 2],
@@ -223,6 +226,11 @@ final class CodeAudit
             }
         }
 
+        // the descriptor of the module: its number, what its activation and deactivation do
+        if (preg_match('#(^|/)core/modules/mod[^/]+\.class\.php$#i', $rel)) {
+            $this->descriptor($rel, $finder, $ast);
+        }
+
         // translations used, files of translation loaded
         foreach ($finder->find($ast, static fn (Node $n) => $n instanceof Node\Expr\MethodCall && $n->var instanceof Node\Expr\Variable && 'langs' === $n->var->name && $n->name instanceof Node\Identifier) as $call) {
             $name = strtolower($call->name->toString());
@@ -234,6 +242,45 @@ final class CodeAudit
                 $this->firstTrans = ['file' => $rel, 'line' => $call->getStartLine()];
             }
             $this->loadsLangs = $this->loadsLangs || \in_array($name, ['load', 'loadlangs'], true);
+        }
+    }
+
+    /** Number left by the ModuleBuilder in the descriptor it generates, to be replaced by a reserved one. */
+    public const BUILDER_NUMBER = 500000;
+
+    /**
+     * The descriptor of a module (a class of DolibarrModules): a number of its own, init() and remove()
+     * that, when the module overrides them, still call _init() / _remove() — what creates and removes the
+     * menus, permissions, constants and tables the module declares — and return their result.
+     *
+     * @param Node[] $ast
+     */
+    private function descriptor(string $rel, NodeFinder $finder, array $ast): void
+    {
+        foreach ($finder->findInstanceOf($ast, Node\Stmt\Class_::class) as $class) {
+            if (null === $class->extends || 'dolibarrmodules' !== strtolower($class->extends->getLast())) {
+                continue;
+            }
+            $numero = $finder->findFirst($class->stmts, static fn (Node $n) => $n instanceof Node\Expr\Assign && $n->var instanceof Node\Expr\PropertyFetch
+                && $n->var->var instanceof Node\Expr\Variable && 'this' === $n->var->var->name && $n->var->name instanceof Node\Identifier && 'numero' === $n->var->name->toString());
+            if ($numero instanceof Node\Expr\Assign) {
+                $value = $numero->expr instanceof Node\Scalar\Int_ ? $numero->expr->value : ($numero->expr instanceof Node\Scalar\String_ && ctype_digit($numero->expr->value) ? (int) $numero->expr->value : null);
+                if (null !== $value) {
+                    $this->check('module_number', $rel, $numero, self::BUILDER_NUMBER !== $value && $value > 0, self::BUILDER_NUMBER === $value
+                        ? 'numéro 500000 laissé par le ModuleBuilder : à remplacer par un numéro réservé (liste des numéros de modules du wiki)'
+                        : 'numéro de module nul ou négatif');
+                }
+            }
+            foreach (['init' => ['module_install', '_init'], 'remove' => ['module_remove', '_remove']] as $method => [$rule, $inner]) {
+                $m = $class->getMethod($method);
+                if (null === $m || null === $m->stmts) {
+                    continue; // the method of DolibarrModules: nothing to say
+                }
+                $calls = null !== $finder->findFirst($m->stmts, static fn (Node $n) => $n instanceof Node\Expr\MethodCall && $n->name instanceof Node\Identifier && $inner === strtolower($n->name->toString()));
+                $this->check($rule, $rel, $m, $calls && self::returnsValue($m), $calls
+                    ? $method.'() ne renvoie pas le résultat de '.$inner.'()'
+                    : $method.'() n\'appelle pas '.$inner.'() : '.('init' === $method ? 'menus, droits, constantes et tables déclarés ne sont pas créés' : 'menus, droits et constantes restent après la désactivation'));
+            }
         }
     }
 

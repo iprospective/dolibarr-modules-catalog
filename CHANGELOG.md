@@ -11,6 +11,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ### Modifié
 - Modules similaires : calculés d'abord sur ce que font les modules (les fonctionnalités couvertes, pondérées par leur rareté, deux fonctionnalités proches comptant pour leur proximité), le texte du nom et de la description n'étant plus qu'un complément, ou le seul critère quand un module n'a pas encore de fonctionnalités. La fiche montre les fonctionnalités en commun (« A ≈ B ») et, au survol du score, sa part fonctionnelle et sa part textuelle. La recherche des doublons continue de lire la seule similarité du texte.
+- Audit du code : le descripteur du module est contrôlé — numéro laissé à 500000 par le ModuleBuilder, init() et remove() redéfinies sans appeler _init() / _remove() (ce qui crée puis retire menus, droits, constantes et tables) ou sans en renvoyer le résultat. Les tests générés par le ModuleBuilder et laissés tels quels ne comptent plus comme des tests du module.
+- Vulnérabilités connues des librairies : les réponses de la base OSV gardées en cache sont redemandées après 30 jours, pour suivre les nouveaux avis.
 
 ## 2026-12-13 — version 5c738370e997 (graphe du cœur, mentions légales dans la configuration)
 

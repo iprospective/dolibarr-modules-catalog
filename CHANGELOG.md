@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-16 — version df08a6a9b71f (modules similaires par fonctionnalités, hooks reliés aux fonctionnalités, graphe du cœur par version, indexation des pages générales)
+
 ### Ajouté
 - Hooks et triggers reliés aux classes de fonctionnalités qu'ils servent, avec pourquoi : décidé par le rôle de chacun (sa documentation, où le cœur l'appelle, dans quels contextes), jamais par des comptes — les modules qui les utilisent ne font que proposer des classes à examiner. Un hook générique n'est relié qu'aux fonctionnalités qui sont ce mécanisme ; un lien posé à la main n'est jamais remplacé.
 - Indexation par les moteurs de recherche ouverte aux seules pages générales et à l'accueil (à quoi sert l'outil, à propos, mentions légales, confidentialité, contact, aide), listées dans `/sitemap.xml` et `/robots.txt` ; le reste du catalogue reste exclu le temps de l'affiner, et aucun lien n'est suivi (« nofollow » partout).

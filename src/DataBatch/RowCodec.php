@@ -50,6 +50,8 @@ final class RowCodec
         // computed in dev from the code and the core (RM4122, RM4123): sent as they are
         'module_core_compat' => ['module_id'],
         'module_code_audit' => ['module_id'],
+        // the modules of the core version by version, read in dev from the clone of Dolibarr (RM4204)
+        'core_module_version' => ['major', 'module_key'],
     ];
 
     /**

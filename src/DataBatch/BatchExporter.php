@@ -31,7 +31,7 @@ final class BatchExporter
      */
     public function export(string $label, bool $full = false): array
     {
-        ini_set('memory_limit', '1G');
+        self::atLeast('2G'); // a batch that rewrites a large table (similarities…) needs more than the default
         $state = $this->state();
         $codec = new RowCodec($this->db);
         $order = $codec->order();
@@ -97,5 +97,22 @@ final class BatchExporter
         $f = $this->dir().'/state.json';
 
         return is_file($f) ? (json_decode((string) file_get_contents($f), true) ?: []) : [];
+    }
+
+    /** Raises the memory limit to $limit, never lowers one set higher (php -d memory_limit=…, -1). */
+    private static function atLeast(string $limit): void
+    {
+        $bytes = static function (string $v): int {
+            $v = trim($v);
+            if ('-1' === $v) {
+                return PHP_INT_MAX;
+            }
+            $n = (int) $v;
+
+            return match (strtoupper(substr($v, -1))) { 'G' => $n << 30, 'M' => $n << 20, 'K' => $n << 10, default => $n };
+        };
+        if ($bytes((string) ini_get('memory_limit')) < $bytes($limit)) {
+            ini_set('memory_limit', $limit);
+        }
     }
 }

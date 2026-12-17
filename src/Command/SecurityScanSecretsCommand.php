@@ -228,7 +228,7 @@ final class SecurityScanSecretsCommand extends Command
     {
         $day = static fn (?string $iso) => null === $iso || '' === $iso ? '?' : substr($iso, 0, 10);
         $state = $r['inHead'] ? '**encore en ligne**' : 'retiré de la version actuelle, toujours lisible dans l\'historique';
-        $lines = [sprintf('- `%s` %s — `%s` (%d car.) — %s', $r['confidence'], $r['label'], $r['masked'], $r['length'], $state)];
+        $lines = [sprintf('- `%s` %s — `%s` (%d car.) — %s — %s', $r['confidence'], $r['label'], $r['masked'], $r['length'], $state, self::exposure($r))];
         $locations = $r['locations'] ?? [['path' => $r['path'], 'line' => $r['line'], 'commit' => $r['commit'], 'date' => $r['date'], 'authorDate' => $r['authorDate'] ?? null]];
         foreach ($locations as $l) {
             $author = isset($l['authorDate']) && '' !== $l['authorDate'] && $day($l['authorDate']) !== $day($l['date']) ? ' (auteur '.$day($l['authorDate']).')' : '';
@@ -242,6 +242,33 @@ final class SecurityScanSecretsCommand extends Command
         }
 
         return $lines;
+    }
+
+    /**
+     * How long the secret has been readable by anyone (RM3952): from the first commit that published it to
+     * the commit that removed it, or to today when it is still online — to help the editor judge whether it
+     * must be changed (removed from the code, it stays in the history all the same).
+     */
+    public static function exposure(array $r, ?\DateTimeImmutable $today = null): string
+    {
+        $first = null;
+        foreach ($r['locations'] ?? [['date' => $r['date'] ?? null]] as $l) {
+            if (!empty($l['date']) && (null === $first || $l['date'] < $first)) {
+                $first = $l['date'];
+            }
+        }
+        if (null === $first) {
+            return 'date d\'exposition inconnue';
+        }
+        $from = new \DateTimeImmutable($first);
+        $removed = !$r['inHead'] && !empty($r['removedDate']) ? new \DateTimeImmutable($r['removedDate']) : null;
+        $to = $removed ?? $today ?? new \DateTimeImmutable();
+        $days = max(0, (int) $from->diff($to)->days);
+        $span = $days >= 730 ? sprintf('%d ans', intdiv($days, 365)) : ($days >= 60 ? sprintf('%d mois', intdiv($days, 30)) : sprintf('%d jour%s', $days, $days > 1 ? 's' : ''));
+
+        return null !== $removed
+            ? sprintf('exposé du %s au %s (%s)', $from->format('Y-m-d'), $removed->format('Y-m-d'), $span)
+            : sprintf('exposé depuis le %s (%s)', $from->format('Y-m-d'), $span);
     }
 
     private static function webUrl(string $cloneUrl): string

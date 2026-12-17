@@ -4,6 +4,9 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+### Modifié
+- Liste des fonctionnalités : le nombre de modules qui implémentent chacune et le nombre de PR / tickets du cœur liés sont stockés et recalculés avec les notes (après chaque collecte ou lot), au lieu d'être comptés ligne par ligne : tri et filtres « implémentée » / « liée au cœur » environ dix fois plus rapides.
+
 ## 2026-12-16 — version df08a6a9b71f (modules similaires par fonctionnalités, hooks reliés aux fonctionnalités, graphe du cœur par version, indexation des pages générales)
 
 ### Ajouté

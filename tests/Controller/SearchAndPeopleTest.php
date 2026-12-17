@@ -61,6 +61,7 @@ final class SearchAndPeopleTest extends DatabaseTestCase
         $user = new User('u@acme.example', 'U');
         $em->persist($user);
         $em->flush();
+        $em->getRepository(Feature::class)->refreshCounts(); // as app:quality:compute does after a collection
         $client->loginUser($user);
 
         // home figures

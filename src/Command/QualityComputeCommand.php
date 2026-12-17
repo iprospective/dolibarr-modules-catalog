@@ -67,12 +67,13 @@ final class QualityComputeCommand extends Command
 
         $actors = $this->reputation->run($facts);
         $this->featureSearch->refresh(); // the classes of features as they now are, for the search
+        $counted = $this->em->getRepository(\App\Entity\Feature::class)->refreshCounts(); // RM3953
         $rows = [];
         foreach (Activity::ACTOR as $k => [$label]) {
             $rows[] = [$label, $actors['editors'][$k] ?? 0, $actors['people'][$k] ?? 0];
         }
         $io->table(['Activité', 'Éditeurs', 'Contributeurs'], $rows);
-        $io->success(sprintf('%d module(s) notés (Dolibarr actuel : %d), éditeurs et contributeurs notés.', \count($ids), $this->scorer->currentMajor()));
+        $io->success(sprintf('%d module(s) notés (Dolibarr actuel : %d), éditeurs et contributeurs notés ; compteurs de %d fonctionnalité(s) mis à jour.', \count($ids), $this->scorer->currentMajor(), $counted));
 
         return Command::SUCCESS;
     }

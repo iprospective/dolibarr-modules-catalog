@@ -63,6 +63,7 @@ final class RowCodec
     public const PROD_COMPUTED = [
         'module' => ['rating_avg', 'rating_count', 'quality_score', 'lifecycle', 'lifecycle_reason', 'lifecycle_decided', 'replaced_by_id', 'dolibarr_min', 'dolibarr_max', 'dolibarr_max_source'],
         'editor' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided'],
+        'feature' => ['module_count', 'core_count'],
         'person' => ['quality_score', 'scored_modules', 'activity', 'activity_reason', 'activity_decided', 'core_score', 'core_detail', 'owner_id'],
     ];
 

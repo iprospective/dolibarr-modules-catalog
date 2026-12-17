@@ -43,6 +43,14 @@ class Feature
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $importance = null;
 
+    /** modules implementing it, itself or a formulation grouped under it (RM3953) — app:quality:compute */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $moduleCount = 0;
+
+    /** PRs and issues of the core linked to it or to a formulation grouped under it (RM3953) */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $coreCount = 0;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Module $sourceModule = null;
@@ -99,6 +107,8 @@ class Feature
     public function getDomain(): ?string { return $this->domain; }
     public function setDomain(?string $v): static { $this->domain = $v; return $this; }
     public function getImportance(): ?int { return $this->importance; }
+    public function getModuleCount(): int { return $this->moduleCount; }
+    public function getCoreCount(): int { return $this->coreCount; }
     public function setImportance(?int $v): static { $this->importance = $v; return $this; }
     public function getSourceModule(): ?Module { return $this->sourceModule; }
     public function setSourceModule(?Module $m): static { $this->sourceModule = $m; return $this; }

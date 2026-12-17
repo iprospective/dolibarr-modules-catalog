@@ -49,6 +49,69 @@ class FeatureRepository extends ServiceEntityRepository
         return $qb;
     }
 
+    /** table => [column pointing to the feature, the other columns of its unique key] */
+    private const LINKS = [
+        ['feature_core_link', 'feature_id', ['item_id']],
+        ['feature_hook', 'feature_id', ['hook_id']],
+        ['feature_trigger', 'feature_id', ['trigger_id']],
+        ['coverage', 'feature_id', ['module_id']],
+        ['feature_link', 'source_id', ['target_id', 'type']],
+        ['feature_link', 'target_id', ['source_id', 'type']],
+    ];
+
+    /**
+     * Moves what points to feature $from onto feature $to (RM4010): the links to the core, the hooks and
+     * triggers, the coverages, the relations between classes — before $from is removed, so that the
+     * cascade removes nothing that still has a meaning. A link $to already has is not doubled; a relation
+     * that would join $to to itself is dropped.
+     *
+     * @return int links moved
+     */
+    public function moveLinks(int $from, int $to): int
+    {
+        if ($from === $to) {
+            return 0;
+        }
+        $db = $this->getEntityManager()->getConnection();
+        $moved = 0;
+        foreach (self::LINKS as [$table, $col, $others]) {
+            $same = implode(' AND ', array_map(static fn ($c) => "t2.$c = t.$c", $others));
+            $self = 'feature_link' === $table ? ' AND t.'.('source_id' === $col ? 'target_id' : 'source_id').' <> :to' : '';
+            $moved += $db->executeStatement("UPDATE $table t SET $col = :to WHERE t.$col = :from$self AND NOT EXISTS (SELECT 1 FROM $table t2 WHERE t2.$col = :to AND $same)", ['from' => $from, 'to' => $to]);
+        }
+
+        return $moved;
+    }
+
+    /**
+     * Stores, for every feature, how many modules implement it and how many PRs / issues of the core
+     * are linked to it — itself or the formulations grouped under it (RM3953): the list sorts and
+     * filters on them without counting row by row. Run by app:quality:compute after each collection
+     * or batch.
+     *
+     * @return int features whose figures changed
+     */
+    public function refreshCounts(): int
+    {
+        return $this->getEntityManager()->getConnection()->executeStatement(<<<'SQL'
+            WITH cov AS (
+                SELECT c.feature_id AS f, c.module_id AS m FROM coverage c WHERE c.degree IN ('complete', 'partial')
+                UNION
+                SELECT x.canonical_id, c.module_id FROM coverage c JOIN feature x ON x.id = c.feature_id WHERE x.canonical_id IS NOT NULL AND c.degree IN ('complete', 'partial')
+            ), mods AS (SELECT f, COUNT(DISTINCT m) AS n FROM cov GROUP BY f),
+            core AS (
+                SELECT f, SUM(n) AS n FROM (
+                    SELECT l.feature_id AS f, COUNT(*) AS n FROM feature_core_link l GROUP BY 1
+                    UNION ALL
+                    SELECT x.canonical_id, COUNT(*) FROM feature_core_link l JOIN feature x ON x.id = l.feature_id WHERE x.canonical_id IS NOT NULL GROUP BY 1
+                ) u GROUP BY f
+            )
+            UPDATE feature f SET module_count = COALESCE(mods.n, 0), core_count = COALESCE(core.n, 0)
+            FROM feature f2 LEFT JOIN mods ON mods.f = f2.id LEFT JOIN core ON core.f = f2.id
+            WHERE f.id = f2.id AND (f.module_count <> COALESCE(mods.n, 0) OR f.core_count <> COALESCE(core.n, 0))
+            SQL);
+    }
+
     /**
      * The feature list with its figures: modules implementing it (itself or
      * the formulations grouped under it) and core PRs / issues linked to it.
@@ -56,16 +119,11 @@ class FeatureRepository extends ServiceEntityRepository
      */
     public function listQuery(\App\Pagination\TableState $state): \Doctrine\ORM\QueryBuilder
     {
-        // DQL aliases must be unique in a query: each use of a sub-select gets its own suffix
-        $implemented = static fn (string $s) => "(SELECT COUNT(DISTINCT c$s.module) FROM App\\Entity\\Coverage c$s JOIN c$s.feature f$s WHERE (f$s = f OR f$s.canonical = f) AND c$s.degree IN ('complete', 'partial'))";
-        // the filter: EXISTS stops at the first module, and each branch of the OR uses its own index
-        $covered = static fn (string $s) => "(EXISTS (SELECT c{$s}a.id FROM App\\Entity\\Coverage c{$s}a WHERE c{$s}a.feature = f AND c{$s}a.degree IN ('complete', 'partial'))"
-            ." OR EXISTS (SELECT c{$s}b.id FROM App\\Entity\\Coverage c{$s}b JOIN c{$s}b.feature f{$s}b WHERE f{$s}b.canonical = f AND c{$s}b.degree IN ('complete', 'partial')))";
-        $core = static fn (string $s) => "(SELECT COUNT(l$s.id) FROM App\\Entity\\FeatureCoreLink l$s JOIN l$s.feature lf$s WHERE lf$s = f OR lf$s.canonical = f)";
         $qb = $this->createQueryBuilder('f')
             ->leftJoin('f.sourceModule', 'm')->addSelect('m')
             ->leftJoin('f.canonical', 'can')->addSelect('can')
-            ->addSelect($implemented('s').' AS nmods', $core('s').' AS ncore');
+            // the figures stored by refreshCounts() (RM3953), not counted row by row
+            ->addSelect('f.moduleCount AS nmods', 'f.coreCount AS ncore');
         if (null !== $v = $state->like('label')) {
             // a class is found by its formulations too (full text)
             $qb->andWhere('LOWER(f.labelFr) LIKE :flabel OR LOWER(f.labelEn) LIKE :flabel OR LOWER(f.ref) LIKE :flabel OR f.id IN (:fclasses)')->setParameter('flabel', $v)
@@ -91,13 +149,13 @@ class FeatureRepository extends ServiceEntityRepository
             default => null,
         };
         match ($state->filter('implemented')) {
-            'yes' => $qb->andWhere($covered('w')),
-            'no' => $qb->andWhere('NOT ('.$covered('w').')'),
+            'yes' => $qb->andWhere('f.moduleCount > 0'),
+            'no' => $qb->andWhere('f.moduleCount = 0'),
             default => null,
         };
         match ($state->filter('core')) {
-            'yes' => $qb->andWhere($core('w').' > 0'),
-            'no' => $qb->andWhere($core('w').' = 0'),
+            'yes' => $qb->andWhere('f.coreCount > 0'),
+            'no' => $qb->andWhere('f.coreCount = 0'),
             default => null,
         };
 

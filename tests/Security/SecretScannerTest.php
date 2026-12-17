@@ -147,7 +147,7 @@ final class SecretScannerTest extends TestCase
         self::assertMatchesRegularExpression('#^- `high` Mot de passe de base Dolibarr \(conf\.php\) — `Zq9!…Lx` \(14 car\.\) — retiré de la version actuelle#mu', $report);
         self::assertMatchesRegularExpression('#^  - file://\S+/blob/[0-9a-f]{40}/conf\.php\#L3 — ajouté le \d{4}-\d\d-\d\d$#m', $report);
         self::assertMatchesRegularExpression('#^  - retiré le \d{4}-\d\d-\d\d — file://\S+/commit/[0-9a-f]{40}$#m', $report);
-        self::assertMatchesRegularExpression('#^- `high` Clé secrète Stripe \(live\) — `sk_l…Qx` \(34 car\.\) — \*\*encore en ligne\*\*$#mu', $report);
+        self::assertMatchesRegularExpression('#^- `high` Clé secrète Stripe \(live\) — `sk_l…Qx` \(34 car\.\) — \*\*encore en ligne\*\* — exposé depuis le \d{4}-\d\d-\d\d \(\d+ jours?\)$#mu', $report);
         self::assertMatchesRegularExpression('#^  - file://\S+/blob/[0-9a-f]{40}/class/pay\.class\.php\#L3 — ajouté le#m', $report);
         self::assertMatchesRegularExpression('#^  - file://\S+/blob/[0-9a-f]{40}/class/keys\.php\#L2 — ajouté le#m', $report);
 
@@ -167,5 +167,15 @@ final class SecretScannerTest extends TestCase
         // resuming the same run reads nothing again
         $tester->execute(['output' => $this->tmp.'/out', '--run' => 'test', '--url' => ['file://'.$repo]]);
         self::assertStringContainsString('1 déjà lus, 0 à lire', $tester->getDisplay());
+    }
+
+    public function testExposureSpanFromTheFirstPublicationToTheRemovalOrToday(): void
+    {
+        $removed = ['inHead' => false, 'removedDate' => '2023-01-05T10:00:00+01:00', 'locations' => [['date' => '2022-03-01T09:00:00+01:00', 'path' => 'a.php', 'line' => 1, 'commit' => 'c1'], ['date' => '2021-11-20T09:00:00+01:00', 'path' => 'b.php', 'line' => 2, 'commit' => 'c2']]];
+        self::assertSame('exposé du 2021-11-20 au 2023-01-05 (13 mois)', \App\Command\SecurityScanSecretsCommand::exposure($removed));
+        $online = ['inHead' => true, 'removedDate' => null, 'date' => '2020-01-01T00:00:00+00:00'];
+        self::assertSame('exposé depuis le 2020-01-01 (6 ans)', \App\Command\SecurityScanSecretsCommand::exposure($online, new \DateTimeImmutable('2026-12-17')));
+        $lines = \App\Command\SecurityScanSecretsCommand::block($removed + ['confidence' => 'high', 'label' => 'Clé', 'masked' => 'ab***', 'length' => 32, 'web' => 'https://github.com/o/r', 'path' => 'x', 'line' => 1, 'commit' => 'c', 'date' => '2021-11-20', 'removedCommit' => 'd']);
+        self::assertStringContainsString('exposé du 2021-11-20 au 2023-01-05', $lines[0]);
     }
 }

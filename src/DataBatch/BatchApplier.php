@@ -51,7 +51,7 @@ final class BatchApplier
      */
     public function apply(string $file, bool $dryRun = false): array
     {
-        ini_set('memory_limit', '1G');
+        self::atLeast('1G'); // the CT of prod is small: no more by default, php -d memory_limit=… to raise it
         [$manifest, $lines] = self::open($file);
         $last = $this->lastApplied();
         if (false !== $this->db->fetchOne('SELECT id FROM data_batch WHERE batch = ? AND checksum = ?', [$manifest['batch'], sha1_file($file)])) {
@@ -61,9 +61,28 @@ final class BatchApplier
             throw new \RuntimeException(sprintf('Lot %d hors d\'ordre : il suit le lot %s, la base en est au lot %s.', $manifest['batch'], $manifest['previous'] ?? 'aucun', $last ?? 'aucun'));
         }
         $codec = new RowCodec($this->db);
+        // only the tables the batch touches, and those their rows point to (to translate the keys): the CT of
+        // prod is small. Of each row, only what the comparison needs: its id, its hash, the columns an
+        // administrator may have decided in prod.
+        $needed = $manifest['full'] ? array_fill_keys($codec->order(), true) : [];
+        $todo = $manifest['full'] ? [] : array_keys(array_filter((array) ($manifest['counts'] ?? []), static fn ($c) => array_sum((array) $c) > 0));
+        while (null !== ($t = array_pop($todo))) {
+            if (isset($needed[$t]) || !isset(RowCodec::KEYS[$t])) {
+                continue;
+            }
+            $needed[$t] = true;
+            array_push($todo, ...array_values($codec->foreignKeys($t)));
+        }
         $current = [];
         foreach ($codec->order() as $table) {
-            $current[$table] = $codec->read($table);
+            if (!isset($needed[$table])) {
+                continue;
+            }
+            $kept = RowCodec::PROD_KEPT[$table] ?? [];
+            $current[$table] = [];
+            foreach ($codec->read($table) as $key => $r) {
+                $current[$table][$key] = ['id' => $r['id'], 'hash' => $r['hash'], 'data' => array_intersect_key($r['data'], $kept)];
+            }
         }
         $stats = [];
         $seen = [];
@@ -74,6 +93,9 @@ final class BatchApplier
                 $table = $line['t'];
                 if (!isset(RowCodec::KEYS[$table])) {
                     throw new \RuntimeException("Table inconnue dans le lot : $table");
+                }
+                if (!isset($needed[$table])) {
+                    throw new \RuntimeException("Table absente du manifeste du lot : $table");
                 }
                 $stats[$table] ??= ['insert' => 0, 'update' => 0, 'delete' => 0, 'same' => 0];
                 $key = RowCodec::json($line['k']);
@@ -142,5 +164,22 @@ final class BatchApplier
         }
 
         return $stats;
+    }
+
+    /** Raises the memory limit to $limit, never lowers one set higher (php -d memory_limit=…, -1). */
+    private static function atLeast(string $limit): void
+    {
+        $bytes = static function (string $v): int {
+            $v = trim($v);
+            if ('-1' === $v) {
+                return PHP_INT_MAX;
+            }
+            $n = (int) $v;
+
+            return match (strtoupper(substr($v, -1))) { 'G' => $n << 30, 'M' => $n << 20, 'K' => $n << 10, default => $n };
+        };
+        if ($bytes((string) ini_get('memory_limit')) < $bytes($limit)) {
+            ini_set('memory_limit', $limit);
+        }
     }
 }

@@ -123,4 +123,41 @@ final class FeatureGroupingTest extends DatabaseTestCase
         self::assertSelectorTextContains('body', 'Formulation regroupée dans la classe');
         self::assertSelectorTextContains('body', 'Fonctionnalités proches (similarité textuelle)');
     }
+
+    public function testAClassLeftEmptyHandsItsLinksToTheNewClassOfItsMembers(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetSchema();
+        $app = new Application($client->getKernel());
+        $old = (new Feature('g.old_dark', 'Ancienne classe sombre'))->setOrigin(Feature::ORIGIN_GROUPED);
+        $em->persist($old);
+        foreach (['x.a.dark' => 'Thème sombre', 'x.b.dark' => 'Mode sombre'] as $ref => $fr) {
+            $em->persist((new Feature($ref, $fr))->setOrigin(Feature::ORIGIN_EXTRACTED)->setCanonical($old));
+        }
+        $em->persist($hook = new \App\Entity\DolibarrHook('printCommonFooter'));
+        $em->persist(new \App\Entity\FeatureHook($old, $hook));
+        $em->flush();
+
+        $dir = sys_get_temp_dir().'/dmc-group-'.bin2hex(random_bytes(4));
+        mkdir($dir);
+        try {
+            // judged again, the two members are not the same thing: the old class is left empty
+            file_put_contents($dir.'/r.json', json_encode([['block' => 1, 'classes' => [
+                ['label_fr' => 'Thème sombre', 'label_en' => 'Dark theme', 'description' => 'x', 'members' => ['x.a.dark'], 'referential' => null],
+                ['label_fr' => 'Mode sombre', 'label_en' => 'Dark mode', 'description' => 'x', 'members' => ['x.b.dark'], 'referential' => null],
+            ], 'relations' => []]]));
+            $import = new CommandTester($app->find('app:features:group-import'));
+            $import->execute(['files' => [$dir.'/r.json']]);
+            $import->assertCommandIsSuccessful();
+            self::assertMatchesRegularExpression('/Liens repris des regroupements vidés\s+1/', $import->getDisplay());
+        } finally {
+            (new Filesystem())->remove($dir);
+        }
+        $em->clear();
+        $features = static::getContainer()->get(FeatureRepository::class);
+        self::assertNull($features->findOneByRef('g.old_dark'), 'the empty class is removed');
+        $links = $em->getRepository(\App\Entity\FeatureHook::class)->findAll();
+        self::assertCount(1, $links, 'its hook link is not lost in the cascade');
+        self::assertContains($links[0]->getFeature()->getRef(), ['x.a.dark', 'x.b.dark'], 'moved onto one of its former members');
+    }
 }

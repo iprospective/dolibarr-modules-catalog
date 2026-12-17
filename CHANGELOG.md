@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-17 — version cfa9ae69df31 (regroupement des fonctionnalités en classes, compteurs des fonctionnalités, lots de données économes en mémoire)
+
 ### Modifié
 - Fonctionnalités : nouveau tour de regroupement en classes, jugé par des agents bloc par bloc, sur les formulations extraites des modules qui ne l'avaient jamais été — 1 177 classes à plusieurs formulations (841 avant), 2 659 formulations rattachées (1 816), libellés des nouvelles classes réécrits à partir de leurs membres ; les modules similaires en profitent (3 085 modules en ont, 2 946 avant).
 

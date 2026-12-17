@@ -49,6 +49,40 @@ class FeatureRepository extends ServiceEntityRepository
         return $qb;
     }
 
+    /** table => [column pointing to the feature, the other columns of its unique key] */
+    private const LINKS = [
+        ['feature_core_link', 'feature_id', ['item_id']],
+        ['feature_hook', 'feature_id', ['hook_id']],
+        ['feature_trigger', 'feature_id', ['trigger_id']],
+        ['coverage', 'feature_id', ['module_id']],
+        ['feature_link', 'source_id', ['target_id', 'type']],
+        ['feature_link', 'target_id', ['source_id', 'type']],
+    ];
+
+    /**
+     * Moves what points to feature $from onto feature $to (RM4010): the links to the core, the hooks and
+     * triggers, the coverages, the relations between classes — before $from is removed, so that the
+     * cascade removes nothing that still has a meaning. A link $to already has is not doubled; a relation
+     * that would join $to to itself is dropped.
+     *
+     * @return int links moved
+     */
+    public function moveLinks(int $from, int $to): int
+    {
+        if ($from === $to) {
+            return 0;
+        }
+        $db = $this->getEntityManager()->getConnection();
+        $moved = 0;
+        foreach (self::LINKS as [$table, $col, $others]) {
+            $same = implode(' AND ', array_map(static fn ($c) => "t2.$c = t.$c", $others));
+            $self = 'feature_link' === $table ? ' AND t.'.('source_id' === $col ? 'target_id' : 'source_id').' <> :to' : '';
+            $moved += $db->executeStatement("UPDATE $table t SET $col = :to WHERE t.$col = :from$self AND NOT EXISTS (SELECT 1 FROM $table t2 WHERE t2.$col = :to AND $same)", ['from' => $from, 'to' => $to]);
+        }
+
+        return $moved;
+    }
+
     /**
      * Stores, for every feature, how many modules implement it and how many PRs / issues of the core
      * are linked to it — itself or the formulations grouped under it (RM3953): the list sorts and

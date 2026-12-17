@@ -48,6 +48,13 @@ final class FeaturesGroupImportCommand extends Command
         $min = (float) $input->getOption('min-confidence');
         $stats = ['blocks' => 0, 'classes' => 0, 'grouped' => 0, 'to_referential' => 0, 'members' => 0, 'relations' => 0, 'unknown_refs' => 0, 'duplicates' => 0, 'invalid' => 0, 'removed_empty' => 0];
         $usedRefs = [];
+        // the members of each grouped feature before the import: a class left empty hands its links over
+        // to the class its former members now belong to (RM4010)
+        $former = [];
+        foreach ($this->em->getConnection()->fetchAllNumeric("SELECT g.id, f.id FROM feature g JOIN feature f ON f.canonical_id = g.id WHERE g.origin = 'grouped'") as [$g, $f]) {
+            $former[(int) $g][] = (int) $f;
+        }
+        $stats['links_moved'] = 0;
 
         foreach ($input->getArgument('files') as $file) {
             $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
@@ -117,17 +124,30 @@ final class FeaturesGroupImportCommand extends Command
             }
         }
 
-        // grouped features left without any member are removed
+        // grouped features left without any member are removed, their links moved first onto the class
+        // most of their former members now belong to (else onto the first of them): never lost in the cascade
+        $db = $this->em->getConnection();
         foreach ($this->features->findBy(['origin' => Feature::ORIGIN_GROUPED]) as $g) {
-            if (0 === $this->features->count(['canonical' => $g])) {
-                $this->em->remove($g);
-                ++$stats['removed_empty'];
+            if (0 !== $this->features->count(['canonical' => $g])) {
+                continue;
             }
+            $members = $former[(int) $g->getId()] ?? [];
+            if ([] !== $members) {
+                $now = $db->fetchAllKeyValue('SELECT id, COALESCE(canonical_id, id) FROM feature WHERE id IN (?)', [$members], [\Doctrine\DBAL\ArrayParameterType::INTEGER]);
+                if ([] !== $now) {
+                    $votes = array_count_values(array_map('intval', $now));
+                    arsort($votes);
+                    $stats['links_moved'] += $this->features->moveLinks((int) $g->getId(), (int) array_key_first($votes));
+                }
+            }
+            $this->em->remove($g);
+            ++$stats['removed_empty'];
         }
         $this->em->flush();
 
         $io->definitionList(
             ['Blocs' => $stats['blocks']],
+            ['Liens repris des regroupements vidés' => $stats['links_moved']],
             ['Classes' => $stats['classes']],
             ['… nouvelles fonctionnalités regroupées' => $stats['grouped']],
             ['… rattachées à une fonctionnalité du référentiel' => $stats['to_referential']],

@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-20 — version 094eb081af7e (dolimods.org, lien vers ai.iprospective.fr)
+
 ### Modifié
 - Pied de page et « À propos » : le lien vers les outils d'intelligence artificielle mène à ai.iprospective.fr.
 - Le catalogue s'appelle désormais dolimods.org : l'ancienne adresse y renvoie (redirection permanente, chemin conservé) ; les collectes se présentent sous ce nom.

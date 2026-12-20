@@ -15,7 +15,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class MediaStore
 {
-    public const USER_AGENT = 'DolibarrModulesCatalog/1.0 (+https://dolibarr-modules.iprospective.fr/sources)';
+    public const USER_AGENT = 'DolibarrModulesCatalog/1.0 (+https://dolimods.org/sources)';
     private const MAX_BYTES = 6_000_000;
 
     public function __construct(private readonly RawStore $raw, private readonly HttpClientInterface $http, private readonly ?\App\Code\CodeMirror $mirror = null)

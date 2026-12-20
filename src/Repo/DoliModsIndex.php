@@ -24,11 +24,16 @@ final class DoliModsIndex
 
     /** @var array<int, array<string, array{ref: string, fr: string, en?: string}>> module id => features, during build() */
     private array $features = [];
+    /** @var array<int, array<string, int>> module id => domain (top level) => features in it, during build() */
+    private array $domains = [];
+    /** @var array<int, array{depends?: array, conflicts?: array}> module id => dependencies and conflicts, during build() */
+    private array $links = [];
 
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly CodeMirror $mirror,
         private readonly UrlGeneratorInterface $urls,
+        private readonly \App\Catalog\DomainTaxonomy $taxonomy,
         #[Autowire('%kernel.project_dir%/var/repo/%kernel.environment%/index.json')]
         private readonly string $file,
     ) {
@@ -110,10 +115,20 @@ final class DoliModsIndex
 
         // the features each module covers, under the label of their class (what a search reads)
         $this->features = [];
-        $sql = "SELECT c.module_id, r.ref, r.label_fr, r.label_en FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN feature r ON r.id = COALESCE(f.canonical_id, f.id)
+        $sql = "SELECT c.module_id, r.ref, r.label_fr, r.label_en, r.domain FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN feature r ON r.id = COALESCE(f.canonical_id, f.id)
             WHERE c.degree IN ('complete', 'partial') ORDER BY c.module_id, r.importance DESC NULLS LAST, r.label_fr";
         foreach ($this->em->getConnection()->fetchAllAssociative($sql) as $r) {
             $this->features[(int) $r['module_id']][$r['ref']] ??= array_filter(['ref' => $r['ref'], 'fr' => $r['label_fr'], 'en' => $r['label_en']]);
+            if (null !== $r['domain'] && '' !== $r['domain']) {
+                $root = explode('/', (string) $r['domain'])[0];
+                $this->domains[(int) $r['module_id']][$root] = ($this->domains[(int) $r['module_id']][$root] ?? 0) + 1;
+            }
+        }
+        // what each module depends on and conflicts with (keys of modules), those of the core marked
+        $core = array_fill_keys(array_map('strtolower', $this->em->getConnection()->fetchFirstColumn('SELECT module_key FROM module WHERE core')), true);
+        $this->links = [];
+        foreach ($this->em->getConnection()->fetchAllAssociative("SELECT module_id, type, lower(target_key) AS k FROM module_dependency WHERE type IN ('depends', 'conflictwith') ORDER BY module_id, target_key") as $r) {
+            $this->links[(int) $r['module_id']]['depends' === $r['type'] ? 'depends' : 'conflicts'][$r['k']] = ['name' => $r['k']] + (isset($core[$r['k']]) ? ['core' => true] : []);
         }
         $modules = [];
         $releases = 0;
@@ -162,6 +177,21 @@ final class DoliModsIndex
         $editor = $module->getEditor()?->getName() ?? $module->getEditorName();
         if (null !== $editor && '' !== trim(strip_tags($editor))) {
             $entry['editor'] = ['name' => trim(strip_tags($editor))];
+        }
+        // the domains of its features (ventes, stock, rh…), the main one first: a criterion of the search
+        $domains = $this->domains[(int) $module->getId()] ?? [];
+        arsort($domains);
+        if ([] !== $domains) {
+            $entry['domains'] = array_map(fn ($d) => ['code' => $d, 'label' => $this->taxonomy->label($d, false)], \array_slice(array_keys($domains), 0, 3));
+        }
+        if (null !== $module->getCategory() && '' !== trim((string) $module->getCategory())) {
+            $entry['category'] = trim((string) $module->getCategory());
+        }
+        foreach (['depends', 'conflicts'] as $k) {
+            $list = array_values(array_filter($this->links[(int) $module->getId()][$k] ?? [], static fn ($d) => $d['name'] !== $name));
+            if ([] !== $list) {
+                $entry[$k] = $list;
+            }
         }
         $features = array_values($this->features[(int) $module->getId()] ?? []);
         if ([] !== $features) {

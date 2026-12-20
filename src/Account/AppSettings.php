@@ -26,6 +26,8 @@ final class AppSettings
         'verification_hours' => ['Validité du lien (heures)', 'int', 48, 'Au-delà, il faut se réinscrire.', [1, 720]],
         'admin_approval' => ['Activation par un administrateur', 'bool', true, 'Le compte reste en attente jusqu\'à son activation dans Administration › Comptes.'],
         'notify_admins' => ['Prévenir les administrateurs', 'bool', true, 'Un e-mail à chaque administrateur quand un compte attend son activation.'],
+        // Ouverture à d'autres outils (D091 : chaque ouverture a son interrupteur, fermée par défaut)
+        'dolimods_index_public' => ['Publier l\'index DoliMods', 'bool', false, 'Sert /repo/index.json : la liste des modules installables depuis leur dépôt git d\'origine, à ajouter comme dépôt dans le module Dolibarr MMI DoliMods. Fermé : 404.'],
         // Consultation sans compte (limite par adresse IP, config/packages/rate_limiter.yaml : 30 pages / minute par type)
         'rate_limit' => ['Limiter la consultation sans compte', 'bool', true, 'Au-delà de 30 pages du même type par minute (fiches de modules, d\'éditeurs…), un visiteur non connecté reçoit une erreur 403 jusqu\'à la minute suivante. Les membres connectés ne sont jamais limités.'],
         'rate_limit_whitelist' => ['Adresses IP jamais limitées', 'text', '', 'Séparées par des virgules ou des espaces ; une plage s\'écrit en CIDR (ex. : 203.0.113.7, 198.51.100.0/24, 2001:db8::/32).'],

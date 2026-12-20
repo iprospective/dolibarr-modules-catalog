@@ -30,6 +30,7 @@ final class QualityComputeCommand extends Command
         private readonly ReputationScorer $reputation,
         private readonly \App\Quality\ScoreStore $store,
         private readonly \App\Search\FeatureSearch $featureSearch,
+        private readonly \App\Repo\DoliModsIndex $dolimodsIndex,
     ) {
         parent::__construct();
     }
@@ -68,6 +69,7 @@ final class QualityComputeCommand extends Command
         $actors = $this->reputation->run($facts);
         $this->featureSearch->refresh(); // the classes of features as they now are, for the search
         $counted = $this->em->getRepository(\App\Entity\Feature::class)->refreshCounts(); // RM3953
+        $this->dolimodsIndex->write(); // the index for MMI DoliMods follows the modules as they now are (RM4299)
         $rows = [];
         foreach (Activity::ACTOR as $k => [$label]) {
             $rows[] = [$label, $actors['editors'][$k] ?? 0, $actors['people'][$k] ?? 0];

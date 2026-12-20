@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
+{% macro vlabel(v, develop) %}{{ v == develop ? 'develop (' ~ v ~ ')' : v }}{% endmacro %}
 
 {% block title %}Graphe du cœur — {{ parent() }}{% endblock %}
 
 {% block page_tools %}<a href="{{ path('module_graph') }}">Toutes les dépendances déclarées</a>{% endblock %}
 
 {% block body %}
-{% macro vlabel(v, develop) %}{{ v == develop ? 'develop (' ~ v ~ ')' : v }}{% endmacro %}
 <h1>Les dépendances entre les modules du cœur{% if major %} — version {{ _self.vlabel(major, develop) }}{% endif %}</h1>
 <p class="muted">Les {{ nodes }} modules du cœur de Dolibarr et leurs {{ edges }} liens, tels que leurs descripteurs les déclarent{% if major %} dans la dernière publication de la version {{ major }}{% if major == develop %} (branche develop){% endif %} ; en vert, ce qui est apparu depuis la version précédente{% endif %}, groupés par famille. Une flèche va d'un module vers celui dont il dépend ; un trait rouge en pointillé relie deux modules en conflit. La taille d'un module dit combien de modules tiers en dépendent. Cliquez sur un module pour sa fiche.</p>
 <form method="get" class="filters">

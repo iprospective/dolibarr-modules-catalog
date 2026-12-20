@@ -22,6 +22,9 @@ final class DoliModsIndex
     /** releases kept per module, the most recent first */
     private const TAGS = 10;
 
+    /** @var array<int, array<string, array{ref: string, fr: string, en?: string}>> module id => features, during build() */
+    private array $features = [];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly CodeMirror $mirror,
@@ -105,6 +108,13 @@ final class DoliModsIndex
         }
         ksort($byName);
 
+        // the features each module covers, under the label of their class (what a search reads)
+        $this->features = [];
+        $sql = "SELECT c.module_id, r.ref, r.label_fr, r.label_en FROM coverage c JOIN feature f ON f.id = c.feature_id JOIN feature r ON r.id = COALESCE(f.canonical_id, f.id)
+            WHERE c.degree IN ('complete', 'partial') ORDER BY c.module_id, r.importance DESC NULLS LAST, r.label_fr";
+        foreach ($this->em->getConnection()->fetchAllAssociative($sql) as $r) {
+            $this->features[(int) $r['module_id']][$r['ref']] ??= array_filter(['ref' => $r['ref'], 'fr' => $r['label_fr'], 'en' => $r['label_en']]);
+        }
         $modules = [];
         $releases = 0;
         foreach ($byName as $name => [$code, $module]) {
@@ -145,13 +155,17 @@ final class DoliModsIndex
             'class' => $module->getClassName(),
             'numero' => $module->getNumero(),
             'label' => $module->getName(),
-            'description' => mb_substr(trim(strip_tags((string) $module->getDescription())), 0, 300),
+            'description' => self::text((string) $module->getDescription(), 1500),
             'homepage' => $this->urls->generate('module_show', ['key' => $module->getModuleKey()], UrlGeneratorInterface::ABSOLUTE_URL),
             'git' => ['url' => preg_replace('#\.git$#', '', $url).'.git'],
         ];
         $editor = $module->getEditor()?->getName() ?? $module->getEditorName();
         if (null !== $editor && '' !== trim(strip_tags($editor))) {
             $entry['editor'] = ['name' => trim(strip_tags($editor))];
+        }
+        $features = array_values($this->features[(int) $module->getId()] ?? []);
+        if ([] !== $features) {
+            $entry['features'] = \array_slice($features, 0, 40);
         }
         if (null !== $module->getLicense() && '' !== $module->getLicense()) {
             $entry['license'] = $module->getLicense();
@@ -173,6 +187,19 @@ final class DoliModsIndex
         $entry['default_channel'] = [] !== $list ? 'stable' : 'dev';
 
         return $entry;
+    }
+
+    /** Plain text: no markup, blank lines folded, cut on a word. */
+    private static function text(string $html, int $max): string
+    {
+        $t = trim((string) preg_replace(['/<(br|p|li|div)[^>]*>/i', '/[ \t]+/', '/\n\s*\n+/'], ["\n", ' ', "\n\n"], html_entity_decode(strip_tags($html, '<br><p><li><div>'), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        $t = trim(strip_tags($t));
+        if (mb_strlen($t) <= $max) {
+            return $t;
+        }
+        $cut = mb_substr($t, 0, $max);
+
+        return rtrim(mb_substr($cut, 0, (int) (mb_strrpos($cut, ' ') ?: $max))).' …';
     }
 
     private function git(string $dir, array $args): string

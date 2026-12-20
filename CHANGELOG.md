@@ -5,7 +5,7 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 ## [Non publié]
 
 ### Ajouté
-- Index DoliMods (`/repo/index.json`) : les modules dont le code est à la racine d'un dépôt git public, avec l'URL de ce dépôt d'origine (jamais une copie), sa branche par défaut comme canal « dev » et ses étiquettes de version comme versions — à ajouter comme dépôt dans le module Dolibarr MMI DoliMods. Gardé en fichier, refait après chaque collecte ou lot ; servi seulement si l'administration le publie (réglage « Publier l'index DoliMods », fermé par défaut).
+- Index DoliMods (`/repo/index.json`) : les modules dont le code est à la racine d'un dépôt git public, avec l'URL de ce dépôt d'origine (jamais une copie), sa branche par défaut comme canal « dev » et ses étiquettes de version comme versions — à ajouter comme dépôt dans le module Dolibarr MMI DoliMods. Chaque module y porte sa description et ses fonctionnalités (libellés de leur classe, en français et en anglais), pour la recherche par mots-clés. Gardé en fichier, refait après chaque collecte ou lot ; servi seulement si l'administration le publie (réglage « Publier l'index DoliMods », fermé par défaut).
 - Le miroir du code note les étiquettes de chaque dépôt avec ses branches (sans les télécharger).
 
 ## 2026-12-20 — version 094eb081af7e (dolimods.org, lien vers ai.iprospective.fr)

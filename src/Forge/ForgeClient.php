@@ -11,7 +11,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class ForgeClient
 {
-    private const UA = ['User-Agent' => 'doli-modules-catalog (+https://dolibarr-modules.iprospective.fr)'];
+    private const UA = ['User-Agent' => 'doli-modules-catalog (+https://dolimods.org)'];
 
     /** @var callable(float): void */
     private $sleeper;

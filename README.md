@@ -2,7 +2,7 @@
 
 Catalogue collaboratif des modules Dolibarr, pour **décider** : vaut-il le coup de créer un module, d'en proposer un, de faire évoluer un module existant ou de proposer la fonctionnalité au cœur ? On y voit ce qui existe, qui l'a fait, ce qui vaut quelque chose, ce qui a été proposé au cœur (et abandonné), ce qui est demandé et ce qui manque.
 
-- En ligne : <https://dolibarr-modules.iprospective.fr/> — public, jamais indexé par les moteurs de recherche.
+- En ligne : <https://dolimods.org/> (l'ancienne adresse y renvoie) — public ; seules l'accueil et les pages générales sont indexées par les moteurs de recherche.
 - Code : <https://github.com/iprospective/dolibarr-modules-catalog> (miroir du GitLab iProspective).
 - Licence : **GPL-3.0-or-later** (comme Dolibarr) — voir [`LICENSE`](LICENSE). Dolibarr® est une marque de l'association Dolibarr.
 - Historique : [`CHANGELOG.md`](CHANGELOG.md) ; à venir : [`docs/ROADMAP.md`](docs/ROADMAP.md). Le menu **Aide** du site montre ces documents, le schéma de la base et la carte du code.

@@ -74,7 +74,7 @@ final class CollectDownloadsCommand extends Command
         try {
             $data = $this->http->request('GET', 'https://sourceforge.net/projects/'.rawurlencode($project).'/files/stats/json', [
                 'query' => ['start_date' => '2000-01-01', 'end_date' => date('Y-m-d')], 'timeout' => 30,
-                'headers' => ['User-Agent' => 'doli-modules-catalog (+https://dolibarr-modules.iprospective.fr)'],
+                'headers' => ['User-Agent' => 'doli-modules-catalog (+https://dolimods.org)'],
             ])->toArray();
 
             return (int) ($data['total'] ?? 0);

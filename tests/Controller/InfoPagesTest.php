@@ -18,7 +18,7 @@ final class InfoPagesTest extends DatabaseTestCase
             $client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertSelectorTextContains('main', $text);
-            foreach (['https://www.iprospective.fr/', 'https://ia.iprospective.fr/', 'https://www.dolistore.com/', 'https://www.dolibarr.org/', 'https://www.dolibarr-partner-community.org/', '/mentions-legales', '/confidentialite', '/a-propos'] as $link) {
+            foreach (['https://www.iprospective.fr/', 'https://ai.iprospective.fr/', 'https://www.dolistore.com/', 'https://www.dolibarr.org/', 'https://www.dolibarr-partner-community.org/', '/mentions-legales', '/confidentialite', '/a-propos'] as $link) {
                 self::assertSelectorExists('footer a[href="'.$link.'"]', $url.' : '.$link);
             }
         }

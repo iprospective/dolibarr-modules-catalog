@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+## 2026-12-21 — version 3a4d53bccbcd
+
 - Index DoliMods : popularité de chaque module (étoiles et forks de ses dépôts d'origine, avis des membres) et sa note de qualité.
 
 ## 2026-12-21 — version 41a4a3e28078

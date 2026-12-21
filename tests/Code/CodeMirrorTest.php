@@ -39,4 +39,33 @@ final class CodeMirrorTest extends TestCase
             exec('rm -rf '.escapeshellarg($dir));
         }
     }
+
+    public function testTagsAreNotedWithTheBranchesWithoutFetchingThem(): void
+    {
+        $dir = sys_get_temp_dir().'/dmc-tags-'.bin2hex(random_bytes(4));
+        $run = static function (string $cwd, string ...$args): void {
+            $p = new \Symfony\Component\Process\Process(['git', ...$args], $cwd, ['GIT_AUTHOR_NAME' => 'T', 'GIT_AUTHOR_EMAIL' => 't@example.org', 'GIT_COMMITTER_NAME' => 'T', 'GIT_COMMITTER_EMAIL' => 't@example.org']);
+            $p->mustRun();
+        };
+        try {
+            mkdir($dir.'/src', 0777, true);
+            $run($dir.'/src', 'init', '-q', '-b', 'main');
+            file_put_contents($dir.'/src/a.txt', 'a');
+            $run($dir.'/src', 'add', '.');
+            $run($dir.'/src', 'commit', '-q', '-m', 'one');
+            $run($dir.'/src', 'tag', 'v1.0');
+            $run($dir.'/src', 'tag', '-a', 'v1.1', '-m', 'annotated');
+            mkdir($dir.'/code/github.com/acme', 0777, true);
+            $run($dir, 'clone', '-q', '--bare', '--no-tags', $dir.'/src', $dir.'/code/github.com/acme/mod.git');
+            $commit = trim((string) file_get_contents($dir.'/src/.git/refs/heads/main'));
+
+            $m = new CodeMirror($dir.'/code');
+            self::assertSame([], $m->tags('https://github.com/acme/mod'), 'the mirror itself keeps no tag');
+            self::assertTrue($m->noteRefs('https://github.com/acme/mod'));
+            self::assertSame(['v1.0' => $commit, 'v1.1' => $commit], $m->tags('https://github.com/acme/mod'), 'an annotated tag is noted with its commit');
+            self::assertSame(['main'], $m->branches('https://github.com/acme/mod'));
+        } finally {
+            (new \Symfony\Component\Filesystem\Filesystem())->remove($dir);
+        }
+    }
 }

@@ -30,6 +30,8 @@ class CodeMirror
     public const MAX_HISTORY = 300 * 1024 * 1024; // beyond, the history is given up (last commit only)
     private const NO_HISTORY = 'dmc-no-history';
     private const BRANCHES = 'dmc-branches';
+    /** the tags of the repository and their commits (« name commit » lines), noted with the branches: the mirror itself has no tag */
+    private const TAGS = 'dmc-tags';
     private const FAMILIES = 'forks.json';
 
     /** @var array<string, string>|null fork URL (normalized) => URL of the repository of its family */
@@ -520,18 +522,56 @@ class CodeMirror
 
     private function noteBranches(string $dir, string $remote, string $file): void
     {
-        $p = $this->process(['git', 'ls-remote', '--heads', $remote], $dir, 120);
+        // one ls-remote, no object transferred: the branches, and for the repository itself its tags
+        $own = 'origin' === $remote;
+        $p = $this->process(['git', 'ls-remote', '--heads', ...($own ? ['--tags'] : []), $remote], $dir, 120);
         $p->run();
         if (!$p->isSuccessful()) {
             return;
         }
         $names = [];
+        $tags = [];
         foreach (explode("\n", $p->getOutput()) as $line) {
-            if (preg_match('#^[0-9a-f]{40,64}\s+refs/heads/(.+)$#', trim($line), $m)) {
-                $names[] = $m[1];
+            if (preg_match('#^([0-9a-f]{40,64})\s+refs/heads/(.+)$#', trim($line), $m)) {
+                $names[] = $m[2];
+            } elseif (preg_match('#^([0-9a-f]{40,64})\s+refs/tags/(.+?)(\^\{\})?$#', trim($line), $m)) {
+                // an annotated tag comes twice: the peeled line (^{}) gives its commit
+                if (!isset($tags[$m[2]]) || isset($m[3])) {
+                    $tags[$m[2]] = $m[1];
+                }
             }
         }
         file_put_contents($file, implode("\n", $names)."\n");
+        if ($own) {
+            file_put_contents($dir.'/'.self::TAGS, implode("\n", array_map(static fn ($t, $c) => $t.' '.$c, array_keys($tags), $tags))."\n");
+        }
+    }
+
+    /** @return array<string, string> the tags of the repository at the last update of the mirror, name => commit */
+    public function tags(string $url): array
+    {
+        $loc = $this->loc($url);
+        $file = null === $loc || 'HEAD' !== $loc['ref'] ? '' : $loc['dir'].'/'.self::TAGS;
+        $out = [];
+        foreach (is_file($file) ? explode("\n", (string) file_get_contents($file)) : [] as $line) {
+            if (preg_match('#^(\S+) ([0-9a-f]{40,64})$#', $line, $m)) {
+                $out[$m[1]] = $m[2];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Notes again the branches and tags of a repository mirrored on its own (one ls-remote), without fetching. */
+    public function noteRefs(string $url): bool
+    {
+        $loc = $this->loc($url);
+        if (null === $loc || 'HEAD' !== $loc['ref'] || !is_dir($loc['dir'].'/objects')) {
+            return false;
+        }
+        $this->noteBranches($loc['dir'], 'origin', $loc['dir'].'/'.self::BRANCHES);
+
+        return is_file($loc['dir'].'/'.self::TAGS);
     }
 
     private function date(string $dir, string $ref): ?\DateTimeImmutable

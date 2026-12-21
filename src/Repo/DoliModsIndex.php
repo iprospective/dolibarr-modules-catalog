@@ -105,6 +105,12 @@ final class DoliModsIndex
                 ++$skipped;
                 continue;
             }
+            // a repository whose code is a major version behind the module (an abandoned original, the
+            // module living on in a fork): installing from it would bring back a years-old module
+            if (self::stale((string) ($this->codeVersion($url, (string) $module->getClassName()) ?? ''), $module->getLatestRelease()?->getVersion())) {
+                ++$skipped;
+                continue;
+            }
             $name = Module::keyFromClassName((string) $module->getClassName());
             // one entry per name of module: the best scored module of the catalogue, then the most recent commit
             $prev = $byName[$name] ?? null;
@@ -167,7 +173,8 @@ final class DoliModsIndex
         if ('' === $branch || null === $head) {
             return null;
         }
-        $version = $module->getLatestRelease()?->getVersion();
+        // the version its code declares (the descriptor at the head of the repository), else the catalogue's
+        $version = $this->codeVersion($url, (string) $module->getClassName()) ?? $module->getLatestRelease()?->getVersion();
         $entry = [
             'name' => $name,
             'class' => $module->getClassName(),
@@ -242,6 +249,20 @@ final class DoliModsIndex
         $entry['default_channel'] = [] !== $list ? 'stable' : 'dev';
 
         return $entry;
+    }
+
+    /** The version the descriptor declares at the head of the mirrored repository, null when unreadable. */
+    private function codeVersion(string $url, string $class): ?string
+    {
+        if (!preg_match('/^mod[A-Za-z0-9_]+$/', $class)) {
+            return null;
+        }
+        $php = $this->git($this->mirror->localPath($url), ['show', 'HEAD:core/modules/'.$class.'.class.php']);
+        if (preg_match('/\$this->version\s*=\s*[\'"]([0-9][0-9A-Za-z.\-]*)[\'"]/', $php, $m)) {
+            return $m[1];
+        }
+
+        return null;
     }
 
     /** True when a version tag has a major version below the one the code of the module declares. */

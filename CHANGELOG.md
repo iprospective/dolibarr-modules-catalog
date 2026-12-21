@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+- Index DoliMods : popularité de chaque module (étoiles et forks de ses dépôts d'origine, avis des membres) et sa note de qualité.
+
 ## 2026-12-21 — version 41a4a3e28078
 
 - Page « Le module MMI DoliMods » (`/module-dolimods`) : ce que fait le module, son installation, l'ajout de ce catalogue comme dépôt ; encart bien visible sur l'accueil pour y mener.

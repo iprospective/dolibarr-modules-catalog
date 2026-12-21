@@ -29,3 +29,11 @@ a.cta:hover strong, a.cta:hover span, a.cta:hover .arrow, a.cta:focus-visible st
 a.cta:hover .arrow { transform:translateX(4px); }
 h1.home-title { display:flex; align-items:center; gap:.9rem; font-size:1.9rem; margin:.4rem 0 .8rem; min-height:84px; }
 h1.home-title img { width:64px; height:64px; flex:none; }
+
+// Banner of the home page towards the page of the module MMI DoliMods (RM4299)
+.dolimods-banner { display:flex; align-items:center; gap:.9rem; flex-wrap:wrap; margin:1rem 0 1.4rem; padding:.9rem 1.1rem; border:2px solid var(--accent); border-radius:10px; background:linear-gradient(90deg, #e8eef6, #f6f9fd); color:inherit; text-decoration:none; box-shadow:0 2px 8px rgba(38, 60, 92, .08); }
+.dolimods-banner:hover { background:#e1e9f4; text-decoration:none; }
+.dolimods-banner-tag { flex:none; padding:.15rem .55rem; border-radius:999px; background:var(--accent); color:#fff; font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+.dolimods-banner-text { flex:1 1 20rem; }
+.dolimods-banner-go { flex:none; font-weight:700; color:var(--accent); }
+.dolimods-cta { margin:1rem 0 1.5rem; } .dolimods-cta .button { margin-right:.6rem; }

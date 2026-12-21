@@ -30,6 +30,19 @@ final class InfoController extends AbstractController
         return $this->render('info/purpose.html.twig');
     }
 
+    /** The Dolibarr module MMI DoliMods: what it does, how to install it, how to add this catalogue as its repository (RM4299). */
+    #[Route('/module-dolimods', name: 'info_dolimods')]
+    public function dolimods(
+        \App\Account\AppSettings $settings,
+        #[\Symfony\Component\DependencyInjection\Attribute\Autowire('%env(default:default_public_url:DOLIMODS_PUBLIC_URL)%')] string $publicUrl = '',
+    ): Response {
+        $index = '' === $publicUrl
+            ? $this->generateUrl('repo_index', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL)
+            : rtrim($publicUrl, '/').$this->generateUrl('repo_index');
+
+        return $this->render('info/dolimods.html.twig', ['index_open' => (bool) $settings->get('dolimods_index_public'), 'index_url' => $index]);
+    }
+
     #[Route('/a-propos', name: 'info_about')]
     public function about(): Response
     {

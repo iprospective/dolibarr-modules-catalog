@@ -8,6 +8,12 @@
 <h1 class="home-title"><img src="{{ app.request.basePath }}/images/dolibarr.svg" alt="" width="64" height="64" title="Dolibarr® est une marque de l'association Dolibarr"><span class="title-end">Catalogue des modules Dolibarr</span></h1>
 <p class="muted">Ce qui existe, qui l'a fait, ce qui a été proposé au cœur, ce qui manque — pour décider s'il vaut le coup de créer, proposer ou faire évoluer un module.</p>
 
+<a class="dolimods-banner" href="{{ path('info_dolimods') }}">
+    <span class="dolimods-banner-tag">Nouveau</span>
+    <span class="dolimods-banner-text"><strong>Installez et mettez à jour vos modules depuis Dolibarr</strong> avec le module MMI DoliMods : recherche dans ce catalogue, installation en un clic avec les dépendances, mises à jour, réactivations.</span>
+    <span class="dolimods-banner-go">Découvrir →</span>
+</a>
+
 {% if showcase.editors|length >= 4 %}
 <section class="logo-strip" aria-label="Principaux éditeurs">
     <div class="logo-track">

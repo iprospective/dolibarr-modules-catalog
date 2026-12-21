@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+- Index DoliMods : les étiquettes d'une version majeure inférieure à celle du code du module (vieilles étiquettes laissées en route) ne sont plus proposées comme versions : elles faisaient installer un module vieux de plusieurs années.
+
 ## 2026-12-21 — version 3a4d53bccbcd
 
 - Index DoliMods : popularité de chaque module (étoiles et forks de ses dépôts d'origine, avis des membres) et sa note de qualité.

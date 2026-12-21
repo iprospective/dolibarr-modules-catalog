@@ -24,4 +24,16 @@ final class RepoIndexTest extends DatabaseTestCase
         self::assertSame(1, $index['dolimods']);
         self::assertSame([], $index['modules'], 'no mirrored repository in the tests');
     }
+
+    public function testThePageOfTheModuleGivesThePublicIndex(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/module-dolimods');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'MMI DoliMods');
+        self::assertStringContainsString('https://dolimods.org/repo/index.json', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/');
+        self::assertSelectorExists('a.dolimods-banner[href="/module-dolimods"]');
+    }
 }

@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Le module MMI DoliMods — {{ parent() }}{% endblock %}
+
+{% block body %}
+{% set github = 'https://github.com/iprospective/dolibarr-module-mmidolimods' %}
+{% set index = index_url %}
+<article class="info-page">
+<h1>Le module MMI DoliMods</h1>
+<p class="lead">Un module Dolibarr qui installe et met à jour vos modules depuis votre Dolibarr, à partir de ce catalogue ou de vos propres dépôts : chercher un module, l'installer avec les modules dont il dépend, voir les mises à jour, réactiver ce qui doit l'être.</p>
+<p class="dolimods-cta"><a class="button" href="{{ github }}" rel="noopener">Le module sur GitHub</a> <span class="muted">libre (GPL v3), Dolibarr 16 et suivants, PHP 7.4 et suivants</span></p>
+
+<h2>Ce qu'il fait</h2>
+<ul>
+<li><strong>Rechercher un module</strong> parmi ceux de ce catalogue : par mots-clés (son nom, sa description, ses fonctionnalités, en français ou en anglais), par domaine, par éditeur, seulement les compatibles avec votre version de Dolibarr ;</li>
+<li><strong>l'installer en un clic, avec ses dépendances</strong> : le plan est montré avant (modules à installer d'abord, modules du cœur requis) ; une version incompatible n'est jamais installée ; l'activer ensuite active aussi ses dépendances ;</li>
+<li><strong>voir les mises à jour</strong> de vos modules installés — qu'ils soient de simples fichiers, un dépôt git ou un submodule — et les faire : par archive vérifiée, ou par git pour un module déjà suivi en git (jamais par-dessus des modifications locales, sauf à le forcer : elles sont alors mises de côté) ; la version remplacée est gardée, on peut y revenir ;</li>
+<li><strong>savoir quels modules réactiver</strong> : Dolibarr note la version d'un module quand on l'active ; quand son code a changé depuis, DoliMods le signale et le réactive (tables, menus, droits) sans perdre sa configuration.</li>
+</ul>
+
+<h2>L'installer</h2>
+<ol>
+<li>Dans le dossier <code>custom/</code> de votre Dolibarr, sous le nom <code>mmidolimods</code> :
+<pre><code>cd htdocs/custom
+git clone {{ github }}.git mmidolimods</code></pre>
+ou téléchargez <a href="{{ github }}/archive/refs/heads/dev.zip" rel="noopener">l'archive</a> et décompressez-la en renommant son dossier en <code>mmidolimods</code>.</li>
+<li>Activez <strong>MMI DoliMods</strong> dans Configuration › Modules (famille « Technique »).</li>
+<li>Dans son onglet <strong>Dépôts</strong>, ajoutez ce catalogue :
+<pre><code>{{ index }}</code></pre>
+sans clé.{% if not index_open %} <span class="muted">(L'index n'est pas encore publié : il le sera bientôt.)</span>{% endif %}</li>
+<li>Ouvrez l'onglet <strong>Rechercher un module</strong> — aussi accessible par l'onglet « DoliMods » de la page des modules de Dolibarr.</li>
+</ol>
+
+<h2>Bon à savoir</h2>
+<ul>
+<li>Le dossier <code>custom/</code> doit être accessible en écriture pour l'utilisateur du serveur web, et <code>git</code> présent sur le serveur pour installer ou mettre à jour par git.</li>
+<li>Les modules proposés par ce catalogue sont ceux dont le code est à la racine d'un dépôt git public ; ils s'installent depuis ce dépôt d'origine, au dernier commit de sa branche principale ou à une version étiquetée. Ce catalogue ne redistribue aucun fichier.</li>
+<li>Rien d'un module n'est exécuté par DoliMods avant que vous ne l'activiez : son descripteur est lu comme Dolibarr le fait sur sa page des modules.</li>
+<li>Vous pouvez ajouter vos propres dépôts : un simple fichier JSON au <a href="{{ github }}/blob/dev/docs/repository-format.md" rel="noopener">format DoliMods</a>, publié sur n'importe quel serveur web, que le script <code>scripts/build-index.php</code> du module fabrique depuis vos dossiers de modules git.</li>
+</ul>
+</article>
+{% endblock %}

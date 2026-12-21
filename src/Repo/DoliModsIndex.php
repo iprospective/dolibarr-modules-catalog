@@ -229,6 +229,9 @@ final class DoliModsIndex
         $list = [];
         $tags = array_filter($this->mirror->tags($url), static fn ($t) => (bool) preg_match('/^v?\d+(\.\d+){0,3}([.-][A-Za-z0-9]+)?$/', (string) $t), ARRAY_FILTER_USE_KEY);
         uksort($tags, static fn ($a, $b) => version_compare(ltrim((string) $b, 'vV'), ltrim((string) $a, 'vV')));
+        // a tag of a major version below the one of its code is stale (an old tag left behind: 1.2 when
+        // the code says 3.10): installing it would bring back a years-old module
+        $tags = array_filter($tags, static fn ($t) => !self::stale((string) $t, $version), ARRAY_FILTER_USE_KEY);
         foreach (\array_slice($tags, 0, self::TAGS, true) as $tag => $commit) {
             $list[] = ['version' => ltrim((string) $tag, 'vV'), 'ref' => (string) $tag, 'commit' => $commit];
         }
@@ -239,6 +242,16 @@ final class DoliModsIndex
         $entry['default_channel'] = [] !== $list ? 'stable' : 'dev';
 
         return $entry;
+    }
+
+    /** True when a version tag has a major version below the one the code of the module declares. */
+    public static function stale(string $tag, ?string $version): bool
+    {
+        if (null === $version || !preg_match('/^v?(\d+)/i', $tag, $t) || !preg_match('/^v?(\d+)/i', trim($version), $v)) {
+            return false;
+        }
+
+        return (int) $t[1] < (int) $v[1];
     }
 
     /** An absolute link to the public site (DOLIMODS_PUBLIC_URL), else to this one. */

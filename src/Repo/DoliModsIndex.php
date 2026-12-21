@@ -36,6 +36,9 @@ final class DoliModsIndex
         private readonly \App\Catalog\DomainTaxonomy $taxonomy,
         #[Autowire('%kernel.project_dir%/var/repo/%kernel.environment%/index.json')]
         private readonly string $file,
+        /** where the links of the index lead: the public site (dolimods.org), whatever the environment that builds it */
+        #[Autowire('%env(default:default_public_url:DOLIMODS_PUBLIC_URL)%')]
+        private readonly string $publicUrl = '',
     ) {
     }
 
@@ -146,7 +149,7 @@ final class DoliModsIndex
             'index' => [
                 'dolimods' => 1,
                 'name' => 'dolimods.org',
-                'url' => $this->urls->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL),
+                'url' => $this->link('home', []),
                 'generated_at' => date(DATE_ATOM),
                 'modules' => $modules,
             ],
@@ -171,7 +174,7 @@ final class DoliModsIndex
             'numero' => $module->getNumero(),
             'label' => $module->getName(),
             'description' => self::text((string) $module->getDescription(), 1500),
-            'homepage' => $this->urls->generate('module_show', ['key' => $module->getModuleKey()], UrlGeneratorInterface::ABSOLUTE_URL),
+            'homepage' => $this->link('module_show', ['key' => $module->getModuleKey()]),
             'git' => ['url' => preg_replace('#\.git$#', '', $url).'.git'],
         ];
         $editor = $module->getEditor()?->getName() ?? $module->getEditorName();
@@ -217,6 +220,16 @@ final class DoliModsIndex
         $entry['default_channel'] = [] !== $list ? 'stable' : 'dev';
 
         return $entry;
+    }
+
+    /** An absolute link to the public site (DOLIMODS_PUBLIC_URL), else to this one. */
+    private function link(string $route, array $params): string
+    {
+        if ('' === $this->publicUrl) {
+            return $this->urls->generate($route, $params, UrlGeneratorInterface::ABSOLUTE_URL);
+        }
+
+        return rtrim($this->publicUrl, '/').$this->urls->generate($route, $params, UrlGeneratorInterface::ABSOLUTE_PATH);
     }
 
     /** Plain text: no markup, blank lines folded, cut on a word. */

@@ -20,6 +20,7 @@ final class NoIndexSubscriber implements EventSubscriberInterface
         'home' => null,
         'info_purpose' => null,
         'info_about' => null,
+        'info_dolimods' => null,
         'info_legal' => null,
         'info_privacy' => null,
         'info_contact' => null,

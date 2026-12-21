@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+- Page « Le module MMI DoliMods » (`/module-dolimods`) : ce que fait le module, son installation, l'ajout de ce catalogue comme dépôt ; encart bien visible sur l'accueil pour y mener.
+
 ## 2026-12-21 — version f86f63b736ee (index DoliMods pour le module MMI DoliMods)
 
 ### Ajouté

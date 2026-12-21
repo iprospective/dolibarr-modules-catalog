@@ -200,6 +200,25 @@ final class DoliModsIndex
         if ([] !== $features) {
             $entry['features'] = \array_slice($features, 0, 40);
         }
+        // popularity (as on the catalogue: stars and forks of its own repositories, forks left out; members' ratings)
+        // and the quality score of the catalogue (0-100)
+        $stars = $forks = 0;
+        foreach ($module->getSources() as $src) {
+            if (\in_array($src->getType()->value, ['github', 'forge'], true) && !$src->isFork()) {
+                $stars += (int) ($src->getPayload()['stars'] ?? 0);
+                $forks += (int) ($src->getPayload()['forks'] ?? 0);
+            }
+        }
+        $entry['popularity'] = array_filter(['stars' => $stars, 'forks' => $forks], static fn ($n) => $n > 0);
+        if ($module->getRatingCount() > 0) {
+            $entry['popularity']['rating'] = ['average' => round((float) $module->getRatingAvg(), 1), 'count' => $module->getRatingCount()];
+        }
+        if ([] === $entry['popularity']) {
+            unset($entry['popularity']);
+        }
+        if (null !== $module->getQualityScore()) {
+            $entry['quality'] = ['score' => $module->getQualityScore(), 'url' => $this->link('quality_help', [])];
+        }
         if (null !== $module->getLicense() && '' !== $module->getLicense()) {
             $entry['license'] = $module->getLicense();
         }

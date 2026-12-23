@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Familles de dépôts à trancher — {{ parent() }}{% endblock %}
+
+{% block body %}
+<h1>Familles de dépôts à trancher</h1>
+<p class="muted">Modules dont le dépôt d'origine est périmé ou illisible, mais qui ont des forks actifs : ils ne sont pas dans l'index DoliMods tant qu'un administrateur n'a pas désigné, sur leur fiche (section Sources), le dépôt que suit la famille. Les forks trouvés sont souvent des copies personnelles : le fork d'un éditeur qui poursuit le module n'est pas toujours parmi eux.{% if built %} Liste établie le {{ built|date('Y-m-d H:i') }}, à chaque génération de l'index.{% endif %}</p>
+{% if families is empty %}
+<p>Aucune famille à trancher.</p>
+{% else %}
+<table class="list">
+<thead><tr><th>Module</th><th>Dépôt d'origine</th><th>Forks actifs (version, dernier commit)</th></tr></thead>
+<tbody>
+{% for f in families %}
+<tr>
+<td><a href="{{ path('module_show', {key: f.key}) }}#sources">{{ f.name }}</a><br><span class="muted small">{{ f.key }}</span></td>
+<td class="small">{{ f.original ? f.original|replace({'https://': ''}) : '—' }}</td>
+<td class="small">{% for r in f.forks|slice(0, 8) %}{{ r.url|replace({'https://github.com/': '', 'https://': ''}) }} <span class="muted">({{ r.version ?? '?' }}, {{ r.committed ?? '?' }})</span>{{ not loop.last ? '<br>' }}{% endfor %}{% if f.forks|length > 8 %}<br><span class="muted">+ {{ f.forks|length - 8 }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+{% endblock %}

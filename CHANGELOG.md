@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+- Familles de dépôts : sur la fiche d'un module, chaque dépôt est étiqueté original, actif, périmé et « référence suivie » ; l'index DoliMods installe depuis la référence — l'original s'il n'est pas périmé, ou le fork qu'un administrateur désigne (section Sources). Page d'administration « Familles de dépôts » : les modules dont l'original est périmé mais qui ont des forks actifs.
+
 - Index DoliMods : la version d'un module est celle que déclare le code de son dépôt ; un dépôt dont le code a une version majeure de retard sur le module (original abandonné, module poursuivi dans un fork) n'est plus proposé.
 
 - Index DoliMods : les étiquettes d'une version majeure inférieure à celle du code du module (vieilles étiquettes laissées en route) ne sont plus proposées comme versions : elles faisaient installer un module vieux de plusieurs années.

@@ -38,7 +38,7 @@ final class RepoIndexCommand extends Command
             $io->writeln(sprintf('%d dépôt(s) relevés.', $n));
         }
         $stats = $this->index->write();
-        $io->success(sprintf('%d module(s), %d version(s) étiquetée(s), %d écarté(s) — %s (%.0f s).', $stats['modules'], $stats['releases'], $stats['skipped'], $this->index->file(), microtime(true) - $t));
+        $io->success(sprintf('%d module(s), %d version(s) étiquetée(s), %d écarté(s), %d famille(s) à trancher — %s (%.0f s).', $stats['modules'], $stats['releases'], $stats['skipped'], $stats['to_decide'] ?? 0, $this->index->file(), microtime(true) - $t));
 
         return Command::SUCCESS;
     }

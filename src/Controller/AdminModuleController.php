@@ -54,6 +54,32 @@ final class AdminModuleController extends AbstractController
         return $this->redirectToRoute('module_show', ['key' => $key]);
     }
 
+    /** The families of repositories waiting for a reference (D092): the original stale or unreadable, forks active. */
+    #[Route('/admin/familles', name: 'admin_families', methods: ['GET'])]
+    public function families(\App\Repo\DoliModsIndex $index): Response
+    {
+        return $this->render('admin/families.html.twig', ['families' => $index->familiesToDecide(), 'built' => is_file($index->familiesFile()) ? filemtime($index->familiesFile()) : null]);
+    }
+
+    /** The repository of its family the module follows (D092): one of its repositories, or « auto ». */
+    #[Route('/admin/modules/{key}/reference', name: 'admin_module_reference', methods: ['POST'], requirements: ['key' => '[a-z0-9_-]+'])]
+    public function reference(string $key, Request $request, ModuleRepository $modules, \App\Repo\ForkFamily $family): Response
+    {
+        $module = $modules->findOneByKey($key) ?? throw $this->createNotFoundException();
+        if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token')) || $module->isCore()) {
+            return $this->redirectToRoute('module_show', ['key' => $key]);
+        }
+        $url = $request->request->getString('reference');
+        if ('auto' !== $url && !isset($family->of($module)['repos'][$url])) {
+            return $this->redirectToRoute('module_show', ['key' => $key, '_fragment' => 'sources']);
+        }
+        $this->record(StatusDecision::MODULE, $key, \App\Repo\ForkFamily::FIELD, 'auto' === $url ? null : 'repository', $request->request->getString('note'), 'auto' === $url ? null : $url);
+        $this->em->flush();
+        $this->addFlash('success', 'auto' === $url ? 'Référence suivie : calculée automatiquement.' : 'Référence suivie : '.$url.'.');
+
+        return $this->redirectToRoute('module_show', ['key' => $key, '_fragment' => 'sources']);
+    }
+
     #[Route('/admin/modules/{key}/cycle-de-vie', name: 'admin_module_lifecycle', methods: ['POST'], requirements: ['key' => '[a-z0-9_-]+'])]
     public function lifecycle(string $key, Request $request, ModuleRepository $modules, LifecycleResolver $resolver, QualityScorer $scorer): Response
     {

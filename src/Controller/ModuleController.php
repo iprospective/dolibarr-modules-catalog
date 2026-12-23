@@ -99,7 +99,7 @@ final class ModuleController extends AbstractController
     }
 
     #[Route('/modules/{key}', name: 'module_show', requirements: ['key' => '[a-z0-9_-]+'])]
-    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering, Request $request, \App\Analysis\ModuleImpacts $impacts, \App\Graph\CoreGraph $coreGraph): Response
+    public function show(string $key, \App\Quality\LifecycleResolver $lifecycle, \App\Community\ModuleNumbering $numbering, Request $request, \App\Analysis\ModuleImpacts $impacts, \App\Graph\CoreGraph $coreGraph, \App\Repo\ForkFamily $forkFamily): Response
     {
         $module = $this->modules->findOneByKey($key) ?? throw $this->createNotFoundException();
         $known = $this->modules->indexByKeys(array_map(static fn ($d) => $d->getTargetKey(), $module->getDependencies()->toArray()));
@@ -225,6 +225,8 @@ final class ModuleController extends AbstractController
             'impact_kinds' => \App\Entity\ModuleImpact::KINDS,
             'code_rules' => \App\Analysis\CodeRules::RULES,
             'divergence' => $divergence,
+            // its family of repositories (D092): original, active ones, the reference followed
+            'family' => $module->isCore() ? null : $forkFamily->of($module),
             'core_around' => $module->isCore() ? $coreGraph->around($module->getModuleKey()) : null,
             'core_compat' => $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCoreCompat::class)->findOneBy(['module' => $module]),
             'code_audit' => $audit = $this->modules->getEntityManager()->getRepository(\App\Entity\ModuleCodeAudit::class)->findOneBy(['module' => $module]),

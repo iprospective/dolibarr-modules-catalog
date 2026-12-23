@@ -135,4 +135,18 @@
 <p class="muted">Chaque source garde ce qu'elle déclare ; la fiche les fusionne : la version la plus récente fait foi, une source plus ancienne ne fait que compléter ce qui manque.</p>
 {% set best = module.latestRelease ? module.latestRelease.version : null %}
 {% include '_list.html.twig' with lists.sources|merge({id: 'module-sources', cells: 'module/cells/sources.html.twig', label: 'source(s)', empty: 'Aucune source'}) %}
+{% if family and family.repos|length > 0 %}
+<p class="muted small">Famille de dépôts : {% if family.reference %}l'index DoliMods installe depuis <strong>{{ family.reference|replace({'https://': ''}) }}</strong>{{ family.by_admin ? ' (choix d\'un administrateur)' : ' (calculé : l\'original s\'il est actif, sinon le fork actif le plus récent)' }}{% elseif family.repos|filter(r => r.installable and not r.stale)|length > 0 %}pas de référence : son dépôt d'origine est périmé ou illisible, un administrateur peut désigner le fork qui poursuit le module ; d'ici là il n'est pas dans l'index DoliMods{% else %}aucun dépôt installable, le module n'est pas dans l'index DoliMods{% endif %}.</p>
+{% if is_granted('ROLE_ADMIN') and family.repos|length > 1 %}
+<form method="post" action="{{ path('admin_module_reference', {key: module.moduleKey}) }}" class="admin">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <label>Admin : référence suivie <select name="reference">
+        <option value="auto">calculée automatiquement</option>
+        {% for r in family.repos %}<option value="{{ r.url }}" {{ family.by_admin and family.reference == r.url ? 'selected' }}>{{ r.url|replace({'https://': ''}) }}{{ r.original ? ' — original' }}{{ r.active ? ' — actif' }}{{ r.version ? ' — ' ~ r.version }}</option>{% endfor %}
+    </select></label>
+    <label>note <input name="note" size="36" placeholder="ex. l'original n'est plus maintenu"></label>
+    <button>Enregistrer</button>
+</form>
+{% endif %}
+{% endif %}
 {% endblock %}

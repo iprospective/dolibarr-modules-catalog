@@ -34,6 +34,7 @@ final class DoliModsIndex
         private readonly CodeMirror $mirror,
         private readonly UrlGeneratorInterface $urls,
         private readonly \App\Catalog\DomainTaxonomy $taxonomy,
+        private readonly ForkFamily $family,
         #[Autowire('%kernel.project_dir%/var/repo/%kernel.environment%/index.json')]
         private readonly string $file,
         /** where the links of the index lead: the public site (dolimods.org), whatever the environment that builds it */
@@ -80,12 +81,28 @@ final class DoliModsIndex
         @mkdir(\dirname($this->file), 0775, true);
         file_put_contents($this->file.'.tmp', json_encode($index['index'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
         rename($this->file.'.tmp', $this->file);
+        // the families an administrator has to decide (D092): read by the administration page
+        file_put_contents($this->familiesFile(), json_encode($index['families'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
 
         return $index['stats'];
     }
 
+    /** The families waiting for an administrator, written with the index. */
+    public function familiesFile(): string
+    {
+        return \dirname($this->file).'/families-to-decide.json';
+    }
+
+    /** @return list<array{key: string, name: string, original: ?string, forks: list<array{url: string, version: ?string, committed: ?string}>}> */
+    public function familiesToDecide(): array
+    {
+        $data = is_file($this->familiesFile()) ? json_decode((string) file_get_contents($this->familiesFile()), true) : null;
+
+        return \is_array($data) ? $data : [];
+    }
+
     /**
-     * @return array{index: array, stats: array{modules: int, releases: int, skipped: int}}
+     * @return array{index: array, stats: array{modules: int, releases: int, skipped: int}, families: list<array>}
      */
     public function build(): array
     {
@@ -97,11 +114,27 @@ final class DoliModsIndex
             ->select('c', 's', 'm')->from(SourceCode::class, 'c')->join('c.source', 's')->join('s.module', 'm')
             ->where("c.path = ''")->andWhere('m.core = false')->andWhere('m.forkOnly = false')->andWhere('c.commit IS NOT NULL')
             ->getQuery()->getResult();
+        $toDecide = [];
         foreach ($rows as $code) {
             /** @var SourceCode $code */
             $module = $code->getSource()->getModule();
+            $family = $this->family->of($module);
+            if (!isset($toDecide[$module->getModuleKey()]) && ForkFamily::needsDecision($family)) {
+                $toDecide[$module->getModuleKey()] = [
+                    'key' => $module->getModuleKey(), 'name' => $module->getName(),
+                    'original' => array_key_first(array_filter($family['repos'], static fn ($r) => $r['original'])),
+                    'forks' => array_values(array_map(static fn ($r) => ['url' => $r['url'], 'version' => $r['version'], 'committed' => $r['committed']?->format('Y-m-d')],
+                        array_filter($family['repos'], static fn ($r) => !$r['original'] && $r['installable'] && !$r['stale'] && $r['active']))),
+                ];
+            }
             $url = $code->getRepository();
-            if ($code->getSource()->isFork() || !preg_match('#^https://#', $url) || 'HEAD' !== $this->mirror->ref($url) || !$this->mirror->has($url) || !preg_match('/^mod[A-Za-z0-9_]+$/', (string) $module->getClassName())) {
+            if (!preg_match('/^mod[A-Za-z0-9_]+$/', (string) $module->getClassName())) {
+                ++$skipped;
+                continue;
+            }
+            // the repository the family of the module follows (D092): its active original, else its most
+            // active fork, or the one an administrator chose; an abandoned original is no longer offered
+            if ($this->family->of($module)['reference'] !== $url) {
                 ++$skipped;
                 continue;
             }
@@ -153,7 +186,8 @@ final class DoliModsIndex
                 'generated_at' => date(DATE_ATOM),
                 'modules' => $modules,
             ],
-            'stats' => ['modules' => \count($modules), 'releases' => $releases, 'skipped' => $skipped],
+            'stats' => ['modules' => \count($modules), 'releases' => $releases, 'skipped' => $skipped, 'to_decide' => \count($toDecide)],
+            'families' => array_values($toDecide),
         ];
     }
 
@@ -161,13 +195,13 @@ final class DoliModsIndex
     private function entry(string $name, SourceCode $code, Module $module): ?array
     {
         $url = $code->getRepository();
-        $dir = $this->mirror->localPath($url);
-        $branch = preg_replace('#^refs/heads/#', '', $this->git($dir, ['symbolic-ref', '-q', 'HEAD']));
+        $branch = $this->family->defaultBranch($url);
         $head = $this->mirror->head($url);
         if ('' === $branch || null === $head) {
             return null;
         }
-        $version = $module->getLatestRelease()?->getVersion();
+        // the version its code declares (the descriptor at the head of the repository), else the catalogue's
+        $version = $this->family->codeVersion($url, (string) $module->getClassName()) ?? $module->getLatestRelease()?->getVersion();
         $entry = [
             'name' => $name,
             'class' => $module->getClassName(),

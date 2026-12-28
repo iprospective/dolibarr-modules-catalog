@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+- Familles de dépôts : un dépôt vieux (version majeure de retard ou sans commit depuis le délai d'activité) est « obsolète » si tout ce qu'il contient est dans la référence, « abandonné » s'il garde des commits non fusionnés (nombre affiché : corrections ou fonctionnalités à examiner).
+
 - Familles de dépôts : un dépôt est « périmé » s'il a une version majeure de retard sur le dépôt public le plus avancé de sa famille (une version plus récente vendue ailleurs n'est que signalée) ; quand l'original a disparu ou est périmé, le fork le plus avancé est suggéré, à valider en un clic (ou toutes les suggestions d'un coup) sur la page Familles de dépôts.
 
 ## 2026-12-23 — version 40f91192d6b3

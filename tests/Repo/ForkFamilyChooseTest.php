@@ -21,12 +21,26 @@ final class ForkFamilyChooseTest extends TestCase
     {
         $repos = ['o' => self::repo(true, false, '2015-01-20', true, true), 'f' => self::repo(false, true, '2026-11-01')];
         self::assertNull(ForkFamily::choose($repos));
-        self::assertTrue(ForkFamily::needsDecision(['reference' => null, 'repos' => $repos]));
+        self::assertSame('f', ForkFamily::suggest($repos));
+        self::assertTrue(ForkFamily::needsDecision(['reference' => null, 'repos' => $repos, 'suggestion' => 'f']));
     }
 
     public function testAnUninstallableOriginalIsNotChosen(): void
     {
         self::assertNull(ForkFamily::choose(['o' => self::repo(true, true, '2026-12-01', false)]));
-        self::assertFalse(ForkFamily::needsDecision(['reference' => null, 'repos' => ['o' => self::repo(true, true, '2026-12-01', false)]]));
+        self::assertFalse(ForkFamily::needsDecision(['reference' => null, 'repos' => [], 'suggestion' => null]));
+    }
+
+    public function testTheSuggestionIsTheMostAdvancedFork(): void
+    {
+        $r = static fn (string $v, string $d, bool $active = false) => ['original' => false, 'active' => $active, 'version' => $v, 'committed' => new \DateTimeImmutable($d), 'installable' => true, 'stale' => false];
+        self::assertSame('b', ForkFamily::suggest(['a' => $r('3.8.3', '2026-03-01', true), 'b' => $r('3.10', '2025-01-01'), 'c' => $r('2026.06', '2026-06-01', true)]));
+        self::assertSame('y', ForkFamily::suggest(['x' => $r('2.7.0', '2024-01-01'), 'y' => $r('2.7.0', '2026-01-01')]));
+    }
+
+    public function testTheBestVersionIgnoresDates(): void
+    {
+        self::assertSame('3.10', ForkFamily::bestVersion(['3.8.3', '3.10', '2026.06', null, 'dev']));
+        self::assertNull(ForkFamily::bestVersion([null, '2026.06']));
     }
 }

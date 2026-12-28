@@ -37,7 +37,6 @@ final class ForkFamily
         }
         $months = (int) AppSettings::value('module_active_months');
         $limit = new \DateTimeImmutable(sprintf('-%d months', max(1, $months)));
-        $latest = $module->getLatestRelease()?->getVersion();
         $repos = [];
         $codes = $this->em->createQueryBuilder()->select('c', 's')->from(SourceCode::class, 'c')->join('c.source', 's')
             ->where('s.module = :m')->andWhere("c.path = ''")->setParameter('m', $module)->getQuery()->getResult();
@@ -48,21 +47,30 @@ final class ForkFamily
                 continue;
             }
             $installable = (bool) preg_match('#^https://#', $url) && null !== $code->getCommit() && $this->mirror->has($url); // its own mirror, or its family's for a fork
-            $version = $installable ? $this->codeVersion($url, (string) $module->getClassName()) : null;
             $repos[$url] = [
                 'url' => $url,
                 'source_id' => (int) $code->getSource()->getId(),
                 'original' => !$code->getSource()->isFork(),
                 'active' => null !== $code->getCommittedAt() && $code->getCommittedAt() >= $limit,
-                'version' => $version,
+                'version' => $installable ? $this->codeVersion($url, (string) $module->getClassName()) : null,
                 'committed' => $code->getCommittedAt(),
                 'installable' => $installable,
-                'stale' => DoliModsIndex::stale((string) ($version ?? ''), $latest),
+                'stale' => false,
             ];
         }
+        // stale: a major version behind the most advanced public repository of the family (D092, 28/12) — not
+        // behind the catalogue, whose latest version is often a paid one (Dolistore), only signalled
+        $best = self::bestVersion(array_column(array_filter($repos, static fn ($r) => $r['installable']), 'version'));
+        foreach ($repos as &$r) {
+            $r['stale'] = DoliModsIndex::stale((string) ($r['version'] ?? ''), $best);
+        }
+        unset($r);
+        $latest = $module->getLatestRelease()?->getVersion();
+        $newer = null !== $latest && null !== $best && DoliModsIndex::stale($best, $latest) ? $latest : null;
         $decision = $this->em->getRepository(StatusDecision::class)->findOneBy(['targetType' => StatusDecision::MODULE, 'targetKey' => $module->getModuleKey(), 'field' => self::FIELD]);
         $chosen = null !== $decision && isset($repos[(string) $decision->getRelatedKey()]) ? (string) $decision->getRelatedKey() : null;
-        $out = ['reference' => $chosen ?? self::choose($repos), 'by_admin' => null !== $chosen, 'repos' => $repos];
+        $reference = $chosen ?? self::choose($repos);
+        $out = ['reference' => $reference, 'by_admin' => null !== $chosen, 'repos' => $repos, 'suggestion' => null === $reference ? self::suggest($repos) : null, 'best' => $best, 'newer_elsewhere' => $newer];
 
         return null !== $module->getId() ? $this->cache[$module->getId()] = $out : $out;
     }
@@ -84,21 +92,50 @@ final class ForkFamily
     }
 
     /**
-     * Whether the family needs an administrator: no reference, but repositories that could be one
-     * (forks still active while the original is stale or abandoned).
+     * The fork to suggest when the family has no reference (the original gone or stale): the most
+     * advanced installable one that is not stale — highest version, then latest commit; versions that
+     * are not plain numbers (a date, 2026.06) rank last.
      */
+    public static function suggest(array $repos): ?string
+    {
+        $ok = array_filter($repos, static fn ($r) => !$r['original'] && $r['installable'] && !$r['stale']);
+        uasort($ok, static function ($a, $b) {
+            [$pa, $pb] = [self::plain($a['version']), self::plain($b['version'])];
+            if ($pa !== $pb) {
+                return $pb <=> $pa;
+            }
+            if ($pa && 0 !== ($c = version_compare((string) $b['version'], (string) $a['version']))) {
+                return $c;
+            }
+
+            return ($b['committed']?->getTimestamp() ?? 0) <=> ($a['committed']?->getTimestamp() ?? 0);
+        });
+
+        return [] === $ok ? null : (string) array_key_first($ok);
+    }
+
+    /** Whether the family waits for an administrator: no reference, a fork to suggest. */
     public static function needsDecision(array $family): bool
     {
-        if (null !== $family['reference']) {
-            return false;
-        }
-        foreach ($family['repos'] as $r) {
-            if (!$r['original'] && $r['installable'] && !$r['stale'] && $r['active']) {
-                return true;
+        return null === $family['reference'] && null !== ($family['suggestion'] ?? null);
+    }
+
+    /** The highest plain version among those given (a date-like 2026.06 is not one). */
+    public static function bestVersion(array $versions): ?string
+    {
+        $best = null;
+        foreach ($versions as $v) {
+            if (self::plain($v) && (null === $best || version_compare((string) $v, $best) > 0)) {
+                $best = (string) $v;
             }
         }
 
-        return false;
+        return $best;
+    }
+
+    private static function plain(?string $v): bool
+    {
+        return null !== $v && (bool) preg_match('/^(\d+)(\.\d+)*$/', $v, $m) && (int) $m[1] < 1000;
     }
 
     /** The default branch of a repository: its own mirror knows it, a fork asks its forge (ls-remote, no transfer). */

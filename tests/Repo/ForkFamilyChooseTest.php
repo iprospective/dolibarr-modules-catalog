@@ -43,4 +43,15 @@ final class ForkFamilyChooseTest extends TestCase
         self::assertSame('3.10', ForkFamily::bestVersion(['3.8.3', '3.10', '2026.06', null, 'dev']));
         self::assertNull(ForkFamily::bestVersion([null, '2026.06']));
     }
+
+    public function testAnOldRepositoryIsObsoleteOrAbandoned(): void
+    {
+        $old = ['stale' => true, 'active' => false];
+        self::assertSame('obsolete', ForkFamily::status($old + ['unmerged' => 0], false));
+        self::assertSame('abandoned', ForkFamily::status($old + ['unmerged' => 3], false));
+        self::assertSame('old', ForkFamily::status($old + ['unmerged' => null], false));
+        self::assertSame('abandoned', ForkFamily::status(['stale' => false, 'active' => false, 'unmerged' => 1], false));
+        self::assertSame('active', ForkFamily::status(['stale' => false, 'active' => true, 'unmerged' => 5], false));
+        self::assertSame('reference', ForkFamily::status($old + ['unmerged' => 0], true));
+    }
 }

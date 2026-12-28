@@ -4,6 +4,8 @@ Toutes les évolutions notables. Format inspiré de [Keep a Changelog](https://k
 
 ## [Non publié]
 
+- Familles de dépôts : un dépôt est « périmé » s'il a une version majeure de retard sur le dépôt public le plus avancé de sa famille (une version plus récente vendue ailleurs n'est que signalée) ; quand l'original a disparu ou est périmé, le fork le plus avancé est suggéré, à valider en un clic (ou toutes les suggestions d'un coup) sur la page Familles de dépôts.
+
 ## 2026-12-23 — version 40f91192d6b3
 
 - Familles de dépôts : sur la fiche d'un module, chaque dépôt est étiqueté original, actif, périmé et « référence suivie » ; l'index DoliMods installe depuis la référence — l'original s'il n'est pas périmé, ou le fork qu'un administrateur désigne (section Sources). Page d'administration « Familles de dépôts » : les modules dont l'original est périmé mais qui ont des forks actifs.

@@ -4,18 +4,24 @@
 
 {% block body %}
 <h1>Familles de dépôts à trancher</h1>
-<p class="muted">Modules dont le dépôt d'origine est périmé ou illisible, mais qui ont des forks actifs : ils ne sont pas dans l'index DoliMods tant qu'un administrateur n'a pas désigné, sur leur fiche (section Sources), le dépôt que suit la famille. Les forks trouvés sont souvent des copies personnelles : le fork d'un éditeur qui poursuit le module n'est pas toujours parmi eux.{% if built %} Liste établie le {{ built|date('Y-m-d H:i') }}, à chaque génération de l'index.{% endif %}</p>
+<p class="muted">Modules dont le dépôt d'origine a disparu ou est périmé (une version majeure de retard sur le dépôt public le plus avancé de sa famille) : ils ne sont pas dans l'index DoliMods tant que la référence n'est pas validée. Le catalogue suggère le fork le plus avancé (version la plus haute, puis commit le plus récent) ; vous pouvez en choisir un autre sur la fiche du module (section Sources).{% if built %} Liste établie le {{ built|date('Y-m-d H:i') }}, à chaque génération de l'index.{% endif %}</p>
 {% if families is empty %}
 <p>Aucune famille à trancher.</p>
 {% else %}
+<form method="post" action="{{ path('admin_families_accept') }}" class="admin">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+    <button>Valider les {{ families|length }} suggestions</button>
+</form>
 <table class="list">
-<thead><tr><th>Module</th><th>Dépôt d'origine</th><th>Forks actifs (version, dernier commit)</th></tr></thead>
+<thead><tr><th>Module</th><th>Dépôt d'origine</th><th>Fork suggéré</th><th>Candidats</th><th></th></tr></thead>
 <tbody>
 {% for f in families %}
 <tr>
 <td><a href="{{ path('module_show', {key: f.key}) }}#sources">{{ f.name }}</a><br><span class="muted small">{{ f.key }}</span></td>
 <td class="small">{{ f.original ? f.original|replace({'https://': ''}) : '—' }}</td>
-<td class="small">{% for r in f.forks|slice(0, 8) %}{{ r.url|replace({'https://github.com/': '', 'https://': ''}) }} <span class="muted">({{ r.version ?? '?' }}, {{ r.committed ?? '?' }})</span>{{ not loop.last ? '<br>' }}{% endfor %}{% if f.forks|length > 8 %}<br><span class="muted">+ {{ f.forks|length - 8 }}</span>{% endif %}</td>
+<td class="small">{{ f.suggestion.url|replace({'https://github.com/': '', 'https://': ''}) }}<br><span class="muted">{{ f.suggestion.version ?? '?' }} · {{ f.suggestion.committed ?? '?' }}{{ f.suggestion.active ? ' · actif' : ' · inactif' }}</span>{% if f.newer_elsewhere %}<br><span class="muted">version {{ f.newer_elsewhere }} ailleurs (Dolistore…)</span>{% endif %}</td>
+<td class="num">{{ f.candidates }}</td>
+<td><form method="post" action="{{ path('admin_families_accept') }}"><input type="hidden" name="_token" value="{{ csrf_token('submit') }}"><input type="hidden" name="key" value="{{ f.key }}"><button>Valider</button></form></td>
 </tr>
 {% endfor %}
 </tbody>

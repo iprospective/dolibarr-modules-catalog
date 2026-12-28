@@ -93,7 +93,7 @@ final class DoliModsIndex
         return \dirname($this->file).'/families-to-decide.json';
     }
 
-    /** @return list<array{key: string, name: string, original: ?string, forks: list<array{url: string, version: ?string, committed: ?string}>}> */
+    /** @return list<array{key: string, name: string, original: ?string, suggestion: array{url: string, version: ?string, committed: ?string, active: bool}, candidates: int, newer_elsewhere: ?string}> */
     public function familiesToDecide(): array
     {
         $data = is_file($this->familiesFile()) ? json_decode((string) file_get_contents($this->familiesFile()), true) : null;
@@ -120,11 +120,13 @@ final class DoliModsIndex
             $module = $code->getSource()->getModule();
             $family = $this->family->of($module);
             if (!isset($toDecide[$module->getModuleKey()]) && ForkFamily::needsDecision($family)) {
+                $sug = $family['repos'][$family['suggestion']];
                 $toDecide[$module->getModuleKey()] = [
                     'key' => $module->getModuleKey(), 'name' => $module->getName(),
                     'original' => array_key_first(array_filter($family['repos'], static fn ($r) => $r['original'])),
-                    'forks' => array_values(array_map(static fn ($r) => ['url' => $r['url'], 'version' => $r['version'], 'committed' => $r['committed']?->format('Y-m-d')],
-                        array_filter($family['repos'], static fn ($r) => !$r['original'] && $r['installable'] && !$r['stale'] && $r['active']))),
+                    'suggestion' => ['url' => $sug['url'], 'version' => $sug['version'], 'committed' => $sug['committed']?->format('Y-m-d'), 'active' => $sug['active']],
+                    'candidates' => \count(array_filter($family['repos'], static fn ($r) => !$r['original'] && $r['installable'] && !$r['stale'])),
+                    'newer_elsewhere' => $family['newer_elsewhere'],
                 ];
             }
             $url = $code->getRepository();

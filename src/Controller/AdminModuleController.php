@@ -61,6 +61,34 @@ final class AdminModuleController extends AbstractController
         return $this->render('admin/families.html.twig', ['families' => $index->familiesToDecide(), 'built' => is_file($index->familiesFile()) ? filemtime($index->familiesFile()) : null]);
     }
 
+    /** Accepts the suggested fork of one family, or of all those listed (D092, 28/12). */
+    #[Route('/admin/familles/valider', name: 'admin_families_accept', methods: ['POST'])]
+    public function acceptSuggestions(Request $request, \App\Repo\DoliModsIndex $index, ModuleRepository $modules, \App\Repo\ForkFamily $family): Response
+    {
+        if (!$this->isCsrfTokenValid('submit', $request->request->getString('_token'))) {
+            return $this->redirectToRoute('admin_families');
+        }
+        $only = $request->request->getString('key');
+        $done = [];
+        foreach ($index->familiesToDecide() as $f) {
+            if ('' !== $only && $f['key'] !== $only) {
+                continue;
+            }
+            $module = $modules->findOneByKey($f['key']);
+            $current = null !== $module ? $family->of($module) : null;
+            // the suggestion still stands: the family has no reference, and the fork is still one of its repositories
+            if (null === $current || null !== $current['reference'] || !isset($current['repos'][$f['suggestion']['url']])) {
+                continue;
+            }
+            $this->record(StatusDecision::MODULE, $f['key'], \App\Repo\ForkFamily::FIELD, 'repository', 'suggestion acceptée', $f['suggestion']['url']);
+            $done[] = $f['key'];
+        }
+        $this->em->flush();
+        $this->addFlash('success', [] === $done ? 'Aucune suggestion à valider.' : sprintf('Référence validée pour %d famille(s) : %s. Elles entreront dans l\'index à sa prochaine génération.', \count($done), implode(', ', $done)));
+
+        return $this->redirectToRoute('admin_families');
+    }
+
     /** The repository of its family the module follows (D092): one of its repositories, or « auto ». */
     #[Route('/admin/modules/{key}/reference', name: 'admin_module_reference', methods: ['POST'], requirements: ['key' => '[a-z0-9_-]+'])]
     public function reference(string $key, Request $request, ModuleRepository $modules, \App\Repo\ForkFamily $family): Response

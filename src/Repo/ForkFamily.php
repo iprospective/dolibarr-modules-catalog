@@ -28,7 +28,7 @@ final class ForkFamily
     }
 
     /**
-     * @return array{reference: ?string, by_admin: bool, repos: array<string, array{url: string, source_id: int, original: bool, active: bool, version: ?string, committed: ?\DateTimeImmutable, installable: bool, stale: bool}>}
+     * @return array{reference: ?string, by_admin: bool, repos: array<string, array{url: string, source_id: int, original: bool, active: bool, version: ?string, committed: ?\DateTimeImmutable, installable: bool, stale: bool, unmerged: ?int, status: string}>}
      */
     public function of(Module $module): array
     {
@@ -70,6 +70,15 @@ final class ForkFamily
         $decision = $this->em->getRepository(StatusDecision::class)->findOneBy(['targetType' => StatusDecision::MODULE, 'targetKey' => $module->getModuleKey(), 'field' => self::FIELD]);
         $chosen = null !== $decision && isset($repos[(string) $decision->getRelatedKey()]) ? (string) $decision->getRelatedKey() : null;
         $reference = $chosen ?? self::choose($repos);
+        // old repositories (a major version behind, or no commit for module_active_months): obsolete when all
+        // they hold is in the reference (or the suggested fork), abandoned when they keep work not merged
+        // into it — commits, features or fixes worth a look (D112)
+        $target = $reference ?? self::suggest($repos);
+        foreach ($repos as $url => &$r) {
+            $r['unmerged'] = null !== $target && $url !== $target && $r['installable'] ? $this->mirror->unmerged($url, $target) : null;
+            $r['status'] = self::status($r, $url === $target);
+        }
+        unset($r);
         $out = ['reference' => $reference, 'by_admin' => null !== $chosen, 'repos' => $repos, 'suggestion' => null === $reference ? self::suggest($repos) : null, 'best' => $best, 'newer_elsewhere' => $newer];
 
         return null !== $module->getId() ? $this->cache[$module->getId()] = $out : $out;
@@ -112,6 +121,26 @@ final class ForkFamily
         });
 
         return [] === $ok ? null : (string) array_key_first($ok);
+    }
+
+    /**
+     * The state of a repository in its family: reference, active, obsolete (old, nothing of its own that
+     * the reference lacks), abandoned (old, but with work not merged into the reference), or old (unknown:
+     * not comparable with the reference).
+     */
+    public static function status(array $r, bool $isTarget): string
+    {
+        if ($isTarget) {
+            return 'reference';
+        }
+        if (!$r['stale'] && $r['active']) {
+            return 'active';
+        }
+        if (null === ($r['unmerged'] ?? null)) {
+            return 'old';
+        }
+
+        return $r['unmerged'] > 0 ? 'abandoned' : 'obsolete';
     }
 
     /** Whether the family waits for an administrator: no reference, a fork to suggest. */

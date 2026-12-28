@@ -187,6 +187,25 @@ class CodeMirror
         return ['behind' => (int) $m[1], 'ahead' => (int) $m[2]];
     }
 
+    /**
+     * The commits of a repository that are not in another one of the same family (its own work, not
+     * merged into it), merges left out; null when they are not in the same mirror or share no history.
+     * A commit merged under another hash (cherry-pick, rebase) still counts: the mirror keeps no blobs
+     * to compare patches.
+     */
+    public function unmerged(string $url, string $into): ?int
+    {
+        $a = $this->loc($url);
+        $b = $this->loc($into);
+        if (null === $a || null === $b || $a['dir'] !== $b['dir'] || !$this->has($url) || !$this->has($into)) {
+            return null;
+        }
+        $p = $this->process(['git', 'rev-list', '--count', '--no-merges', $b['ref'].'..'.$a['ref']], $a['dir'], 300);
+        $p->run();
+
+        return $p->isSuccessful() && preg_match('/^\d+$/', trim($p->getOutput())) ? (int) trim($p->getOutput()) : null;
+    }
+
     /** The last commit of the repository in the mirror (nothing asked to the forge), null without a mirror. */
     public function head(string $url): ?string
     {
